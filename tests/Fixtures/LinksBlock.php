@@ -14,6 +14,10 @@ class LinksBlock extends Block
 {
     protected string $title = 'Liens';
 
+    protected string $description = 'Liste de liens';
+
+    protected string $icon = 'link';
+
     public function form(): array
     {
         return [

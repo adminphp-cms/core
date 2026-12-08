@@ -10,6 +10,10 @@ class ImageBlock extends Block
 {
     protected string $title = 'Image';
 
+    protected string $description = 'Photo avec légende';
+
+    protected string $icon = 'image';
+
     public function form(): array
     {
         return [

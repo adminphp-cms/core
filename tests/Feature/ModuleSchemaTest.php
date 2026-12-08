@@ -27,6 +27,8 @@ it('describes the module form, including its blocks, for the admin front', funct
         ->and($schema['fields'][2]['blocks'][1])->toMatchArray([
             'type' => 'quote',
             'title' => 'Citation',
+            'description' => 'Citation et son auteur',
+            'icon' => 'quote',
             'version' => 2,
         ])
         ->and(array_column($schema['fields'][2]['blocks'][1]['fields'], 'name'))->toBe(['quote', 'author']);

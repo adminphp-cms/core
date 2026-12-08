@@ -181,6 +181,11 @@ $cover = Media::query()->find($project->cover); // An Image field stores the id 
 {{ $project->renderBlocks() }}
 ```
 
+In the admin, editors insert blocks from the "+" between two blocks or by typing in the field under
+them ("/image"), select one to move it (drag handle, Alt+Shift+↑/↓), duplicate it (⌘/Ctrl+Shift+D) or
+delete it. A block shows in the menu with its `$icon` (a Lucide name, such as `image` or `quote`) and
+its `$description`.
+
 `renderBlocks()` renders each block with the view named after its type, in `resources/views/blocks`
 (see `adminphp.blocks.views`). The view receives the block as `$block` and the content as `$item`:
 

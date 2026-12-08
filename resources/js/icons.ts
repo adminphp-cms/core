@@ -11,6 +11,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Code,
+    Columns2,
     Copy,
     Ellipsis,
     ExternalLink,
@@ -24,6 +25,7 @@ import {
     ImagePlus,
     House,
     Image,
+    Images,
     Italic,
     LayoutDashboard,
     LayoutGrid,
@@ -40,6 +42,7 @@ import {
     Monitor,
     Moon,
     Newspaper,
+    Pilcrow,
     Plus,
     Quote,
     RefreshCw,
@@ -51,6 +54,7 @@ import {
     Settings,
     ShoppingBag,
     Sparkles,
+    Square,
     Star,
     Strikethrough,
     Sun,
@@ -59,17 +63,19 @@ import {
     Trash2,
     Underline,
     Upload,
+    Type,
     Undo2,
     User,
     UserPlus,
     Users,
+    Video,
     X,
     type LucideIcon,
 } from 'lucide-vue-next'
 
 /**
  * Icons the admin can show, by Lucide name. Only these are bundled; modules pick
- * theirs among the first group, others fall back to file-text.
+ * theirs among the first group, blocks among all of them; others fall back to file-text.
  */
 export const icons: Record<string, LucideIcon> = {
     // Modules
@@ -90,6 +96,14 @@ export const icons: Record<string, LucideIcon> = {
     star: Star,
     tag: Tag,
     users: Users,
+
+    // Blocks (with image, link, list, quote, layout-grid…)
+    columns: Columns2,
+    images: Images,
+    pilcrow: Pilcrow,
+    square: Square,
+    type: Type,
+    video: Video,
 
     // Interface
     'arrow-down': ArrowDown,

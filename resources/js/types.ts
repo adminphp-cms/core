@@ -187,6 +187,10 @@ export interface ReferencedContent extends ContentReference {
 export interface BlockSchema {
     type: string
     title: string
+    /** Shown under the title in the menu of blocks. */
+    description: string
+    /** Lucide icon name, among the bundled ones. */
+    icon: string
     version: number
     fields: FieldSchema[]
 }

@@ -97,7 +97,8 @@ return [
     | Where uploaded images are stored, and what is accepted. The disk must be
     | public for images to show on the site (run php artisan storage:link
     | with the "public" disk). max_size is in kilobytes. SVG is not accepted
-    | on purpose: it can carry scripts.
+    | on purpose: it can carry scripts. Documents are the other files the
+    | library takes, for Files fields (downloads on the site).
     |
     */
 
@@ -106,6 +107,7 @@ return [
         'directory' => 'adminphp',
         'max_size' => 10240,
         'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'],
+        'document_mimes' => ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'zip'],
 
         /*
         | Smaller copies made of every uploaded image, by name => width in px, for

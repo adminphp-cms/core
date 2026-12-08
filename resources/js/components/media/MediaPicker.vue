@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
 import { useMediasStore } from '../../stores/medias'
 import type { Media } from '../../types'
@@ -9,7 +9,10 @@ import UiIconButton from '../ui/UiIconButton.vue'
 import MediaGrid from './MediaGrid.vue'
 import UploadDropzone from './UploadDropzone.vue'
 
-defineProps<{ selectedId?: string | null }>()
+/** `image` lists the images only (Image field), `any` the documents too (Files field). */
+const props = withDefaults(defineProps<{ selectedId?: string | null; kind?: 'image' | 'any' }>(), { selectedId: null, kind: 'image' })
+
+const noun = computed(() => (props.kind === 'image' ? 'image' : 'fichier'))
 
 const emit = defineEmits<{ pick: [media: Media]; close: [] }>()
 
@@ -20,7 +23,7 @@ const search = ref('')
 const isLoaded = ref(false)
 
 async function load(): Promise<void> {
-    const response = await api.medias(search.value.trim())
+    const response = await api.medias(search.value.trim(), props.kind === 'image' ? 'image' : undefined)
     response.data.forEach(mediasStore.remember)
     medias.value = response.data
     isLoaded.value = true
@@ -55,7 +58,7 @@ onMounted(() => {
             <h2 id="media-picker-title" class="flex-1 text-lg font-semibold text-strong">Médiathèque</h2>
             <label class="search-field">
                 <UiIcon name="search" :size="14" />
-                <input v-model="search" type="search" placeholder="Rechercher une image" aria-label="Rechercher une image" />
+                <input v-model="search" type="search" :placeholder="`Rechercher un${noun === 'image' ? 'e' : ''} ${noun}`" :aria-label="`Rechercher un${noun === 'image' ? 'e' : ''} ${noun}`" />
             </label>
             <UiIconButton label="Fermer" @click="dialog?.close()">
                 <UiIcon name="x" :size="14" />
@@ -63,14 +66,14 @@ onMounted(() => {
         </header>
 
         <div class="flex flex-col gap-4 overflow-y-auto px-5 pt-4 pb-5">
-            <UploadDropzone compact @uploaded="pick" />
+            <UploadDropzone compact :kind="kind" @uploaded="pick" />
 
             <MediaGrid v-if="medias.length" :medias="medias" :selected-id="selectedId" @select="pick" />
             <EmptyState
                 v-else-if="isLoaded"
-                icon="image"
-                :title="search ? `Aucune image pour « ${search} »` : 'La médiathèque est vide'"
-                description="Envoyez une première image ci-dessus."
+                :icon="kind === 'image' ? 'image' : 'file-text'"
+                :title="search ? `Aucun résultat pour « ${search} »` : 'La médiathèque est vide'"
+                :description="kind === 'image' ? 'Envoyez une première image ci-dessus.' : 'Envoyez un premier fichier ci-dessus.'"
             />
         </div>
     </dialog>

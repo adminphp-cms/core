@@ -37,13 +37,13 @@ it('stores an uploaded image with a random name and remembers its details', func
         ->and($response->json('data.url'))->toEndWith($media->path);
 });
 
-it('refuses files that are not accepted images', function (UploadedFile $file) {
+it('refuses files that are not accepted', function (UploadedFile $file) {
     uploadImage($file)->assertUnprocessable()->assertJsonValidationErrors(['file']);
 
     expect(Media::query()->count())->toBe(0);
 })->with([
     'SVG, which can carry scripts' => fn () => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
-    'PDF' => fn () => UploadedFile::fake()->create('devis.pdf', 100, 'application/pdf'),
+    'PHP script' => fn () => UploadedFile::fake()->createWithContent('shell.php', '<?php echo 1;'),
     'too large' => fn () => UploadedFile::fake()->image('huge.jpg')->size(20000),
 ]);
 

@@ -8,7 +8,7 @@ export function initialValue(field: FieldSchema): unknown {
         return structuredClone(field.default)
     }
 
-    if (field.type === 'blocks' || (field.type === 'select' && field.multiple)) {
+    if (field.type === 'blocks' || field.type === 'files' || (field.type === 'select' && field.multiple)) {
         return []
     }
 

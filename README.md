@@ -16,7 +16,7 @@ compile in your project.
 ## Features
 
 - **Modules**: one PHP class per kind of content (articles, pages, menu links…), with its form and listing.
-- **Fields**: text (also as e-mail, URL, phone or number), rich text, slug, select, toggle, date, image,
+- **Fields**: text (also as e-mail, URL, phone or number), rich text, slug, select, toggle, date, image, files,
   repeater, browser (links to other contents) and blocks, each with its help, placeholder and default.
   Text fields can be translated in every locale of the site.
 - **Block editor**: build pages from your own blocks (text, image, quote…), reorder them by drag and drop,
@@ -26,8 +26,8 @@ compile in your project.
   live version and revisions you can restore.
 - **Listings**: columns, filters, views, search and sort declared on the module; manual ordering and
   nested items (menus, page trees); trash, duplication and bulk actions.
-- **Media library**: uploads with responsive WebP copies, an `<x-adminphp::image>` component for
-  `srcset`, and usage tracking so an image in use cannot be deleted.
+- **Media library**: images and documents (PDF, office files…), responsive WebP copies of the images,
+  an `<x-adminphp::image>` component for `srcset`, and usage tracking so a file in use cannot be deleted.
 - **Settings**: a form for site-wide values (name, logo, social links…), read anywhere in your code.
 - **Users**: admin and editor roles, email invitations, password reset, deactivation.
 - **Edit locks**: while someone edits a content, others see it read-only and can take over.
@@ -201,6 +201,21 @@ document (a block field or a model attribute):
 <x-adminphp::rich-text :content="$block->translated('body')" class="prose" />
 ```
 
+A `Files` field attaches documents of the library to download (PDF, Word, Excel…), in the order chosen,
+with `->max(3)` to limit them. It stores a list of media ids: cast its column to `array` on the model
+(`$table->json('documents')->nullable()` in the migration), and read them in order with
+`Media::findInOrder()`, or `$block->files('documents')` in a block:
+
+```blade
+<ul>
+    @foreach (Media::findInOrder($project->documents) as $file)
+        <li><a href="{{ $file->url() }}" download>{{ $file->name }}</a> ({{ strtoupper($file->extension()) }})</li>
+    @endforeach
+</ul>
+```
+
+The library takes the types of `adminphp.media.mimes` (images) and `adminphp.media.document_mimes`.
+
 Settings are read with `app(AdminPhp::class)->setting('site_name')`.
 
 ## Commands
@@ -212,7 +227,7 @@ Settings are read with `app(AdminPhp::class)->setting('site_name')`.
 | `adminphp:make:module` | Create a module with its model and migration, declared in `routes/adminphp.php` |
 | `adminphp:make:block` | Create a block |
 | `adminphp:media:regenerate` | Make the responsive copies of the images again |
-| `adminphp:media:sync-usages` | Record again which contents use each image |
+| `adminphp:media:sync-usages` | Record again which contents use each file of the library |
 
 ## Testing
 

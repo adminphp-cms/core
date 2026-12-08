@@ -3,6 +3,9 @@
 namespace AdminPhp\Models;
 
 use AdminPhp\AdminPhp;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,6 +60,59 @@ class Media extends Model
             'height' => 'integer',
             'variants' => 'array',
         ];
+    }
+
+    public function isImage(): bool
+    {
+        return str_starts_with($this->mime_type, 'image/');
+    }
+
+    /**
+     * Extension of the file, e.g. "pdf", to show its type on the site.
+     */
+    public function extension(): string
+    {
+        return strtolower(pathinfo($this->path, PATHINFO_EXTENSION));
+    }
+
+    /**
+     * The medias of the given ids, in that order, without those deleted since:
+     * the files of a Files field, e.g. `Media::findInOrder($project->documents)`.
+     *
+     * @param  array<int, string>|null  $ids
+     * @return Collection<int, static>
+     */
+    public static function findInOrder(?array $ids): Collection
+    {
+        $ids = array_values(array_filter($ids ?? [], is_string(...)));
+
+        if ($ids === []) {
+            return new Collection;
+        }
+
+        $medias = static::query()->whereKey($ids)->get()->keyBy(fn (self $media): string => $media->id);
+
+        return new Collection(array_values(array_filter(array_map(fn (string $id): ?self => $medias[$id] ?? null, $ids))));
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function images(Builder $query): void
+    {
+        $query->where('mime_type', 'like', 'image/%');
+    }
+
+    /**
+     * Files that are not images: PDF, documents, archives…
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function documents(Builder $query): void
+    {
+        $query->where('mime_type', 'not like', 'image/%');
     }
 
     /**
@@ -133,14 +189,15 @@ class Media extends Model
     }
 
     /**
-     * @return array{id: string, url: string, thumbnailUrl: string, name: string, mimeType: string, size: int, width: int|null, height: int|null, createdAt: string}
+     * @return array{id: string, url: string, thumbnailUrl: string|null, name: string, extension: string, mimeType: string, size: int, width: int|null, height: int|null, createdAt: string}
      */
     public function toAdminArray(): array
     {
         return [
             'id' => $this->id,
             'url' => $this->url(),
-            'thumbnailUrl' => $this->url($this->smallestSizeName()),
+            'thumbnailUrl' => $this->isImage() ? $this->url($this->smallestSizeName()) : null,
+            'extension' => $this->extension(),
             'name' => $this->name,
             'mimeType' => $this->mime_type,
             'size' => $this->size,

@@ -2,6 +2,7 @@
 import type { FieldSchema } from '../types'
 import BrowserField from './BrowserField.vue'
 import DateField from './DateField.vue'
+import FilesField from './FilesField.vue'
 import ImageField from './ImageField.vue'
 import RepeaterField from './RepeaterField.vue'
 import RichTextField from './RichTextField.vue'
@@ -64,6 +65,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
         :field="field"
         :model-value="modelValue"
         :bare="bare"
+        @update:model-value="emit('update:modelValue', $event)"
+    />
+    <FilesField
+        v-else-if="field.type === 'files'"
+        :field="field"
+        :model-value="modelValue"
         @update:model-value="emit('update:modelValue', $event)"
     />
     <DateField

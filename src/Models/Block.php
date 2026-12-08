@@ -98,6 +98,19 @@ class Block extends Model
     }
 
     /**
+     * Files chosen in a Files field of the block, in their order, e.g. to list
+     * <a href="{{ $file->url() }}" download>{{ $file->name }}</a>.
+     *
+     * @return Collection<int, Media>
+     */
+    public function files(string $field): Collection
+    {
+        $ids = $this->content[$field] ?? null;
+
+        return Media::findInOrder(is_array($ids) ? $ids : null);
+    }
+
+    /**
      * @return MorphTo<Model, $this>
      */
     public function blockable(): MorphTo

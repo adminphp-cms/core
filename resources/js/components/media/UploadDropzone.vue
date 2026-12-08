@@ -5,7 +5,16 @@ import { useMediasStore } from '../../stores/medias'
 import type { Media } from '../../types'
 import UiIcon from '../ui/UiIcon.vue'
 
-const props = withDefaults(defineProps<{ multiple?: boolean; compact?: boolean }>(), { multiple: false, compact: false })
+/** `image` takes images only (Image field), `any` documents too (library, Files field). */
+const props = withDefaults(defineProps<{ multiple?: boolean; compact?: boolean; kind?: 'image' | 'any' }>(), { multiple: false, compact: false, kind: 'image' })
+
+const dropText = computed(() => {
+    if (props.kind === 'image') {
+        return props.multiple ? 'des images' : 'une image'
+    }
+
+    return props.multiple ? 'des fichiers' : 'un fichier'
+})
 
 const emit = defineEmits<{ uploaded: [media: Media] }>()
 
@@ -73,18 +82,18 @@ defineExpose({ open: () => input.value?.click() })
         @dragleave.prevent="isDragging = false"
         @drop.prevent="onDrop"
     >
-        <input ref="input" type="file" accept="image/*" :multiple="multiple" hidden @change="onPick" />
+        <input ref="input" type="file" :accept="kind === 'image' ? 'image/*' : undefined" :multiple="multiple" hidden @change="onPick" />
 
-        <span class="icon-tile" :class="uploadingCount > 0 ? 'text-brand' : 'text-muted'" aria-hidden="true"><UiIcon :name="uploadingCount > 0 ? 'upload' : 'image-plus'" :size="18" /></span>
+        <span class="icon-tile" :class="uploadingCount > 0 ? 'text-brand' : 'text-muted'" aria-hidden="true"><UiIcon :name="uploadingCount > 0 ? 'upload' : kind === 'image' ? 'image-plus' : 'upload'" :size="18" /></span>
 
         <p class="text-muted">
             <template v-if="uploadingCount > 0">Envoi en cours…</template>
             <template v-else>
-                Glissez {{ multiple ? 'des images' : 'une image' }} ici ou
+                Glissez {{ dropText }} ici ou
                 <button type="button" class="link-button text-[length:inherit] text-brand" @click="input?.click()">parcourez vos fichiers</button>
             </template>
         </p>
-        <p v-if="!compact" class="text-xs text-faint">JPG, PNG, WebP, GIF ou AVIF.</p>
+        <p v-if="!compact" class="text-xs text-faint">{{ kind === 'image' ? 'JPG, PNG, WebP, GIF ou AVIF.' : 'Images, PDF, Word, Excel, PowerPoint, OpenDocument, texte ou ZIP.' }}</p>
 
         <ul v-if="errors.length" class="mx-0 mt-1 mb-0 list-none p-0 text-sm text-danger" role="alert">
             <li v-for="error in errors" :key="error">{{ error }}</li>

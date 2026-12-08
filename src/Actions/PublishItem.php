@@ -45,7 +45,7 @@ class PublishItem
             $changes = [...($draft->payload ?? []), ...$input];
 
             // What goes online must be complete, not only the fields changed since the last save.
-            $module->validate([...$this->getFormData->handle($module, $model), ...$changes]);
+            $module->validate([...$this->getFormData->handle($module, $model), ...$changes], item: $model);
 
             $this->saveModuleContent->handle($module, $changes, $model);
 

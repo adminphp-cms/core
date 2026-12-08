@@ -106,7 +106,7 @@ class Repeater extends Field
         return $fields;
     }
 
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         $rules = [
             $path => [
@@ -115,17 +115,17 @@ class Repeater extends Field
                 'list',
                 ...($this->min !== null ? ["min:{$this->min}"] : []),
                 ...($this->max !== null ? ["max:{$this->max}"] : []),
-                ...$this->rules,
+                ...$this->customRules($item),
             ],
             "{$path}.*" => ['array'],
             "{$path}.*.id" => ['nullable', 'string', 'ulid', 'distinct'],
         ];
 
-        foreach (is_array($value) ? $value : [] as $index => $item) {
-            $item = is_array($item) ? $item : [];
+        foreach (is_array($value) ? $value : [] as $index => $row) {
+            $row = is_array($row) ? $row : [];
 
             foreach ($this->getFields() as $name => $field) {
-                $rules = [...$rules, ...$field->validationRules("{$path}.{$index}.{$name}", $item[$name] ?? null)];
+                $rules = [...$rules, ...$field->validationRules("{$path}.{$index}.{$name}", $row[$name] ?? null, $item)];
             }
         }
 
@@ -151,6 +151,21 @@ class Repeater extends Field
         }
 
         return $attributes;
+    }
+
+    public function validationMessages(string $path, mixed $value): array
+    {
+        $messages = parent::validationMessages($path, $value);
+
+        foreach (is_array($value) ? $value : [] as $index => $row) {
+            $row = is_array($row) ? $row : [];
+
+            foreach ($this->getFields() as $name => $field) {
+                $messages = [...$messages, ...$field->validationMessages("{$path}.{$index}.{$name}", $row[$name] ?? null)];
+            }
+        }
+
+        return $messages;
     }
 
     /**

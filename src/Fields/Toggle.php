@@ -20,9 +20,9 @@ class Toggle extends Field
     /**
      * A toggle always has a value: "required" would only mean "must be on", so use accepted() for that.
      */
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
-        return [$path => ['nullable', 'boolean', ...$this->rules]];
+        return [$path => ['nullable', 'boolean', ...$this->customRules($item)]];
     }
 
     public function accepted(): static

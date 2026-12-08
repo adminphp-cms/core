@@ -76,16 +76,16 @@ class Select extends Field
         return $this->isMultiple;
     }
 
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         $optionRule = Rule::in(array_map(strval(...), array_keys($this->resolvedOptions())));
 
         if (! $this->isMultiple) {
-            return [$path => [$this->isRequired ? 'required' : 'nullable', $optionRule, ...$this->rules]];
+            return [$path => [$this->isRequired ? 'required' : 'nullable', $optionRule, ...$this->customRules($item)]];
         }
 
         return [
-            $path => [$this->isRequired ? 'required' : 'nullable', 'array', 'list', ...$this->rules],
+            $path => [$this->isRequired ? 'required' : 'nullable', 'array', 'list', ...$this->customRules($item)],
             "{$path}.*" => ['distinct', $optionRule],
         ];
     }

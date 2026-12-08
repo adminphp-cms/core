@@ -154,6 +154,38 @@ Text::make('phone')->tel(),
 Text::make('rooms')->number(min: 1, max: 20, step: 1)->default(1), // Stored as a number.
 ```
 
+### Validation
+
+Fields validate their own value (`->required()`, the kind of a text, a `max()`…). Add Laravel rules with
+`->rules([...])`, or with a closure when they depend on the edited item, null when creating one; give
+messages by rule name with `->messages()`. A translatable field gets them in every locale:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
+
+Text::make('reference')
+    ->required()
+    ->rules(fn (?Model $item) => [Rule::unique('projects', 'reference')->ignore($item)])
+    ->messages(['unique' => 'Another project has this reference.']),
+```
+
+Checks of several fields together go in `validateTogether()` of the module, which gives the errors by
+field name. It runs once every field is valid on its own:
+
+```php
+public function validateTogether(array $values, ?Model $item): array
+{
+    if (isset($values['starts_on'], $values['ends_on']) && $values['ends_on'] < $values['starts_on']) {
+        return ['ends_on' => 'The end must come after the start.'];
+    }
+
+    return [];
+}
+```
+
+Saving a draft may send only the changed fields: check that a value is there before comparing it.
+
 ## Displaying content on your site
 
 Your models stay regular Eloquent models:

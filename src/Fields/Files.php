@@ -34,7 +34,7 @@ class Files extends Field
         return $this;
     }
 
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         return [
             $path => [
@@ -43,7 +43,7 @@ class Files extends Field
                 'list',
                 ...($this->max !== null ? ["max:{$this->max}"] : []),
                 $this->filesExist(...),
-                ...$this->rules,
+                ...$this->customRules($item),
             ],
         ];
     }

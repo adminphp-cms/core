@@ -35,7 +35,7 @@ class SaveModuleContent
             ));
         }
 
-        $validated = $module->validate($input, onlyPresentFields: $model->exists);
+        $validated = $module->validate($input, onlyPresentFields: $model->exists, item: $model->exists ? $model : null);
 
         $fields = array_intersect_key($module->fields(), $validated);
 

@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Fields;
 
+use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 class Text extends Field
@@ -107,7 +108,7 @@ class Text extends Field
         return parent::dehydrate($this->isTranslatable && is_array($value) ? array_map($clean, $value) : $clean($value));
     }
 
-    protected function valueRules(): array
+    protected function valueRules(?Model $item = null): array
     {
         $rules = match ($this->inputType) {
             'email' => ['string', 'email', "max:{$this->maxLength}"],
@@ -120,7 +121,7 @@ class Text extends Field
             default => ['string', "max:{$this->maxLength}"],
         };
 
-        return [...$rules, ...$this->rules];
+        return [...$rules, ...$this->customRules($item)];
     }
 
     protected function schemaAttributes(): array

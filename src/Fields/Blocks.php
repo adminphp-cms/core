@@ -69,7 +69,7 @@ class Blocks extends Field
         return $this->blocks()[$type] ?? null;
     }
 
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         $blocks = $this->blocks();
 
@@ -81,16 +81,16 @@ class Blocks extends Field
             "{$path}.*.content" => ['nullable', 'array'],
         ];
 
-        foreach (is_array($value) ? $value : [] as $index => $item) {
-            $block = is_array($item) && is_string($item['type'] ?? null) ? ($blocks[$item['type']] ?? null) : null;
+        foreach (is_array($value) ? $value : [] as $index => $row) {
+            $block = is_array($row) && is_string($row['type'] ?? null) ? ($blocks[$row['type']] ?? null) : null;
 
             if ($block === null) {
                 continue;
             }
 
-            $content = is_array($item['content'] ?? null) ? $item['content'] : [];
+            $content = is_array($row['content'] ?? null) ? $row['content'] : [];
 
-            $rules = [...$rules, ...$block->validationRules("{$path}.{$index}.content", $content)];
+            $rules = [...$rules, ...$block->validationRules("{$path}.{$index}.content", $content, $item)];
         }
 
         return $rules;
@@ -115,6 +115,22 @@ class Blocks extends Field
         }
 
         return $attributes;
+    }
+
+    public function validationMessages(string $path, mixed $value): array
+    {
+        $blocks = $this->blocks();
+        $messages = parent::validationMessages($path, $value);
+
+        foreach (is_array($value) ? $value : [] as $index => $row) {
+            $block = is_array($row) && is_string($row['type'] ?? null) ? ($blocks[$row['type']] ?? null) : null;
+
+            if ($block !== null) {
+                $messages = [...$messages, ...$block->validationMessages("{$path}.{$index}.content", is_array($row['content'] ?? null) ? $row['content'] : [])];
+            }
+        }
+
+        return $messages;
     }
 
     public function mediaIds(mixed $value): array

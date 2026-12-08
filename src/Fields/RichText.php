@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Fields;
 
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 /**
@@ -66,9 +67,9 @@ class RichText extends Field
         return $this;
     }
 
-    protected function valueRules(): array
+    protected function valueRules(?Model $item = null): array
     {
-        return ['array', ...$this->rules];
+        return ['array', ...$this->customRules($item)];
     }
 
     protected function schemaAttributes(): array

@@ -22,6 +22,8 @@ abstract class Field
 
     protected mixed $default = null;
 
+    protected bool $isInSidebar = false;
+
     /**
      * @var array<int, mixed>
      */
@@ -68,6 +70,21 @@ abstract class Field
         $this->note = $note;
 
         return $this;
+    }
+
+    /**
+     * Shows the field in the side column of the form, beside the publication, instead of in the content.
+     */
+    public function inSidebar(bool $isInSidebar = true): static
+    {
+        $this->isInSidebar = $isInSidebar;
+
+        return $this;
+    }
+
+    public function isInSidebar(): bool
+    {
+        return $this->isInSidebar;
     }
 
     /**
@@ -290,6 +307,7 @@ abstract class Field
             'note' => $this->note,
             'placeholder' => $this->placeholder,
             'default' => $this->defaultValue(),
+            'sidebar' => $this->isInSidebar,
             ...$this->schemaAttributes(),
         ];
     }

@@ -2,6 +2,8 @@
 
 namespace AdminPhp\Console;
 
+use AdminPhp\Console\Concerns\DeclaresModuleRoutes;
+use AdminPhp\Console\Concerns\GeneratesFromStubs;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
@@ -11,13 +13,21 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand(name: 'adminphp:install')]
 class InstallCommand extends Command
 {
+    use DeclaresModuleRoutes;
+    use GeneratesFromStubs;
+
     protected $signature = 'adminphp:install
         {--force : Overwrite the already published config}
         {--migrate : Run the migrations without asking}';
 
-    protected $description = 'Install AdminPhp: publish its config, migrations and admin assets';
+    protected $description = 'Install AdminPhp: publish its config, migrations, routes file and admin assets';
 
-    public function handle(Filesystem $files): int
+    public function __construct(protected Filesystem $files)
+    {
+        parent::__construct();
+    }
+
+    public function handle(): int
     {
         $this->components->info('Installing AdminPhp.');
 
@@ -26,7 +36,9 @@ class InstallCommand extends Command
             '--force' => $this->option('force'),
         ]);
 
-        $this->publishMigrations($files);
+        $this->publishMigrations($this->files);
+
+        $this->ensureRoutesFile();
 
         $this->call('vendor:publish', ['--tag' => 'adminphp-assets', '--force' => true]);
 
@@ -37,7 +49,7 @@ class InstallCommand extends Command
         $this->components->info('AdminPhp is installed.');
 
         $this->components->bulletList([
-            'Register your modules, e.g. in AppServiceProvider::boot(): app(\AdminPhp\AdminPhp::class)->registerModules([ArticleModule::class]);',
+            'Create your modules: php artisan adminphp:make:module Article (declared in routes/adminphp.php)',
             'Create an admin user: php artisan adminphp:user',
             'Make uploaded images public: php artisan storage:link (with the default "public" media disk)',
             sprintf('Open %s', url(config('adminphp.path'))),

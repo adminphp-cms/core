@@ -26,6 +26,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Modules
+    |--------------------------------------------------------------------------
+    |
+    | File declaring the modules of the admin, each with its controller:
+    | AdminPhpRoutes::module(ArticleModule::class, ArticleController::class);
+    | php artisan adminphp:make:module adds its module to it.
+    |
+    */
+
+    'routes' => base_path('routes/adminphp.php'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication guard
     |--------------------------------------------------------------------------
     |

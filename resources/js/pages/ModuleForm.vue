@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, ApiError } from '../api'
 import { isFilled } from '../composables/useLocalizedValue'
@@ -67,6 +67,11 @@ const publishStartAt = ref('')
 const publishEndAt = ref('')
 
 const isPublishable = computed(() => schema.value?.publishable === true)
+
+/** Fields of the content, and those shown in the side column (the address, say). */
+const contentFields = computed(() => schema.value?.fields.filter((field) => !field.sidebar) ?? [])
+const sidebarFields = computed(() => schema.value?.fields.filter((field) => field.sidebar) ?? [])
+const hasSideColumn = computed(() => publication.value !== null || sidebarFields.value.length > 0)
 
 const isScheduleChanged = computed(
     () =>
@@ -336,6 +341,39 @@ const localeButtonClass = [
     'aria-pressed:border-ring-control aria-pressed:bg-surface aria-pressed:text-strong',
 ]
 
+/** The "⋯" menu of the header, for the actions used now and then. */
+const isMoreOpen = ref(false)
+const moreMenuClass =
+    'absolute top-[calc(100%+6px)] right-0 z-20 w-56 rounded-lg border border-ring-card bg-surface p-1 shadow-popover animate-[pop-in_150ms_var(--ease-snappy)]'
+const moreItemClass =
+    'flex h-8.5 w-full items-center gap-2 rounded-sm border-none px-2.5 text-left text-sm text-ink transition-[background] hover:not-disabled:bg-nav-hover disabled:opacity-50'
+
+function runMoreAction(action: () => Promise<void>): void {
+    isMoreOpen.value = false
+    action()
+}
+
+function closeMoreMenu(event: Event): void {
+    if (!(event.target as HTMLElement).closest('.more-actions')) {
+        isMoreOpen.value = false
+    }
+}
+
+function closeMoreMenuOnEscape(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+        isMoreOpen.value = false
+    }
+}
+
+onMounted(() => {
+    document.addEventListener('click', closeMoreMenu)
+    document.addEventListener('keydown', closeMoreMenuOnEscape)
+})
+onBeforeUnmount(() => {
+    document.removeEventListener('click', closeMoreMenu)
+    document.removeEventListener('keydown', closeMoreMenuOnEscape)
+})
+
 const saveStatusClass = computed(() => (saveStatus.value.isSaved ? 'text-muted before:bg-success' : 'text-warning before:bg-current'))
 
 onMounted(async () => {
@@ -385,10 +423,15 @@ onMounted(async () => {
 
                 <UiButton v-if="schema?.previewable" @click="isPreviewOpen = true"><UiIcon name="eye" :size="14" /> Aperçu</UiButton>
 
-                <template v-if="id">
-                    <UiIconButton label="Dupliquer" :disabled="isSaving" @click="duplicate"><UiIcon name="copy" :size="14" /></UiIconButton>
-                    <UiIconButton v-if="schema?.trashable" label="Mettre à la corbeille" :disabled="isSaving || isReadOnly" @click="trash"><UiIcon name="trash" :size="14" /></UiIconButton>
-                </template>
+                <div v-if="id" class="more-actions relative">
+                    <UiIconButton label="Plus d’actions" aria-haspopup="menu" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen"><UiIcon name="ellipsis" :size="16" /></UiIconButton>
+                    <div v-if="isMoreOpen" :class="moreMenuClass" role="menu">
+                        <button type="button" role="menuitem" :class="moreItemClass" :disabled="isSaving" @click="runMoreAction(duplicate)"><UiIcon name="copy" :size="14" /> Dupliquer</button>
+                        <button v-if="schema?.trashable" type="button" role="menuitem" :class="[moreItemClass, 'text-danger hover:text-danger']" :disabled="isSaving || isReadOnly" @click="runMoreAction(trash)">
+                            <UiIcon name="trash" :size="14" /> Mettre à la corbeille
+                        </button>
+                    </div>
+                </div>
 
                 <template v-if="isPublishable">
                     <UiButton :disabled="isSaving || isReadOnly" @click="save">Enregistrer</UiButton>
@@ -424,11 +467,11 @@ onMounted(async () => {
             </div>
         </div>
 
-        <div v-else-if="schema" :class="{ [inspectorLayoutClass]: publication !== null }">
+        <div v-else-if="schema" :class="{ [inspectorLayoutClass]: hasSideColumn }">
             <div :class="canvasClass">
                 <div :class="[docClass, 'pl-5', { 'opacity-70': isReadOnly }]" :inert="isReadOnly || undefined">
                     <FieldRenderer
-                        v-for="(field, index) in schema.fields"
+                        v-for="(field, index) in contentFields"
                         :key="field.name"
                         v-model="values[field.name]"
                         :field="field"
@@ -439,7 +482,7 @@ onMounted(async () => {
             </div>
 
             <PublicationPanel
-                v-if="publication !== null"
+                v-if="hasSideColumn"
                 v-model:publish-start-at="publishStartAt"
                 v-model:publish-end-at="publishEndAt"
                 :publication="publication"
@@ -448,7 +491,20 @@ onMounted(async () => {
                 @unpublish="unpublish"
                 @discard-draft="discardDraft"
                 @restore="restoreRevision"
-            />
+            >
+                <template v-if="sidebarFields.length > 0" #settings>
+                    <FieldRenderer
+                        v-for="field in sidebarFields"
+                        :key="field.name"
+                        v-model="values[field.name]"
+                        :field="field"
+                        :path="field.name"
+                        layout="stacked"
+                        :class="{ 'opacity-70': isReadOnly }"
+                        :inert="isReadOnly || undefined"
+                    />
+                </template>
+            </PublicationPanel>
         </div>
 
         <PreviewPanel v-if="isPreviewOpen" :module="module" :id="id" :values="values" :locale="editor.locale" @close="isPreviewOpen = false" />

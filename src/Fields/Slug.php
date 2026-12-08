@@ -14,10 +14,13 @@ use Spatie\Translatable\HasTranslations;
  * Left empty, it is generated on save from that field; typed by hand, it is
  * normalized (lowercase, no accents, dashes). It never follows later changes
  * of the title, so published addresses stay stable. Unique by default, trashed
- * contents included: a taken slug gets a "-2", "-3"… suffix.
+ * contents included: a taken slug gets a "-2", "-3"… suffix. Shown in the side column of
+ * the form unless ->inSidebar(false).
  */
 class Slug extends Text
 {
+    protected bool $isInSidebar = true;
+
     protected string $sourceField = 'title';
 
     protected string $prefix = '/';

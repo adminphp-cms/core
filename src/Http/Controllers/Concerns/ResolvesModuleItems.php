@@ -6,23 +6,28 @@ use AdminPhp\Actions\GetFormData;
 use AdminPhp\Actions\ManageEditLock;
 use AdminPhp\AdminPhp;
 use AdminPhp\Modules\Module;
+use AdminPhp\Routing\ModuleRoutes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 
 trait ResolvesModuleItems
 {
-    protected function findModule(string $name): Module
+    /**
+     * The module of the current request, named by its route (see ModuleRoutes).
+     */
+    protected function module(): Module
     {
         $adminPhp = app(AdminPhp::class);
+        $name = request()->route()?->getAction(ModuleRoutes::MODULE_ACTION);
 
-        abort_unless($adminPhp->hasModule($name), 404);
+        abort_unless(is_string($name) && $adminPhp->hasModule($name), 404);
 
         return $adminPhp->module($name);
     }
 
-    protected function findPublishableModule(string $name): Module
+    protected function publishableModule(): Module
     {
-        $module = $this->findModule($name);
+        $module = $this->module();
 
         abort_unless($module->isPublishable(), 404);
 

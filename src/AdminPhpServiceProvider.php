@@ -11,6 +11,7 @@ use AdminPhp\Console\UserCommand;
 use AdminPhp\Enums\PublicationStatus;
 use AdminPhp\Models\Block;
 use AdminPhp\Models\User;
+use AdminPhp\Routing\ModuleRoutes;
 use AdminPhp\Settings\SettingsStore;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
@@ -28,6 +29,7 @@ class AdminPhpServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/adminphp.php', 'adminphp');
 
         $this->app->singleton(AdminPhp::class);
+        $this->app->singleton(ModuleRoutes::class);
         $this->app->scoped(SettingsStore::class);
 
         $this->registerGuard();
@@ -164,6 +166,9 @@ class AdminPhpServiceProvider extends ServiceProvider
     protected function registerRoutes(): void
     {
         if ($this->app->routesAreCached()) {
+            // The routes come from the cache, but the modules declared with them still need registering.
+            $this->app->make(ModuleRoutes::class)->load();
+
             return;
         }
 

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { useFormContext } from '../composables/useFormContext'
 import { useLocalizedValue } from '../composables/useLocalizedValue'
@@ -79,36 +78,40 @@ const canRegenerate = computed(() => suggestion.value !== '' && suggestion.value
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex min-w-0 flex-col gap-1.5">
         <label
-            class="flex h-[34px] max-w-[520px] min-w-60 flex-1 items-center gap-1.5 rounded-md border border-ring-control bg-surface px-2.5 text-icon transition-[border-color]
-                focus-within:border-brand focus-within:outline-3 focus-within:outline-offset-0 focus-within:outline-brand-soft max-md:min-w-0 max-md:basis-full"
+            class="flex h-[34px] min-w-0 items-center gap-1 rounded-md border border-ring-control bg-surface pr-1 pl-2.5 text-icon transition-[border-color]
+                focus-within:border-brand focus-within:outline-3 focus-within:outline-offset-0 focus-within:outline-brand-soft"
         >
-            <UiIcon name="link" :size="14" />
-            <span class="whitespace-nowrap text-faint">{{ field.prefix }}</span>
+            <span class="max-w-[45%] truncate whitespace-nowrap text-faint" :title="field.prefix">{{ field.prefix }}</span>
             <input
                 ref="input"
                 class="min-w-0 flex-1 border-none bg-transparent p-0 font-sans text-base leading-none font-normal text-ink outline-none placeholder:text-faint max-md:text-lg"
                 type="text"
                 :value="value ?? ''"
                 :maxlength="field.maxLength"
-                :placeholder="suggestion || 'genere-depuis-le-titre'"
+                :placeholder="suggestion || 'tiree-du-titre'"
                 :aria-label="field.label"
                 spellcheck="false"
                 autocomplete="off"
                 @input="update"
                 @blur="normalize"
             />
+            <button
+                v-if="canRegenerate"
+                type="button"
+                class="grid size-7 flex-none place-items-center rounded-[6px] border-none text-icon hover:bg-nav-hover hover:text-ink"
+                title="Remplacer par l’adresse tirée du titre"
+                aria-label="Remplacer par l’adresse tirée du titre"
+                @click="regenerate"
+            >
+                <UiIcon name="refresh" :size="14" />
+            </button>
         </label>
 
-        <UiButton v-if="pageUrl" :href="pageUrl" target="_blank" rel="noopener" title="Ouvrir la page sur le site (visible une fois publiée)">
-            <UiIcon name="external-link" :size="14" /> Voir la page
-        </UiButton>
-
-        <UiButton v-if="canRegenerate" title="Remplacer par l’adresse tirée du titre" @click="regenerate">
-            <UiIcon name="refresh" :size="14" /> Depuis le titre
-        </UiButton>
-
-        <p v-if="!value" class="basis-full text-xs text-faint">Laissée vide, l’adresse sera tirée du titre à l’enregistrement.</p>
+        <a v-if="pageUrl" :href="pageUrl" target="_blank" rel="noopener" class="inline-flex w-fit items-center gap-1 text-xs text-muted hover:text-ink" title="Visible une fois publiée">
+            Voir la page <UiIcon name="external-link" :size="12" />
+        </a>
+        <p v-else-if="!value" class="text-xs text-faint">Tirée du titre à l’enregistrement.</p>
     </div>
 </template>

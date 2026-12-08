@@ -47,6 +47,8 @@ export interface BaseFieldSchema {
     placeholder: string | null
     /** Value of the field in a new content, in the shape the form edits. */
     default: unknown
+    /** Shown in the side column of the form instead of the content. */
+    sidebar: boolean
 }
 
 export interface TextFieldSchema extends BaseFieldSchema {

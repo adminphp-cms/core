@@ -54,9 +54,9 @@ class ArticleModule extends Module
             Text::make('title')->label('Titre')->translatable()->required(),
             Text::make('lead')->label('Chapeau')->translatable()->multiline(),
             Blocks::make('content')->label('Contenu')->allow([TextBlock::class, QuoteBlock::class, ImageBlock::class, LinksBlock::class]),
-            Select::make('category')->label('Catégorie')->options(Category::class),
-            Select::make('tags')->label('Étiquettes')->options([1 => 'Bois', 2 => 'Pierre', 3 => 'Isolation'])->multiple(),
-            Toggle::make('is_featured')->label('À la une'),
+            Select::make('category')->label('Catégorie')->options(Category::class)->inSidebar(),
+            Select::make('tags')->label('Étiquettes')->options([1 => 'Bois', 2 => 'Pierre', 3 => 'Isolation'])->multiple()->inSidebar(),
+            Toggle::make('is_featured')->label('À la une')->inSidebar(),
             Date::make('event_on')->label('Date de l’événement'),
             Date::make('event_at')->label('Début')->withTime(),
             Slug::make('slug')->label('Adresse')->from('title')->translatable()->prefix('/articles/'),
@@ -64,7 +64,7 @@ class ArticleModule extends Module
                 Text::make('question')->label('Question')->translatable()->required(),
                 Text::make('answer')->label('Réponse')->translatable()->multiline(),
             ]),
-            Image::make('cover')->label('Couverture'),
+            Image::make('cover')->label('Couverture')->inSidebar(),
             Browser::make('related_articles')->label('Articles liés')->modules([ArticleModule::class, TagModule::class])->max(2),
         ];
     }

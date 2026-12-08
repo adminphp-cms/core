@@ -1,0 +1,14 @@
+<?php
+
+use AdminPhp\Facades\AdminPhpRoutes;
+
+/*
+|--------------------------------------------------------------------------
+| Admin modules
+|--------------------------------------------------------------------------
+|
+| Each module of the admin with the controller serving its items, e.g.
+| AdminPhpRoutes::module(ArticleModule::class, ArticleController::class);
+| php artisan adminphp:make:module adds the modules it creates here.
+|
+*/

@@ -44,7 +44,8 @@ To start a new site, the [starter](https://github.com/adminphp-cms/starter) come
 articles, pages, a menu, blocks, settings and a demo.
 
 To add AdminPHP to an existing Laravel application, require the package and run the installer, which
-publishes the config, the migrations and the admin assets, and runs the migrations:
+publishes the config, the migrations, the `routes/adminphp.php` file and the admin assets, and runs
+the migrations:
 
 ```bash
 composer require adminphp-cms/core
@@ -68,7 +69,7 @@ change the API, so require `^0.1` to receive only the fixes and additions of 0.1
 
 ## Quick start
 
-Generate a module with its model and migration:
+Generate a module with its model, migration and controller:
 
 ```bash
 php artisan adminphp:make:module Project --publishable --trashable --blocks
@@ -107,14 +108,48 @@ class ProjectModule extends Module
 }
 ```
 
-Register it, for instance in `AppServiceProvider::boot()`, then run `php artisan migrate`:
+The generator declares it in `routes/adminphp.php`, with the controller serving its items in the admin.
+Run `php artisan migrate`, and it shows up in the admin:
 
 ```php
+use AdminPhp\Facades\AdminPhpRoutes;
 use App\AdminPhp\Modules\ProjectModule;
-use AdminPhp\AdminPhp;
+use App\Http\Controllers\AdminPhp\ProjectController;
 
-app(AdminPhp::class)->registerModules([ProjectModule::class]);
+AdminPhpRoutes::module(ProjectModule::class, ProjectController::class);
 ```
+
+The controller extends `AdminPhp\Http\Controllers\ModuleController`. Override one of its actions
+(`index`, `store`, `update`, `publish`, `destroy`…) to change it for this module only; `$this->module()`
+is the module of the request:
+
+```php
+namespace App\Http\Controllers\AdminPhp;
+
+use AdminPhp\Actions\SaveModuleContent;
+use AdminPhp\Http\Controllers\ModuleController;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ProjectController extends ModuleController
+{
+    public function store(Request $request, SaveModuleContent $saveModuleContent): JsonResponse
+    {
+        $response = parent::store($request, $saveModuleContent);
+
+        // e.g. notify the team of the new project.
+
+        return $response;
+    }
+}
+```
+
+The file is read on every boot, also when the routes are cached. A module can still be registered
+from code with `app(AdminPhp::class)->registerModules([ProjectModule::class])`: it is then served by
+`ModuleController` itself.
+
+The address (`Slug`) shows in the side column of the form, beside the publication. Any field can go
+there with `->inSidebar()`: settings rather than content, such as a category or a cover image.
 
 Every field takes a `note()` shown under it, a `placeholder()` shown while it is empty, and a
 `default()` value for new contents (items, blocks, repeater rows, settings never saved). A text can be
@@ -177,7 +212,7 @@ Settings are read with `app(AdminPhp::class)->setting('site_name')`.
 | --- | --- |
 | `adminphp:install` | Publish the config, migrations and admin assets, then migrate |
 | `adminphp:user` | Create an admin user |
-| `adminphp:make:module` | Create a module with its model and migration |
+| `adminphp:make:module` | Create a module with its model, migration and controller, declared in `routes/adminphp.php` |
 | `adminphp:make:block` | Create a block |
 | `adminphp:media:regenerate` | Make the responsive copies of the images again |
 | `adminphp:media:sync-usages` | Record again which contents use each image |

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { formatDateTime, visibilityBadges } from '../format'
 import type { Publication, RevisionSummary } from '../types'
 import UiBadge from './ui/UiBadge.vue'
@@ -7,7 +8,7 @@ import UiCard from './ui/UiCard.vue'
 import UiIcon from './ui/UiIcon.vue'
 
 defineProps<{
-    publication: Publication
+    publication: Publication | null
     revisions: RevisionSummary[]
     isBusy: boolean
 }>()
@@ -23,7 +24,19 @@ const emit = defineEmits<{
 
 const formatDate = formatDateTime
 
-/** Sticky column beside the canvas, back in the flow under it on narrow screens. Cards stack their content. */
+/** The publication window stays folded until it is used. */
+const isScheduling = ref(publishStartAt.value !== '' || publishEndAt.value !== '')
+watch([publishStartAt, publishEndAt], ([start, end]) => {
+    if (start !== '' || end !== '') {
+        isScheduling.value = true
+    }
+})
+
+/**
+ * Side column of the form: the publication of a publishable content, the fields shown
+ * in the side column (the `settings` slot) and the published versions.
+ *
+ * Sticky column beside the canvas, back in the flow under it on narrow screens. Cards stack their content. */
 const inspectorClass = [
     'sticky top-(--header-height) flex h-[calc(100vh-var(--header-height))] flex-col gap-4 overflow-y-auto py-8 pr-7 text-sm',
     '[&>section>div]:flex [&>section>div]:flex-col [&>section>div]:gap-3',
@@ -36,8 +49,8 @@ const dateInputClass = [
 </script>
 
 <template>
-    <aside :class="inspectorClass" aria-label="Publication">
-        <UiCard title="Publication">
+    <aside :class="inspectorClass" aria-label="Réglages du contenu">
+        <UiCard v-if="publication" title="Publication">
             <template #actions>
                 <UiBadge :tone="visibilityBadges[publication.visibility].tone" dot>{{ visibilityBadges[publication.visibility].label }}</UiBadge>
             </template>
@@ -49,17 +62,23 @@ const dateInputClass = [
             </p>
             <p v-else-if="publication.publishedAt" class="text-muted">Publié pour la première fois le {{ formatDate(publication.publishedAt) }}.</p>
 
-            <label class="flex flex-col gap-1.5 font-medium text-muted">
-                <span>Visible à partir du</span>
-                <input v-model="publishStartAt" type="datetime-local" :class="dateInputClass" :disabled="isBusy" />
-            </label>
+            <button v-if="!isScheduling" type="button" class="link-button inline-flex w-fit items-center gap-1.5" :disabled="isBusy" @click="isScheduling = true">
+                <UiIcon name="calendar" :size="14" /> Programmer la publication
+            </button>
 
-            <label class="flex flex-col gap-1.5 font-medium text-muted">
-                <span>Jusqu’au</span>
-                <input v-model="publishEndAt" type="datetime-local" :class="dateInputClass" :disabled="isBusy" />
-            </label>
+            <template v-else>
+                <label class="flex flex-col gap-1.5 font-medium text-muted">
+                    <span>Visible à partir du</span>
+                    <input v-model="publishStartAt" type="datetime-local" :class="dateInputClass" :disabled="isBusy" />
+                </label>
 
-            <p class="text-xs text-faint">Les dates s’appliquent à la prochaine publication. Vides : en ligne dès la publication, sans fin.</p>
+                <label class="flex flex-col gap-1.5 font-medium text-muted">
+                    <span>Jusqu’au</span>
+                    <input v-model="publishEndAt" type="datetime-local" :class="dateInputClass" :disabled="isBusy" />
+                </label>
+
+                <p class="text-xs text-faint">Appliquées à la prochaine publication. Vides : en ligne tout de suite, sans fin.</p>
+            </template>
 
             <div class="flex flex-col gap-2">
                 <UiButton v-if="publication.hasDraft" :disabled="isBusy" @click="emit('discardDraft')">
@@ -71,7 +90,11 @@ const dateInputClass = [
             </div>
         </UiCard>
 
-        <UiCard title="Versions publiées">
+        <UiCard v-if="$slots.settings">
+            <div class="flex flex-col gap-4"><slot name="settings" /></div>
+        </UiCard>
+
+        <UiCard v-if="publication" title="Versions publiées">
             <template #actions>
                 <UiIcon name="history" :size="14" class="text-icon" />
             </template>

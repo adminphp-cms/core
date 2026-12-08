@@ -7,7 +7,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
 
 /**
- * Points the app, config, database and public paths to a temporary skeleton, set before the
+ * Points the app, config, database, public and admin routes paths to a temporary skeleton, set before the
  * providers boot so the publishable paths of the package resolve inside it.
  */
 abstract class InstallCommandTestCase extends TestCase
@@ -28,6 +28,7 @@ abstract class InstallCommandTestCase extends TestCase
         $app->useConfigPath("{$this->skeletonPath}/config");
         $app->useDatabasePath("{$this->skeletonPath}/database");
         $app->usePublicPath("{$this->skeletonPath}/public");
+        $app['config']->set('adminphp.routes', "{$this->skeletonPath}/routes/adminphp.php");
     }
 
     protected function tearDown(): void

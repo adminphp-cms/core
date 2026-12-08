@@ -47,7 +47,7 @@ class ModuleSchemaController
         return [
             'published' => (clone $query)->where('status', PublicationStatus::Published->value)->count(),
             'unpublished' => (clone $query)->where('status', PublicationStatus::Draft->value)->count(),
-            'pendingChanges' => (clone $query)->whereHas('draftRevision')->count(),
+            'pendingChanges' => $module->hasRevisions() ? (clone $query)->whereHas('draftRevision')->count() : 0,
         ];
     }
 }

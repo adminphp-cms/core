@@ -32,7 +32,7 @@ class SaveDraft
      */
     public function handle(Module $module, Model $model, array $input): Model
     {
-        if (! $module->isPublishable() || ! $model->isPublished()) {
+        if (! $module->hasRevisions() || ! $model->isPublished()) {
             return $this->saveModuleContent->handle($module, $input, $model);
         }
 

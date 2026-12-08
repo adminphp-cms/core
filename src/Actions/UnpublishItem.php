@@ -19,7 +19,7 @@ class UnpublishItem
         return $model->getConnection()->transaction(function () use ($module, $model): Model {
             $model->forceFill(['status' => PublicationStatus::Draft])->save();
 
-            $draft = $model->draftRevision()->first();
+            $draft = $module->hasRevisions() ? $model->draftRevision()->first() : null;
 
             if ($draft !== null) {
                 $this->saveModuleContent->handle($module, $draft->payload, $model);

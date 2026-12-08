@@ -6,6 +6,7 @@ use AdminPhp\AdminPhp;
 use AdminPhp\Concerns\HasNesting;
 use AdminPhp\Concerns\HasPosition;
 use AdminPhp\Concerns\HasPublication;
+use AdminPhp\Concerns\HasRevisions;
 use AdminPhp\Fields\Field;
 use AdminPhp\Forms\HasFields;
 use Illuminate\Contracts\Support\Renderable;
@@ -214,11 +215,29 @@ abstract class Module
     }
 
     /**
-     * Whether the model goes through drafts, publication and revisions (HasPublication).
+     * Whether the items are published on the site, when and until when (HasPublication).
      */
     public function isPublishable(): bool
     {
         return in_array(HasPublication::class, class_uses_recursive($this->model), true);
+    }
+
+    /**
+     * Whether the changes of a published item wait in a draft, and its versions are kept (HasRevisions).
+     *
+     * @throws LogicException When the model keeps revisions without being publishable.
+     */
+    public function hasRevisions(): bool
+    {
+        if (! in_array(HasRevisions::class, class_uses_recursive($this->model), true)) {
+            return false;
+        }
+
+        if (! $this->isPublishable()) {
+            throw new LogicException(sprintf('Module [%s] keeps revisions of its publications: add HasPublication to [%s].', $this->name(), $this->model));
+        }
+
+        return true;
     }
 
     public function isPreviewable(): bool
@@ -284,6 +303,7 @@ abstract class Module
             'description' => $this->description(),
             'icon' => $this->icon(),
             'publishable' => $this->isPublishable(),
+            'revisions' => $this->hasRevisions(),
             'sortable' => $this->isSortable(),
             'trashable' => $this->isTrashable(),
             'previewable' => $this->isPreviewable(),

@@ -3,17 +3,14 @@
 namespace AdminPhp\Concerns;
 
 use AdminPhp\Enums\PublicationStatus;
-use AdminPhp\Enums\RevisionStatus;
 use AdminPhp\Enums\Visibility;
-use AdminPhp\Models\Revision;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Support\Carbon;
 
 /**
- * Makes a model publishable: status, publication window, pending draft and revision history.
+ * Makes a model publishable: status and publication window. Add HasRevisions to keep the changes
+ * of a published content in a draft until they are published, and the history of its versions.
  * Its table needs the columns added by the `$table->publication()` migration macro.
  *
  * @property PublicationStatus $status
@@ -70,23 +67,5 @@ trait HasPublication
         }
 
         return Visibility::Live;
-    }
-
-    /**
-     * @return MorphMany<Revision, $this>
-     */
-    public function revisions(): MorphMany
-    {
-        return $this->morphMany(Revision::class, 'revisionable')->latest()->latest('id');
-    }
-
-    /**
-     * Pending changes of a published content, not visible on the site yet.
-     *
-     * @return MorphOne<Revision, $this>
-     */
-    public function draftRevision(): MorphOne
-    {
-        return $this->morphOne(Revision::class, 'revisionable')->where('status', RevisionStatus::Draft);
     }
 }

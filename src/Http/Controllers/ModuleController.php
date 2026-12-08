@@ -32,9 +32,8 @@ use Throwable;
 /**
  * Admin API of the items of a module: listing, editing, publication, revisions, trash and locks.
  *
- * Each module has its own routes, served by this controller or by the subclass declared with it in
- * routes/adminphp.php (php artisan adminphp:make:module generates one): override an action to change
- * it for that module only. `$this->module()` is the module of the current request.
+ * Each module declared in routes/adminphp.php has its own routes, all served by this controller:
+ * what a module does is described by its Module class. `$this->module()` is the module of the request.
  */
 class ModuleController
 {
@@ -258,7 +257,7 @@ class ModuleController
      */
     public function discardDraft(SyncMediaUsages $syncMediaUsages, string $id): JsonResponse
     {
-        $moduleDefinition = $this->publishableModule();
+        $moduleDefinition = $this->moduleWithRevisions();
         $item = $this->findItem($moduleDefinition, $id);
         $this->ensureNotLockedByOther($item);
 
@@ -273,7 +272,7 @@ class ModuleController
      */
     public function revisions(string $id): JsonResponse
     {
-        $moduleDefinition = $this->publishableModule();
+        $moduleDefinition = $this->moduleWithRevisions();
         $item = $this->findItem($moduleDefinition, $id);
 
         $revisions = $item->revisions()
@@ -293,7 +292,7 @@ class ModuleController
 
     public function restoreRevision(RestoreRevision $restoreRevision, string $id, string $revision): JsonResponse
     {
-        $moduleDefinition = $this->publishableModule();
+        $moduleDefinition = $this->moduleWithRevisions();
         $item = $this->findItem($moduleDefinition, $id);
         $this->ensureNotLockedByOther($item);
 

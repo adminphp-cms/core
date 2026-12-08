@@ -32,15 +32,15 @@ trait DeclaresModuleRoutes
     }
 
     /**
-     * Adds `AdminPhpRoutes::module(Module::class, Controller::class);` to the routes file, with its imports.
+     * Adds `AdminPhpRoutes::module(Module::class);` to the routes file, with its imports.
      */
-    protected function declareModuleRoute(string $moduleClass, string $controllerClass): void
+    protected function declareModuleRoute(string $moduleClass): void
     {
         $this->ensureRoutesFile();
 
         $path = $this->routesFilePath();
         $contents = $this->files->get($path);
-        $declaration = sprintf('AdminPhpRoutes::module(%s::class, %s::class);', class_basename($moduleClass), class_basename($controllerClass));
+        $declaration = sprintf('AdminPhpRoutes::module(%s::class);', class_basename($moduleClass));
 
         if (Str::contains($contents, sprintf('AdminPhpRoutes::module(%s::class', class_basename($moduleClass)))) {
             $this->components->twoColumnDetail("{$this->relativePath($path)} [".class_basename($moduleClass).']', '<fg=yellow;options=bold>ALREADY DECLARED</>');
@@ -48,7 +48,7 @@ trait DeclaresModuleRoutes
             return;
         }
 
-        foreach (['AdminPhp\Facades\AdminPhpRoutes', $moduleClass, $controllerClass] as $import) {
+        foreach (['AdminPhp\Facades\AdminPhpRoutes', $moduleClass] as $import) {
             $contents = $this->addImport($contents, $import);
         }
 

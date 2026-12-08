@@ -185,7 +185,7 @@ async function applyItem(item: Item): Promise<void> {
 }
 
 async function loadRevisions(id: string): Promise<void> {
-    revisions.value = isPublishable.value ? await api.revisions(props.module, id) : []
+    revisions.value = schema.value?.revisions ? await api.revisions(props.module, id) : []
 }
 
 /**
@@ -491,6 +491,7 @@ onMounted(async () => {
                 v-model:publish-end-at="publishEndAt"
                 :publication="publication"
                 :revisions="revisions"
+                :has-revisions="schema.revisions"
                 :is-busy="isSaving || isReadOnly"
                 @unpublish="unpublish"
                 @discard-draft="discardDraft"

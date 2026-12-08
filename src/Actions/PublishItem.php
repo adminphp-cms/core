@@ -41,7 +41,7 @@ class PublishItem
         }
 
         return $model->getConnection()->transaction(function () use ($module, $model, $input, $publishStartAt, $publishEndAt): Model {
-            $draft = $model->draftRevision()->lockForUpdate()->first();
+            $draft = $module->hasRevisions() ? $model->draftRevision()->lockForUpdate()->first() : null;
             $changes = [...($draft->payload ?? []), ...$input];
 
             // What goes online must be complete, not only the fields changed since the last save.
@@ -59,11 +59,13 @@ class PublishItem
             $draft?->delete();
             $this->syncMediaUsages->forItem($module, $model);
 
-            $model->revisions()->create([
-                'status' => RevisionStatus::Published,
-                'payload' => $this->getFormData->handle($module, $model->fresh()),
-                'user_id' => $this->adminPhp->user()?->getKey(),
-            ]);
+            if ($module->hasRevisions()) {
+                $model->revisions()->create([
+                    'status' => RevisionStatus::Published,
+                    'payload' => $this->getFormData->handle($module, $model->fresh()),
+                    'user_id' => $this->adminPhp->user()?->getKey(),
+                ]);
+            }
 
             return $model;
         });

@@ -218,6 +218,8 @@ export interface ModuleSchema {
     description: string
     icon: string
     publishable: boolean
+    /** Changes of a published item wait in a draft, and its published versions are kept. */
+    revisions: boolean
     /** Items are ordered by hand, by drag and drop in the listing. */
     sortable: boolean
     /** How many levels items can be nested under others (0: a flat list). */

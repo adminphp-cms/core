@@ -21,8 +21,9 @@ compile in your project.
   Text fields can be translated in every locale of the site.
 - **Block editor**: build pages from your own blocks (text, image, quote…), reorder them by drag and drop,
   and render them on the site with `{{ $item->renderBlocks() }}`.
-- **Publication workflow**: drafts kept apart from the live version, publication windows, revisions you
-  can restore, and a preview of unsaved changes rendered by your own Blade view.
+- **Publication workflow**: online and offline contents, publication windows, a preview of unsaved
+  changes rendered by your own Blade view and, when the module wants them, drafts kept apart from the
+  live version and revisions you can restore.
 - **Listings**: columns, filters, views, search and sort declared on the module; manual ordering and
   nested items (menus, page trees); trash, duplication and bulk actions.
 - **Media library**: uploads with responsive WebP copies, an `<x-adminphp::image>` component for
@@ -69,11 +70,30 @@ change the API, so require `^0.1` to receive only the fixes and additions of 0.1
 
 ## Quick start
 
-Generate a module with its model, migration and controller:
+Generate a module with its model and migration:
 
 ```bash
-php artisan adminphp:make:module Project --publishable --trashable --blocks
+php artisan adminphp:make:module Project
 ```
+
+Without options, it offers a base module (publication and address); declined, it asks for each feature.
+They can also be given as options:
+
+| Option | Model trait | What it does |
+| --- | --- | --- |
+| `--publishable` | `HasPublication` | Online, offline and scheduled contents, with an address (slug) |
+| `--revisions` | `HasRevisions` | The changes of a published content wait in a draft, and its published versions can be restored (implies `--publishable`) |
+| `--translatable` | `HasTranslations` | Contents translated in the locales of the admin |
+| `--trashable` | `SoftDeletes` | Deleted contents go to a trash first |
+| `--sortable` | `HasPosition` | Contents ordered by hand |
+| `--nested` | `HasNesting` | Contents nested under others (implies `--sortable`) |
+| `--blocks` | `HasBlocks` | A content made of blocks |
+
+```bash
+php artisan adminphp:make:module Project --revisions --translatable --trashable --blocks
+```
+
+Without `HasRevisions`, saving a published content changes the site at once.
 
 Describe its fields in the module class:
 
@@ -108,45 +128,17 @@ class ProjectModule extends Module
 }
 ```
 
-The generator declares it in `routes/adminphp.php`, with the controller serving its items in the admin.
-Run `php artisan migrate`, and it shows up in the admin:
+The generator declares it in `routes/adminphp.php`. Run `php artisan migrate`, and it shows up in the admin:
 
 ```php
 use AdminPhp\Facades\AdminPhpRoutes;
 use App\AdminPhp\Modules\ProjectModule;
-use App\Http\Controllers\AdminPhp\ProjectController;
 
-AdminPhpRoutes::module(ProjectModule::class, ProjectController::class);
-```
-
-The controller extends `AdminPhp\Http\Controllers\ModuleController`. Override one of its actions
-(`index`, `store`, `update`, `publish`, `destroy`…) to change it for this module only; `$this->module()`
-is the module of the request:
-
-```php
-namespace App\Http\Controllers\AdminPhp;
-
-use AdminPhp\Actions\SaveModuleContent;
-use AdminPhp\Http\Controllers\ModuleController;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-
-class ProjectController extends ModuleController
-{
-    public function store(Request $request, SaveModuleContent $saveModuleContent): JsonResponse
-    {
-        $response = parent::store($request, $saveModuleContent);
-
-        // e.g. notify the team of the new project.
-
-        return $response;
-    }
-}
+AdminPhpRoutes::module(ProjectModule::class);
 ```
 
 The file is read on every boot, also when the routes are cached. A module can still be registered
-from code with `app(AdminPhp::class)->registerModules([ProjectModule::class])`: it is then served by
-`ModuleController` itself.
+from code with `app(AdminPhp::class)->registerModules([ProjectModule::class])`.
 
 The address (`Slug`) shows in the side column of the form, beside the publication. Any field can go
 there with `->inSidebar()`: settings rather than content, such as a category or a cover image.
@@ -217,7 +209,7 @@ Settings are read with `app(AdminPhp::class)->setting('site_name')`.
 | --- | --- |
 | `adminphp:install` | Publish the config, migrations and admin assets, then migrate |
 | `adminphp:user` | Create an admin user |
-| `adminphp:make:module` | Create a module with its model, migration and controller, declared in `routes/adminphp.php` |
+| `adminphp:make:module` | Create a module with its model and migration, declared in `routes/adminphp.php` |
 | `adminphp:make:block` | Create a block |
 | `adminphp:media:regenerate` | Make the responsive copies of the images again |
 | `adminphp:media:sync-usages` | Record again which contents use each image |

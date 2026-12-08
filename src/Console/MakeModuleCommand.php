@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Attribute\AsCommand;
 
+use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
 
 #[AsCommand(name: 'adminphp:make:module')]
@@ -22,13 +23,22 @@ class MakeModuleCommand extends Command
     protected $signature = 'adminphp:make:module
         {name : Name of the model, e.g. Project}
         {--publishable : Contents with their own page on the site: publication, slug and preview}
+        {--revisions : Changes of a published item wait in a draft, and published versions are kept (implies --publishable)}
+        {--translatable : Contents are translated in the locales of the admin}
         {--trashable : Deleted items go to a trash first}
         {--sortable : Items are ordered by hand}
         {--nested : Items can be nested under others (implies --sortable)}
         {--blocks : The content is made of blocks}
-        {--force : Overwrite the model, the module and the controller if they exist}';
+        {--force : Overwrite the model and the module if they exist}';
 
-    protected $description = 'Create a module of the admin with its model, migration and controller, declared in routes/adminphp.php';
+    protected $description = 'Create a module of the admin with its model and migration, declared in routes/adminphp.php';
+
+    /**
+     * Features of a module generated without options: a content with its own page on the site.
+     *
+     * @var array<int, string>
+     */
+    protected const BASE_FEATURES = ['publishable'];
 
     /**
      * Features asked when none is given as an option, in an interactive terminal.
@@ -36,7 +46,9 @@ class MakeModuleCommand extends Command
      * @var array<string, string>
      */
     protected const FEATURES = [
-        'publishable' => 'Publication (brouillon, en ligne, programmation) et adresse',
+        'publishable' => 'Publication (en ligne, hors ligne, programmation) et adresse',
+        'revisions' => 'Révisions (brouillon d’un contenu en ligne, historique des versions)',
+        'translatable' => 'Traductions',
         'trashable' => 'Corbeille',
         'sortable' => 'Ordre manuel (glisser-déposer)',
         'nested' => 'Imbrication (sous-éléments)',
@@ -60,10 +72,9 @@ class MakeModuleCommand extends Command
 
         $modelPath = app_path("Models/{$model}.php");
         $modulePath = app_path("AdminPhp/Modules/{$model}Module.php");
-        $controllerPath = app_path("Http/Controllers/AdminPhp/{$model}Controller.php");
 
         if (! $this->option('force')) {
-            foreach ([$modelPath, $modulePath, $controllerPath] as $path) {
+            foreach ([$modelPath, $modulePath] as $path) {
                 if ($this->files->exists($path)) {
                     $this->components->error(sprintf('[%s] already exists: use --force to overwrite it.', $this->relativePath($path)));
 
@@ -72,16 +83,15 @@ class MakeModuleCommand extends Command
             }
         }
 
-        $features = $this->features();
-        $isTranslatable = count($adminPhp->locales()) > 1;
+        $features = $this->features($adminPhp);
+        $isTranslatable = in_array('translatable', $features, true);
         $table = Str::snake(Str::pluralStudly($model));
         $appNamespace = $this->appNamespace();
 
         $this->write($modelPath, $this->model($appNamespace, $model, $features, $isTranslatable));
         $this->writeMigration($table, $this->migration($table, $features, $isTranslatable));
         $this->write($modulePath, $this->module($appNamespace, $model, $features, $isTranslatable));
-        $this->write($controllerPath, $this->controller($appNamespace, $model));
-        $this->declareModuleRoute("{$appNamespace}AdminPhp\\Modules\\{$model}Module", "{$appNamespace}Http\\Controllers\\AdminPhp\\{$model}Controller");
+        $this->declareModuleRoute("{$appNamespace}AdminPhp\\Modules\\{$model}Module");
 
         $this->components->info("Module [{$model}Module] created.");
         $this->components->bulletList([
@@ -94,21 +104,49 @@ class MakeModuleCommand extends Command
     }
 
     /**
+     * The features given as options, else the base one, else those chosen one by one.
+     *
      * @return array<int, string>
      */
-    protected function features(): array
+    protected function features(AdminPhp $adminPhp): array
     {
         $features = array_values(array_filter(array_keys(self::FEATURES), fn (string $feature): bool => (bool) $this->option($feature)));
 
-        if ($features === [] && $this->input->isInteractive()) {
-            $features = multiselect(label: 'Que doit savoir faire ce module ?', options: self::FEATURES, hint: 'Espace pour cocher, Entrée pour valider.');
+        if ($features === []) {
+            $features = $this->input->isInteractive() ? $this->askFeatures($adminPhp) : self::BASE_FEATURES;
         }
 
-        if (in_array('nested', $features, true) && ! in_array('sortable', $features, true)) {
-            $features[] = 'sortable';
+        $implied = ['revisions' => 'publishable', 'nested' => 'sortable'];
+
+        foreach ($implied as $feature => $impliedFeature) {
+            if (in_array($feature, $features, true) && ! in_array($impliedFeature, $features, true)) {
+                $features[] = $impliedFeature;
+            }
         }
 
         return $features;
+    }
+
+    /**
+     * Offers the base module first; the features are only asked when it is declined.
+     * Translations are offered when the admin has several locales.
+     *
+     * @return array<int, string>
+     */
+    protected function askFeatures(AdminPhp $adminPhp): array
+    {
+        if (confirm(label: 'Créer un module de base (publication et adresse) ?', default: true, hint: 'Non pour choisir : révisions, traductions, corbeille, ordre, blocs…')) {
+            return self::BASE_FEATURES;
+        }
+
+        $options = count($adminPhp->locales()) > 1 ? self::FEATURES : array_diff_key(self::FEATURES, ['translatable' => true]);
+
+        return array_values(multiselect(
+            label: 'Que doit savoir faire ce module ?',
+            options: $options,
+            default: self::BASE_FEATURES,
+            hint: 'Espace pour cocher, Entrée pour valider.',
+        ));
     }
 
     protected function write(string $path, string $contents): void
@@ -143,6 +181,7 @@ class MakeModuleCommand extends Command
         $traits = [
             'blocks' => 'AdminPhp\Concerns\HasBlocks',
             'nested' => 'AdminPhp\Concerns\HasNesting',
+            'revisions' => 'AdminPhp\Concerns\HasRevisions',
             'sortable' => 'AdminPhp\Concerns\HasPosition',
             'publishable' => 'AdminPhp\Concerns\HasPublication',
             'translatable' => 'Spatie\Translatable\HasTranslations',
@@ -150,7 +189,7 @@ class MakeModuleCommand extends Command
             'trashable' => 'Illuminate\Database\Eloquent\SoftDeletes',
         ];
 
-        $enabled = [...$features, 'ulids', ...($isTranslatable ? ['translatable'] : [])];
+        $enabled = [...$features, 'ulids'];
         $traits = array_intersect_key($traits, array_flip($enabled));
         $imports = [...array_values($traits), 'Illuminate\Database\Eloquent\Model'];
         sort($imports);
@@ -190,15 +229,6 @@ class MakeModuleCommand extends Command
         return $this->fromStub('migration', [
             'table' => $table,
             'columns' => implode("\n", array_map(fn (string $column): string => "            {$column}", $columns)),
-        ]);
-    }
-
-    protected function controller(string $appNamespace, string $model): string
-    {
-        return $this->fromStub('controller', [
-            'namespace' => "{$appNamespace}Http\\Controllers\\AdminPhp",
-            'class' => "{$model}Controller",
-            'module' => "{$model}Module",
         ]);
     }
 

@@ -17,6 +17,8 @@ defineProps<{
     path: string
     variant?: 'default' | 'title' | 'lead'
     autofocus?: boolean
+    /** Inside a block: rich text without its frame, a large image. */
+    bare?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
@@ -36,6 +38,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
         :field="field"
         :model-value="modelValue"
         :autofocus="autofocus"
+        :bare="bare"
         @update:model-value="emit('update:modelValue', $event)"
     />
     <SlugField
@@ -60,6 +63,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
         v-else-if="field.type === 'image'"
         :field="field"
         :model-value="modelValue"
+        :bare="bare"
         @update:model-value="emit('update:modelValue', $event)"
     />
     <DateField

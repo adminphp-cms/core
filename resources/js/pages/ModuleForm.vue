@@ -71,7 +71,11 @@ const isPublishable = computed(() => schema.value?.publishable === true)
 /** Fields of the content, and those shown in the side column (the address, say). */
 const contentFields = computed(() => schema.value?.fields.filter((field) => !field.sidebar) ?? [])
 const sidebarFields = computed(() => schema.value?.fields.filter((field) => field.sidebar) ?? [])
-const hasSideColumn = computed(() => publication.value !== null || sidebarFields.value.length > 0)
+/** Blocks with fields marked `inSidebar()` show them in the side column while selected. */
+const hasBlockSettings = computed(
+    () => schema.value?.fields.some((field) => field.type === 'blocks' && field.blocks.some((block) => block.fields.some((blockField) => blockField.sidebar))) ?? false,
+)
+const hasSideColumn = computed(() => publication.value !== null || sidebarFields.value.length > 0 || hasBlockSettings.value)
 
 const isScheduleChanged = computed(
     () =>
@@ -331,7 +335,7 @@ async function restoreRevision(revisionId: string): Promise<void> {
 
 /** Utility sets of the editor layout, shared by the loading skeleton and the loaded editor. */
 const canvasClass = 'px-7 pt-8 pb-30 max-md:px-3 max-md:pt-4 max-md:pb-15'
-const docClass = 'mx-auto max-w-[900px] rounded-xl border border-ring-card bg-surface pt-11 pr-11 pb-9 max-md:px-4 max-md:py-6'
+const docClass = 'mx-auto max-w-[800px] rounded-xl border border-ring-card bg-surface px-11 pt-11 pb-9 max-md:px-4 max-md:py-6'
 const skeletonClass =
     'block rounded-[6px] bg-[linear-gradient(90deg,var(--accent-soft)_0%,var(--hover)_50%,var(--accent-soft)_100%)] bg-[length:200%_100%] animate-[shimmer_1.4s_linear_infinite]'
 const inspectorLayoutClass = 'grid grid-cols-[minmax(0,1fr)_320px] items-start max-xl:block'
@@ -459,7 +463,7 @@ onMounted(async () => {
         </div>
 
         <div v-if="!isLoaded" :class="canvasClass" aria-busy="true">
-            <div :class="[docClass, 'flex flex-col gap-3.5 pl-49']" aria-label="Chargement du contenu">
+            <div :class="[docClass, 'flex flex-col gap-3.5']" aria-label="Chargement du contenu">
                 <span :class="[skeletonClass, 'mb-1.5 h-8.5 w-[60%]']" />
                 <span :class="[skeletonClass, 'mb-3.5 h-4.5 w-[78%]']" />
                 <span :class="[skeletonClass, 'h-3.5 w-[92%]']" />
@@ -469,7 +473,7 @@ onMounted(async () => {
 
         <div v-else-if="schema" :class="{ [inspectorLayoutClass]: hasSideColumn }">
             <div :class="canvasClass">
-                <div :class="[docClass, 'pl-5', { 'opacity-70': isReadOnly }]" :inert="isReadOnly || undefined">
+                <div :class="[docClass, { 'opacity-70': isReadOnly }]" :inert="isReadOnly || undefined">
                     <FieldRenderer
                         v-for="(field, index) in contentFields"
                         :key="field.name"

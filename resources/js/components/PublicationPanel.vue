@@ -50,6 +50,9 @@ const dateInputClass = [
 
 <template>
     <aside :class="inspectorClass" aria-label="Réglages du contenu">
+        <!-- Settings of the selected block, put here by the block editor. -->
+        <div id="adminphp-block-settings" class="empty:hidden" />
+
         <UiCard v-if="publication" title="Publication">
             <template #actions>
                 <UiBadge :tone="visibilityBadges[publication.visibility].tone" dot>{{ visibilityBadges[publication.visibility].label }}</UiBadge>

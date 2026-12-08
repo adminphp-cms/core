@@ -11,6 +11,8 @@ import type { Media, ImageFieldSchema } from '../types'
 const props = defineProps<{
     field: ImageFieldSchema
     modelValue: unknown
+    /** Inside a block: the image shown large, as on the page, its actions over it. */
+    bare?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
@@ -41,7 +43,28 @@ function choose(chosen: Media): void {
 </script>
 
 <template>
-    <div class="flex flex-col gap-2.5">
+    <div v-if="bare" class="flex flex-col gap-2.5">
+        <figure v-if="media" class="group/image relative m-0">
+            <img class="block max-h-[480px] w-full rounded-md bg-accent-soft object-contain" :src="media.url" :alt="media.name" />
+            <div
+                class="absolute top-2.5 right-2.5 flex gap-1.5 opacity-0 transition-opacity group-hover/image:opacity-100 group-focus-within/image:opacity-100 max-md:opacity-100"
+            >
+                <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> Remplacer</UiButton>
+                <UiButton variant="danger" @click="emit('update:modelValue', null)"><UiIcon name="x" :size="14" /> Retirer</UiButton>
+            </div>
+        </figure>
+
+        <p v-else-if="mediaId && isMissing" class="field-error">Cette image n’existe plus dans la médiathèque.</p>
+
+        <div v-if="!media" class="flex flex-col gap-2.5 rounded-lg bg-sunken p-3">
+            <UploadDropzone @uploaded="choose" />
+            <UiButton class="self-center" @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> Choisir dans la médiathèque</UiButton>
+        </div>
+
+        <MediaPicker v-if="isPickerOpen" :selected-id="mediaId" @pick="choose" @close="isPickerOpen = false" />
+    </div>
+
+    <div v-else class="flex flex-col gap-2.5">
         <div v-if="media" class="flex items-center gap-4 rounded-lg border border-ring-control bg-surface p-2.5 max-md:flex-col max-md:items-stretch">
             <img
                 class="h-28 w-[168px] flex-none rounded-sm bg-accent-soft object-cover max-md:aspect-[3/2] max-md:h-auto max-md:w-full"

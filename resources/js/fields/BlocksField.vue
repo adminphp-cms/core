@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import Sortable from 'sortablejs'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ulid } from '../ulid'
 import { useEditorStore } from '../stores/editor'
 import type { BlockSchema, BlocksFieldSchema, BlockValue, FieldSchema } from '../types'
+import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import BlockInserter from './BlockInserter.vue'
 import FieldRenderer from './FieldRenderer.vue'
@@ -43,6 +44,26 @@ const appenderText = ref('')
 const isAppenderOpen = ref(false)
 const appenderMenu = ref<InstanceType<typeof BlockInserter> | null>(null)
 const appenderQuery = computed(() => appenderText.value.replace(/^\//, ''))
+
+/** Fields of a block written in the page; those marked `inSidebar()` go to the side column. */
+function bodyFields(schema: BlockSchema): FieldSchema[] {
+    return schema.fields.filter((blockField) => !blockField.sidebar)
+}
+
+/** Side column card where the selected block shows its settings, found once a block is selected. */
+const settingsTarget = ref<HTMLElement | null>(null)
+const selectedIndex = computed(() => blocks.value.findIndex((block) => block.id === selectedId.value))
+const selectedSettings = computed(() => {
+    const block = blocks.value[selectedIndex.value]
+    const schema = block ? schemasByType.value[block.type] : undefined
+    const fields = schema?.fields.filter((blockField) => blockField.sidebar) ?? []
+
+    return block && schema && fields.length > 0 ? { block, schema, fields } : null
+})
+
+watch(selectedId, () => {
+    settingsTarget.value = document.getElementById('adminphp-block-settings')
+})
 
 const modifierKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+'
 
@@ -187,7 +208,8 @@ function closeAppender(): void {
 function onDocumentPointerDown(event: PointerEvent): void {
     const target = event.target as HTMLElement
 
-    if (!root.value?.contains(target)) {
+    // The settings of the block and the dialogs it opens (media picker) keep it selected.
+    if (!root.value?.contains(target) && !target.closest('#adminphp-block-settings, [role="dialog"]')) {
         selectedId.value = null
     }
 
@@ -243,7 +265,7 @@ onBeforeUnmount(() => {
 })
 
 const frameClass = (isSelected: boolean): string[] => [
-    'relative rounded-lg border px-4 pt-5 pb-4 transition-[border-color,box-shadow] duration-150',
+    'relative -mx-4 rounded-lg border px-4 pt-5 pb-4 transition-[border-color,box-shadow] duration-150',
     isSelected ? 'border-brand-ring ring-3 ring-brand-soft' : 'border-transparent group-hover/block:border-line',
 ]
 const toolbarClass = 'absolute -top-4 left-3 z-10 flex h-8 items-center gap-0.5 rounded-md border border-ring-card bg-surface px-1 shadow-popover'
@@ -255,8 +277,8 @@ const gapButtonClass = [
 </script>
 
 <template>
-    <div ref="root" class="grid grid-cols-[128px_minmax(0,1fr)] gap-x-6 pb-5 max-md:grid-cols-[minmax(0,1fr)]">
-        <div class="col-start-2 min-w-0 max-md:col-start-1">
+    <div ref="root" class="min-w-0 pb-5">
+        <div>
             <p v-if="editor.errorFor(path)" class="field-error mb-2">{{ editor.errorFor(path) }}</p>
 
             <p v-if="field.blocks.length === 0" class="m-0 rounded-md border border-dashed border-line px-3 py-2.5 text-sm text-faint">
@@ -307,6 +329,8 @@ const gapButtonClass = [
                                     {{ schemasByType[block.type]?.title ?? block.type }}
                                 </span>
                                 <span class="mx-0.5 h-4 w-px bg-line" />
+                                <!-- The text being edited puts its formatting tools here. -->
+                                <span data-format-tools class="flex items-center gap-0.5 empty:hidden after:mx-0.5 after:h-4 after:w-px after:bg-line" />
                                 <button type="button" :class="toolButtonClass" title="Monter (Alt+Shift+↑)" aria-label="Monter" :disabled="index === 0" @click="move(index, -1)">
                                     <UiIcon name="arrow-up" :size="14" />
                                 </button>
@@ -322,7 +346,7 @@ const gapButtonClass = [
                             </div>
                             <span
                                 v-else
-                                class="pointer-events-none absolute -top-2.5 left-3 hidden items-center gap-1 bg-surface px-1 text-xs text-faint group-hover/block:flex max-md:flex"
+                                class="pointer-events-none absolute -top-2.5 left-3 flex items-center gap-1 bg-surface px-1 text-xs text-faint transition-colors group-hover/block:text-muted"
                             >
                                 <UiIcon :name="schemasByType[block.type]?.icon ?? 'square'" :size="12" />
                                 {{ schemasByType[block.type]?.title ?? block.type }}
@@ -331,13 +355,13 @@ const gapButtonClass = [
                             <div class="flex min-w-0 flex-col gap-4">
                                 <template v-if="schemasByType[block.type]">
                                     <FieldRenderer
-                                        v-for="(blockField, fieldIndex) in schemasByType[block.type].fields"
+                                        v-for="(blockField, fieldIndex) in bodyFields(schemasByType[block.type])"
                                         :key="blockField.name"
                                         :field="blockField"
                                         :model-value="block.content[blockField.name]"
                                         :path="`${path}.${index}.content.${blockField.name}`"
                                         :autofocus="fieldIndex === 0 && block.id === insertedBlockId"
-                                        layout="stacked"
+                                        layout="inline"
                                         @update:model-value="updateContent(index, blockField.name, $event)"
                                     />
                                 </template>
@@ -381,5 +405,24 @@ const gapButtonClass = [
                 </div>
             </template>
         </div>
+
+        <Teleport v-if="settingsTarget && selectedSettings" :to="settingsTarget">
+            <UiCard :title="`Bloc : ${selectedSettings.schema.title}`">
+                <template #actions>
+                    <UiIcon :name="selectedSettings.schema.icon" :size="14" class="text-icon" />
+                </template>
+                <div class="flex flex-col gap-4">
+                    <FieldRenderer
+                        v-for="blockField in selectedSettings.fields"
+                        :key="`${selectedSettings.block.id}.${blockField.name}`"
+                        :field="blockField"
+                        :model-value="selectedSettings.block.content[blockField.name]"
+                        :path="`${path}.${selectedIndex}.content.${blockField.name}`"
+                        layout="stacked"
+                        @update:model-value="updateContent(selectedIndex, blockField.name, $event)"
+                    />
+                </div>
+            </UiCard>
+        </Teleport>
     </div>
 </template>

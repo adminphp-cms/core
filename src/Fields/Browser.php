@@ -74,7 +74,7 @@ class Browser extends Field
         return $modules;
     }
 
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         $modules = $this->getModules();
 
@@ -84,7 +84,7 @@ class Browser extends Field
                 'array',
                 'list',
                 ...($this->max !== null ? ["max:{$this->max}"] : []),
-                ...$this->rules,
+                ...$this->customRules($item),
             ],
             "{$path}.*" => ['array'],
             "{$path}.*.type" => ['required', 'string', Rule::in(array_keys($modules))],

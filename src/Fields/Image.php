@@ -36,9 +36,9 @@ class Image extends Field
         return is_string($value) && $value !== '' ? $value : null;
     }
 
-    protected function valueRules(): array
+    protected function valueRules(?Model $item = null): array
     {
-        return ['string', 'ulid', Rule::exists(app(AdminPhp::class)->table('medias'), 'id')->where(fn ($query) => $query->where('mime_type', 'like', 'image/%')), ...$this->rules];
+        return ['string', 'ulid', Rule::exists(app(AdminPhp::class)->table('medias'), 'id')->where(fn ($query) => $query->where('mime_type', 'like', 'image/%')), ...$this->customRules($item)];
     }
 
     public function mediaIds(mixed $value): array

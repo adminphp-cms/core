@@ -36,7 +36,7 @@ class SaveDraft
             return $this->saveModuleContent->handle($module, $input, $model);
         }
 
-        $validated = $module->validate($input, onlyPresentFields: true);
+        $validated = $module->validate($input, onlyPresentFields: true, item: $model);
 
         $model->getConnection()->transaction(function () use ($module, $model, $validated): void {
             // Serializes concurrent saves so a content never gets two drafts.

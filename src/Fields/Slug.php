@@ -67,13 +67,13 @@ class Slug extends Text
     /**
      * An empty slug is never required: it is generated on save.
      */
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         $isRequired = $this->isRequired;
         $this->isRequired = false;
 
         try {
-            return parent::validationRules($path, $value);
+            return parent::validationRules($path, $value, $item);
         } finally {
             $this->isRequired = $isRequired;
         }

@@ -5,6 +5,7 @@ namespace AdminPhp\Blocks;
 use AdminPhp\Fields\Blocks;
 use AdminPhp\Fields\Field;
 use AdminPhp\Fields\Slug;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -82,12 +83,12 @@ abstract class Block
      * @param  array<string, mixed>  $content
      * @return array<string, array<int, mixed>>
      */
-    public function validationRules(string $path, array $content): array
+    public function validationRules(string $path, array $content, ?Model $item = null): array
     {
         $rules = [];
 
         foreach ($this->fields() as $name => $field) {
-            $rules = [...$rules, ...$field->validationRules("{$path}.{$name}", $content[$name] ?? null)];
+            $rules = [...$rules, ...$field->validationRules("{$path}.{$name}", $content[$name] ?? null, $item)];
         }
 
         return $rules;
@@ -106,6 +107,21 @@ abstract class Block
         }
 
         return $attributes;
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     * @return array<string, string>
+     */
+    public function validationMessages(string $path, array $content): array
+    {
+        $messages = [];
+
+        foreach ($this->fields() as $name => $field) {
+            $messages = [...$messages, ...$field->validationMessages("{$path}.{$name}", $content[$name] ?? null)];
+        }
+
+        return $messages;
     }
 
     /**

@@ -63,9 +63,9 @@ class Date extends Field
         return $this->valueFromModel($model);
     }
 
-    protected function valueRules(): array
+    protected function valueRules(?Model $item = null): array
     {
-        return [$this->hasTime ? 'date' : 'date_format:Y-m-d', ...$this->rules];
+        return [$this->hasTime ? 'date' : 'date_format:Y-m-d', ...$this->customRules($item)];
     }
 
     protected function schemaAttributes(): array

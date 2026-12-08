@@ -3,6 +3,7 @@
 namespace AdminPhp\Fields;
 
 use AdminPhp\AdminPhp;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use LogicException;
@@ -28,6 +29,20 @@ abstract class Field
      * @var array<int, mixed>
      */
     protected array $rules = [];
+
+    /**
+     * Rules that depend on the edited item, given by rules(fn (?Model $item) => [...]).
+     *
+     * @var (Closure(?Model): array<int, mixed>)|null
+     */
+    protected ?Closure $rulesUsing = null;
+
+    /**
+     * Messages of the rules of this field, by rule name.
+     *
+     * @var array<string, string>
+     */
+    protected array $messages = [];
 
     final public function __construct(public readonly string $name) {}
 
@@ -121,13 +136,69 @@ abstract class Field
     }
 
     /**
-     * @param  array<int, mixed>  $rules
+     * Rules added to those of the field. Give a closure for rules that depend on the edited item
+     * (null when creating one), e.g. `fn (?Model $item) => [Rule::unique('articles')->ignore($item)]`.
+     *
+     * @param  array<int, mixed>|(Closure(?Model): array<int, mixed>)  $rules
      */
-    public function rules(array $rules): static
+    public function rules(array|Closure $rules): static
     {
-        $this->rules = $rules;
+        if ($rules instanceof Closure) {
+            $this->rulesUsing = $rules;
+        } else {
+            $this->rules = $rules;
+        }
 
         return $this;
+    }
+
+    /**
+     * Messages of the rules of this field, by rule name: `['email' => 'Adresse e-mail invalide.']`.
+     *
+     * @param  array<string, string>  $messages
+     */
+    public function messages(array $messages): static
+    {
+        $this->messages = $messages;
+
+        return $this;
+    }
+
+    /**
+     * The messages of the field for the validator, keyed by input path and rule (every locale
+     * of a translatable field, every value of a list).
+     *
+     * @return array<string, string>
+     */
+    public function validationMessages(string $path, mixed $value): array
+    {
+        $paths = [$path, "{$path}.*"];
+
+        if ($this->isTranslatable) {
+            foreach (app(AdminPhp::class)->locales() as $locale) {
+                $paths[] = "{$path}.{$locale}";
+            }
+        }
+
+        $messages = [];
+
+        foreach ($paths as $messagePath) {
+            foreach ($this->messages as $rule => $message) {
+                $messages["{$messagePath}.{$rule}"] = $message;
+            }
+        }
+
+        return $messages;
+    }
+
+    /**
+     * The rules given with rules(), the closure ones resolved for the edited item.
+     *
+     * @return array<int, mixed>
+     */
+    protected function customRules(?Model $item): array
+    {
+        return [...$this->rules, ...($this->rulesUsing !== null ? ($this->rulesUsing)($item) : [])];
     }
 
     public function getLabel(): string
@@ -151,10 +222,10 @@ abstract class Field
      *
      * @return array<string, array<int, mixed>>
      */
-    public function validationRules(string $path, mixed $value): array
+    public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         if (! $this->isTranslatable) {
-            return [$path => [$this->isRequired ? 'required' : 'nullable', ...$this->valueRules()]];
+            return [$path => [$this->isRequired ? 'required' : 'nullable', ...$this->valueRules($item)]];
         }
 
         $adminPhp = app(AdminPhp::class);
@@ -164,7 +235,7 @@ abstract class Field
         foreach ($adminPhp->locales() as $locale) {
             $isRequiredInLocale = $this->isRequired && $locale === $adminPhp->defaultLocale();
 
-            $rules["{$path}.{$locale}"] = [$isRequiredInLocale ? 'required' : 'nullable', ...$this->valueRules()];
+            $rules["{$path}.{$locale}"] = [$isRequiredInLocale ? 'required' : 'nullable', ...$this->valueRules($item)];
         }
 
         return $rules;
@@ -327,9 +398,9 @@ abstract class Field
      *
      * @return array<int, mixed>
      */
-    protected function valueRules(): array
+    protected function valueRules(?Model $item = null): array
     {
-        return $this->rules;
+        return $this->customRules($item);
     }
 
     protected function ensureModelTranslates(Model $model): void

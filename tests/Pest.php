@@ -3,11 +3,13 @@
 use AdminPhp\AdminPhp;
 use AdminPhp\Models\User;
 use AdminPhp\Tests\Console\InstallCommandTestCase;
+use AdminPhp\Tests\Routing\ModuleRoutesTestCase;
 use AdminPhp\Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(TestCase::class, RefreshDatabase::class)->in('Feature');
 uses(InstallCommandTestCase::class)->in('Console');
+uses(ModuleRoutesTestCase::class, RefreshDatabase::class)->in('Routing');
 
 /**
  * Logs a new admin user in for the current test.

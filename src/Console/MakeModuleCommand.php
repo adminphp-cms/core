@@ -3,6 +3,7 @@
 namespace AdminPhp\Console;
 
 use AdminPhp\AdminPhp;
+use AdminPhp\Console\Concerns\DeclaresModuleRoutes;
 use AdminPhp\Console\Concerns\GeneratesFromStubs;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
@@ -15,6 +16,7 @@ use function Laravel\Prompts\multiselect;
 #[AsCommand(name: 'adminphp:make:module')]
 class MakeModuleCommand extends Command
 {
+    use DeclaresModuleRoutes;
     use GeneratesFromStubs;
 
     protected $signature = 'adminphp:make:module
@@ -24,9 +26,9 @@ class MakeModuleCommand extends Command
         {--sortable : Items are ordered by hand}
         {--nested : Items can be nested under others (implies --sortable)}
         {--blocks : The content is made of blocks}
-        {--force : Overwrite the model and the module if they exist}';
+        {--force : Overwrite the model, the module and the controller if they exist}';
 
-    protected $description = 'Create a module of the admin with its model and migration';
+    protected $description = 'Create a module of the admin with its model, migration and controller, declared in routes/adminphp.php';
 
     /**
      * Features asked when none is given as an option, in an interactive terminal.
@@ -58,9 +60,10 @@ class MakeModuleCommand extends Command
 
         $modelPath = app_path("Models/{$model}.php");
         $modulePath = app_path("AdminPhp/Modules/{$model}Module.php");
+        $controllerPath = app_path("Http/Controllers/AdminPhp/{$model}Controller.php");
 
         if (! $this->option('force')) {
-            foreach ([$modelPath, $modulePath] as $path) {
+            foreach ([$modelPath, $modulePath, $controllerPath] as $path) {
                 if ($this->files->exists($path)) {
                     $this->components->error(sprintf('[%s] already exists: use --force to overwrite it.', $this->relativePath($path)));
 
@@ -77,10 +80,11 @@ class MakeModuleCommand extends Command
         $this->write($modelPath, $this->model($appNamespace, $model, $features, $isTranslatable));
         $this->writeMigration($table, $this->migration($table, $features, $isTranslatable));
         $this->write($modulePath, $this->module($appNamespace, $model, $features, $isTranslatable));
+        $this->write($controllerPath, $this->controller($appNamespace, $model));
+        $this->declareModuleRoute("{$appNamespace}AdminPhp\\Modules\\{$model}Module", "{$appNamespace}Http\\Controllers\\AdminPhp\\{$model}Controller");
 
         $this->components->info("Module [{$model}Module] created.");
         $this->components->bulletList([
-            "Register it, e.g. in AppServiceProvider::boot(): app(\\AdminPhp\\AdminPhp::class)->registerModules([\\{$appNamespace}AdminPhp\\Modules\\{$model}Module::class]);",
             'Add your fields to the migration and to the form of the module, then run: php artisan migrate',
             ...(in_array('blocks', $features, true) ? ['Allow your blocks in the Blocks field of the form (php artisan adminphp:make:block)'] : []),
             ...(in_array('publishable', $features, true) ? ['Show the items on the site with the published() scope, and set $previewView to preview them'] : []),
@@ -186,6 +190,15 @@ class MakeModuleCommand extends Command
         return $this->fromStub('migration', [
             'table' => $table,
             'columns' => implode("\n", array_map(fn (string $column): string => "            {$column}", $columns)),
+        ]);
+    }
+
+    protected function controller(string $appNamespace, string $model): string
+    {
+        return $this->fromStub('controller', [
+            'namespace' => "{$appNamespace}Http\\Controllers\\AdminPhp",
+            'class' => "{$model}Controller",
+            'module' => "{$model}Module",
         ]);
     }
 

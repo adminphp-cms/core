@@ -3,6 +3,7 @@
 use AdminPhp\AdminPhp;
 use AdminPhp\Fields\Field;
 use AdminPhp\Fields\Select;
+use AdminPhp\Fields\Slug;
 use AdminPhp\Fields\Text;
 use AdminPhp\Fields\Toggle;
 use AdminPhp\Models\Setting;
@@ -39,6 +40,13 @@ it('describes the help, the placeholder and the default of a field', function ()
         'default' => '+41',
     ])
         ->and(Select::make('category')->options(['a' => 'A'])->toSchema())->toMatchArray(['note' => null, 'placeholder' => null, 'default' => null]);
+});
+
+it('shows the slug in the side column, and other fields where asked', function () {
+    expect(Slug::make('slug')->toSchema()['sidebar'])->toBeTrue()
+        ->and(Slug::make('slug')->inSidebar(false)->toSchema()['sidebar'])->toBeFalse()
+        ->and(Text::make('title')->toSchema()['sidebar'])->toBeFalse()
+        ->and(Select::make('category')->options(['a' => 'A'])->inSidebar()->toSchema()['sidebar'])->toBeTrue();
 });
 
 it('gives the default of a translatable field in the default locale', function () {

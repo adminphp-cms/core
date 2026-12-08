@@ -37,6 +37,11 @@ class AdminPhp
     protected array $modules = [];
 
     /**
+     * @var array<int, Closure(Module): void>
+     */
+    protected array $moduleRegisteredCallbacks = [];
+
+    /**
      * @var class-string<Settings>|null
      */
     protected ?string $settingsClass = null;
@@ -127,12 +132,38 @@ class AdminPhp
     public function registerModules(array $moduleClasses): void
     {
         foreach ($moduleClasses as $moduleClass) {
-            $module = new $moduleClass;
-
-            $this->modules[$module->name()] = $module;
-
-            Relation::morphMap([$module->name() => $module->modelClass()]);
+            $this->registerModule($moduleClass);
         }
+    }
+
+    /**
+     * Registers a module and its morph map alias.
+     *
+     * @param  class-string<Module>  $moduleClass
+     */
+    public function registerModule(string $moduleClass): Module
+    {
+        $module = new $moduleClass;
+
+        $this->modules[$module->name()] = $module;
+
+        Relation::morphMap([$module->name() => $module->modelClass()]);
+
+        foreach ($this->moduleRegisteredCallbacks as $callback) {
+            $callback($module);
+        }
+
+        return $module;
+    }
+
+    /**
+     * Calls the callback with each module registered from now on.
+     *
+     * @param  Closure(Module): void  $callback
+     */
+    public function whenModuleRegistered(Closure $callback): void
+    {
+        $this->moduleRegisteredCallbacks[] = $callback;
     }
 
     /**

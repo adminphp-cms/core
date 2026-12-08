@@ -47,7 +47,9 @@ const gutterStateClass = computed(() =>
     />
 
     <section v-else-if="layout === 'row'" class="group/row relative grid grid-cols-[128px_minmax(0,1fr)] gap-x-6 gap-y-0 max-md:grid-cols-[minmax(0,1fr)]">
-        <div :class="[gutterClass, gutterStateClass]">
+        <!-- The title and the lead show their name as placeholder only, like the page they make. -->
+        <div v-if="variant !== 'default'" class="max-md:hidden" />
+        <div v-else :class="[gutterClass, gutterStateClass]">
             <span class="block">{{ field.label }}<i v-if="field.required" class="ml-0.5 text-brand not-italic" title="Obligatoire">*</i></span>
             <span v-if="field.translatable" class="mt-0.5 inline-block text-3xs font-semibold tracking-[0.06em] uppercase">{{ editor.locale }}</span>
         </div>

@@ -1,12 +1,14 @@
 <?php
 
-use AdminPhp\AdminPhp;
+use AdminPhp\Facades\AdminPhpRoutes;
 use App\AdminPhp\Blocks\PhotoGalleryBlock;
 use App\AdminPhp\Modules\MenuEntryModule;
 use App\AdminPhp\Modules\ProjectModule;
+use App\Http\Controllers\AdminPhp\ProjectController;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
@@ -18,6 +20,7 @@ function loadGeneratedModule(string $model, string $table): void
 {
     require_once app_path("Models/{$model}.php");
     require_once app_path("AdminPhp/Modules/{$model}Module.php");
+    require_once app_path("Http/Controllers/AdminPhp/{$model}Controller.php");
 
     (require File::glob(database_path("migrations/*_create_{$table}_table.php"))[0])->up();
 }
@@ -28,7 +31,7 @@ it('creates a working module with its model and migration', function () {
         ->assertSuccessful();
 
     loadGeneratedModule('Project', 'projects');
-    app(AdminPhp::class)->registerModules([ProjectModule::class]);
+    AdminPhpRoutes::module(ProjectModule::class, ProjectController::class);
     actingAsAdmin();
 
     $id = $this->postJson('/admin/api/modules/project/items', ['title' => ['fr' => 'Grange']])
@@ -39,7 +42,34 @@ it('creates a working module with its model and migration', function () {
     $this->deleteJson("/admin/api/modules/project/items/{$id}")->assertNoContent();
 
     expect(Project::onlyTrashed()->find($id)?->isPublished())->toBeTrue()
-        ->and(File::get(app_path('AdminPhp/Modules/ProjectModule.php')))->toContain("Blocks::make('content')");
+        ->and(File::get(app_path('AdminPhp/Modules/ProjectModule.php')))->toContain("Blocks::make('content')")
+        ->and(Route::getRoutes()->getByName('adminphp.api.modules.project.items.index')->getControllerClass())->toBe(ProjectController::class);
+});
+
+it('declares the module with its controller in routes/adminphp.php', function () {
+    $this->artisan('adminphp:make:module', ['name' => 'Project', '--trashable' => true])
+        ->expectsOutputToContain('DECLARED')
+        ->assertSuccessful();
+    $this->artisan('adminphp:make:module', ['name' => 'Faq', '--trashable' => true])->assertSuccessful();
+
+    $routes = File::get(config('adminphp.routes'));
+
+    expect(File::get(app_path('Http/Controllers/AdminPhp/ProjectController.php')))
+        ->toContain('namespace App\\Http\\Controllers\\AdminPhp;')
+        ->toContain('class ProjectController extends ModuleController')
+        ->and($routes)->toContain("use AdminPhp\\Facades\\AdminPhpRoutes;\nuse App\\AdminPhp\\Modules\\ProjectModule;\nuse App\\Http\\Controllers\\AdminPhp\\ProjectController;\nuse App\\AdminPhp\\Modules\\FaqModule;")
+        ->and($routes)->toContain("AdminPhpRoutes::module(ProjectModule::class, ProjectController::class);\n\nAdminPhpRoutes::module(FaqModule::class, FaqController::class);\n")
+        ->and(substr_count($routes, 'use AdminPhp\\Facades\\AdminPhpRoutes;'))->toBe(1);
+});
+
+it('declares a regenerated module only once', function () {
+    $this->artisan('adminphp:make:module', ['name' => 'Project', '--trashable' => true])->assertSuccessful();
+
+    $this->artisan('adminphp:make:module', ['name' => 'Project', '--trashable' => true, '--force' => true])
+        ->expectsOutputToContain('ALREADY DECLARED')
+        ->assertSuccessful();
+
+    expect(substr_count(File::get(config('adminphp.routes')), 'AdminPhpRoutes::module(ProjectModule::class'))->toBe(1);
 });
 
 it('creates a nested module ordered by hand', function () {
@@ -78,6 +108,8 @@ it('keeps an existing module unless forced', function () {
 
     expect(File::get(app_path('Models/Tool.php')))->toBe('<?php // mine')
         ->and(File::exists(app_path('AdminPhp/Modules/ToolModule.php')))->toBeFalse()
+        ->and(File::exists(app_path('Http/Controllers/AdminPhp/ToolController.php')))->toBeFalse()
+        ->and(File::exists(config('adminphp.routes')))->toBeFalse()
         ->and(File::glob(database_path('migrations/*_create_tools_table.php')))->toBe([]);
 
     $this->artisan('adminphp:make:module', ['name' => 'Tool', '--force' => true, '--no-interaction' => true])->assertSuccessful();

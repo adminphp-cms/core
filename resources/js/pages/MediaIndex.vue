@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { api } from '../api'
 import MediaGrid from '../components/media/MediaGrid.vue'
+import MediaPreview from '../components/media/MediaPreview.vue'
 import UploadDropzone from '../components/media/UploadDropzone.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import PageIntro from '../components/ui/PageIntro.vue'
@@ -123,16 +124,16 @@ onMounted(load)
         </header>
 
         <div class="page-body">
-            <PageIntro title="Médiathèque" description="Les images de vos contenus, réutilisables partout." icon="image" />
+            <PageIntro title="Médiathèque" description="Les images et documents de vos contenus, réutilisables partout." icon="image" />
 
-            <UploadDropzone multiple @uploaded="onUploaded" />
+            <UploadDropzone multiple kind="any" @uploaded="onUploaded" />
 
             <div :class="selected ? detailLayoutClasses : undefined">
-                <UiCard :title="`${total} ${total > 1 ? 'images' : 'image'}`">
+                <UiCard :title="`${total} ${total > 1 ? 'fichiers' : 'fichier'}`">
                     <template #actions>
                         <label class="search-field">
                             <UiIcon name="search" :size="14" />
-                            <input v-model="search" type="search" placeholder="Rechercher" aria-label="Rechercher une image" />
+                            <input v-model="search" type="search" placeholder="Rechercher" aria-label="Rechercher un fichier" />
                         </label>
                     </template>
 
@@ -140,8 +141,8 @@ onMounted(load)
                     <EmptyState
                         v-else-if="isLoaded"
                         icon="image"
-                        :title="search ? `Aucune image pour « ${search} »` : 'Pas encore d’image'"
-                        description="Glissez vos premières images dans la zone ci-dessus."
+                        :title="search ? `Aucun fichier pour « ${search} »` : 'Pas encore de fichier'"
+                        description="Glissez vos premières images ou vos premiers documents dans la zone ci-dessus."
                     />
                 </UiCard>
 
@@ -156,7 +157,10 @@ onMounted(load)
                         </UiIconButton>
                     </template>
 
-                    <img :src="selected.thumbnailUrl" :alt="selected.name" class="max-h-60 w-full rounded-md object-contain [background:repeating-conic-gradient(var(--accent-soft)_0%_25%,var(--surface)_0%_50%)_50%/16px_16px]" />
+                    <MediaPreview
+                        :media="selected"
+                        class="max-h-60 w-full rounded-md object-contain not-[img]:h-32 [background:repeating-conic-gradient(var(--accent-soft)_0%_25%,var(--surface)_0%_50%)_50%/16px_16px]"
+                    />
                     <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
                         <dt class="text-faint">Nom</dt>
                         <dd class="m-0 text-ink wrap-anywhere">{{ selected.name }}</dd>
@@ -166,14 +170,14 @@ onMounted(load)
                         </template>
                         <dt class="text-faint">Poids</dt>
                         <dd class="m-0 text-ink wrap-anywhere">{{ formatBytes(selected.size) }}</dd>
-                        <dt class="text-faint">Ajoutée</dt>
+                        <dt class="text-faint">Ajout</dt>
                         <dd class="m-0 text-ink wrap-anywhere">{{ formatDateTime(selected.createdAt) }}</dd>
                     </dl>
                     <UiButton @click="copyUrl"><UiIcon name="link" :size="14" /> {{ copied ? 'Adresse copiée' : 'Copier l’adresse' }}</UiButton>
 
                     <section v-if="selected.usages" class="flex flex-col gap-2 border-t border-line pt-3.5">
                         <h3 class="m-0 text-sm font-semibold text-ink">
-                            {{ selected.usages.length ? `Utilisée dans ${selected.usages.length} ${selected.usages.length > 1 ? 'contenus' : 'contenu'}` : 'Utilisée nulle part' }}
+                            {{ selected.usages.length ? `Dans ${selected.usages.length} ${selected.usages.length > 1 ? 'contenus' : 'contenu'}` : 'Dans aucun contenu' }}
                         </h3>
                         <ul v-if="selected.usages.length" class="m-0 flex list-none flex-col gap-1 p-0">
                             <li v-for="usage in selected.usages" :key="`${usage.type}:${usage.id}`">
@@ -188,9 +192,9 @@ onMounted(load)
                             </li>
                         </ul>
                         <UiButton variant="danger" :disabled="isDeleting || selected.usages.length > 0" @click="deleteSelected">
-                            <UiIcon name="trash" :size="14" /> Supprimer l’image
+                            <UiIcon name="trash" :size="14" /> {{ selected.thumbnailUrl ? 'Supprimer l’image' : 'Supprimer le fichier' }}
                         </UiButton>
-                        <p v-if="selected.usages.length" class="m-0 text-xs text-faint">Retirez-la de ces contenus pour pouvoir la supprimer.</p>
+                        <p v-if="selected.usages.length" class="m-0 text-xs text-faint">Retirez-{{ selected.thumbnailUrl ? 'la' : 'le' }} de ces contenus pour pouvoir {{ selected.thumbnailUrl ? 'la' : 'le' }} supprimer.</p>
                     </section>
                 </UiCard>
             </div>

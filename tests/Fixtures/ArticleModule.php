@@ -5,6 +5,7 @@ namespace AdminPhp\Tests\Fixtures;
 use AdminPhp\Fields\Blocks;
 use AdminPhp\Fields\Browser;
 use AdminPhp\Fields\Date;
+use AdminPhp\Fields\Files;
 use AdminPhp\Fields\Image;
 use AdminPhp\Fields\Repeater;
 use AdminPhp\Fields\Select;
@@ -65,6 +66,7 @@ class ArticleModule extends Module
                 Text::make('answer')->label('Réponse')->translatable()->multiline(),
             ]),
             Image::make('cover')->label('Couverture')->inSidebar(),
+            Files::make('documents')->label('Documents')->max(3),
             Browser::make('related_articles')->label('Articles liés')->modules([ArticleModule::class, TagModule::class])->max(2),
         ];
     }

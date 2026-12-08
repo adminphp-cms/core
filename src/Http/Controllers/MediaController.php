@@ -18,10 +18,13 @@ class MediaController
     public function index(Request $request): JsonResponse
     {
         $search = trim((string) $request->query('search', ''));
+        $type = $request->query('type');
 
         $medias = Media::query()
             ->withCount('usages')
             ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%", caseSensitive: false))
+            ->when($type === 'image', fn ($query) => $query->images())
+            ->when($type === 'document', fn ($query) => $query->documents())
             ->latest()
             ->latest('id')
             ->paginate(48);
@@ -48,8 +51,8 @@ class MediaController
     }
 
     /**
-     * Deletes a media and its files, unless a content still uses it: a deleted image
-     * would leave a hole on the site.
+     * Deletes a media and its files, unless a content still uses it: a deleted file
+     * would leave a hole, or a broken link, on the site.
      */
     public function destroy(string $id): Response
     {
@@ -57,7 +60,7 @@ class MediaController
         $usageCount = $media->usages()->count();
 
         abort_if($usageCount > 0, 409, sprintf(
-            'Cette image est utilisée par %d %s : retirez-la d’abord.',
+            $media->isImage() ? 'Cette image est utilisée par %d %s : retirez-la d’abord.' : 'Ce fichier est utilisé par %d %s : retirez-le d’abord.',
             $usageCount,
             $usageCount > 1 ? 'contenus' : 'contenu',
         ));
@@ -72,8 +75,7 @@ class MediaController
         $request->validate([
             'file' => [
                 'required',
-                File::image()
-                    ->types(config('adminphp.media.mimes', ['jpg', 'jpeg', 'png', 'webp', 'gif']))
+                File::types([...config('adminphp.media.mimes', ['jpg', 'jpeg', 'png', 'webp', 'gif']), ...config('adminphp.media.document_mimes', ['pdf'])])
                     ->max((int) config('adminphp.media.max_size', 10240)),
             ],
         ]);

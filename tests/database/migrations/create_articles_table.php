@@ -20,6 +20,7 @@ return new class extends Migration
             $table->timestamp('event_at')->nullable();
             $table->jsonb('faq')->nullable();
             $table->ulid('cover')->nullable();
+            $table->jsonb('documents')->nullable();
             $table->publication();
             $table->timestamps();
             $table->softDeletes();

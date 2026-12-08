@@ -104,8 +104,12 @@ export const api = {
 
     activateUser: (id: string) => request<{ data: ManagedUser }>('POST', `users/${id}/activate`).then((response) => response.data),
 
-    medias: (search = '') =>
-        request<{ data: Media[]; meta: { total: number } }>('GET', `medias${search ? `?search=${encodeURIComponent(search)}` : ''}`),
+    /** Medias of the library, newest first; `type` keeps only the images or the documents. */
+    medias: (search = '', type?: 'image' | 'document') => {
+        const query = new URLSearchParams({ ...(search ? { search } : {}), ...(type ? { type } : {}) }).toString()
+
+        return request<{ data: Media[]; meta: { total: number } }>('GET', `medias${query ? `?${query}` : ''}`)
+    },
 
     media: (id: string) => request<{ data: Media }>('GET', `medias/${id}`).then((response) => response.data),
 

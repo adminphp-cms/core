@@ -6,6 +6,7 @@ use AdminPhp\AdminPhp;
 use AdminPhp\Jobs\GenerateMediaVariantsJob;
 use AdminPhp\Models\Media;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 
 /**
  * Adds an uploaded image to the media library. The file gets a random name on the
@@ -19,7 +20,7 @@ class StoreMedia
     public function handle(UploadedFile $file): Media
     {
         $disk = (string) config('adminphp.media.disk', 'public');
-        $path = $file->store((string) config('adminphp.media.directory', 'adminphp'), $disk);
+        $path = $file->storeAs((string) config('adminphp.media.directory', 'adminphp'), $this->fileName($file), $disk);
 
         [$width, $height] = $this->dimensions($file);
 
@@ -37,6 +38,22 @@ class StoreMedia
         GenerateMediaVariantsJob::dispatch($media);
 
         return $media;
+    }
+
+    /**
+     * A random name with the extension the file came with when the library accepts it:
+     * guessed from the content, a CSV would become a .txt.
+     */
+    protected function fileName(UploadedFile $file): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $accepted = [...config('adminphp.media.mimes', []), ...config('adminphp.media.document_mimes', [])];
+
+        if (! in_array($extension, $accepted, true)) {
+            return $file->hashName();
+        }
+
+        return Str::random(40).'.'.$extension;
     }
 
     /**

@@ -113,12 +113,20 @@ export interface ImageFieldSchema extends BaseFieldSchema {
     type: 'image'
 }
 
+export interface FilesFieldSchema extends BaseFieldSchema {
+    type: 'files'
+    /** How many files can be attached, null for no limit. */
+    max: number | null
+}
+
 export interface Media {
     id: string
     url: string
-    /** The smallest copy, the original until it is made. */
-    thumbnailUrl: string
+    /** The smallest copy, the original until it is made; null for a document. */
+    thumbnailUrl: string | null
     name: string
+    /** e.g. "pdf". */
+    extension: string
     mimeType: string
     size: number
     width: number | null
@@ -208,6 +216,7 @@ export type FieldSchema =
     | ToggleFieldSchema
     | DateFieldSchema
     | ImageFieldSchema
+    | FilesFieldSchema
     | RepeaterFieldSchema
     | BrowserFieldSchema
     | BlocksFieldSchema

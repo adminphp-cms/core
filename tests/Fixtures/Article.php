@@ -34,6 +34,7 @@ class Article extends Model
         return [
             'category' => Category::class,
             'tags' => 'array',
+            'documents' => 'array',
             'is_featured' => 'boolean',
             'event_on' => 'date',
             'event_at' => 'datetime',

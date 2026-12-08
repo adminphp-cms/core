@@ -25,7 +25,7 @@ class DuplicateItem
     {
         $values = $this->getFormData->handle($module, $item);
 
-        if ($module->isPublishable()) {
+        if ($module->hasRevisions()) {
             $values = [...$values, ...($item->draftRevision()->first()->payload ?? [])];
         }
 

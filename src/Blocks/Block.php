@@ -13,6 +13,16 @@ abstract class Block
     protected string $title = '';
 
     /**
+     * Shown under the title in the menu of blocks, e.g. "Photo avec légende".
+     */
+    protected string $description = '';
+
+    /**
+     * Lucide icon of the block in the editor, among those the admin bundles (see resources/js/icons.ts).
+     */
+    protected string $icon = 'square';
+
+    /**
      * Version of the content schema, stored with each block to allow content migrations.
      */
     protected int $version = 1;
@@ -33,6 +43,16 @@ abstract class Block
     public function title(): string
     {
         return $this->title !== '' ? $this->title : Str::headline(static::type());
+    }
+
+    public function description(): string
+    {
+        return $this->description;
+    }
+
+    public function icon(): string
+    {
+        return $this->icon;
     }
 
     public function version(): int
@@ -113,6 +133,8 @@ abstract class Block
         return [
             'type' => static::type(),
             'title' => $this->title(),
+            'description' => $this->description(),
+            'icon' => $this->icon(),
             'version' => $this->version,
             'fields' => array_values(array_map(fn (Field $field): array => $field->toSchema(), $this->fields())),
         ];

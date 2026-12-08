@@ -35,15 +35,16 @@ class ListModuleItems
         $search = trim($options['search'] ?? '');
         $isPublishable = $module->isPublishable();
         $isTrashable = $module->isTrashable();
-        $view = $this->view($options['view'] ?? 'all', $isPublishable, $isTrashable);
+        $hasRevisions = $module->hasRevisions();
+        $view = $this->view($options['view'] ?? 'all', $isPublishable, $hasRevisions, $isTrashable);
         $requestedSort = $options['sort'] ?? null;
 
         $query = $module->modelClass()::query()
-            ->when($isPublishable, fn (Builder $query) => $query->withExists('draftRevision as has_draft'))
+            ->when($hasRevisions, fn (Builder $query) => $query->withExists('draftRevision as has_draft'))
             ->when($search !== '', fn (Builder $query) => $module->search($query, $search));
 
         $activeFilters = $this->applyFilters($query, $module, $options['filters'] ?? []);
-        $counts = $isPublishable || $isTrashable ? $this->viewCounts(clone $query, $isPublishable, $isTrashable) : null;
+        $counts = $isPublishable || $isTrashable ? $this->viewCounts(clone $query, $isPublishable, $hasRevisions, $isTrashable) : null;
 
         $this->applyView($query, $view);
 
@@ -97,9 +98,9 @@ class ListModuleItems
     /**
      * The requested view when the module has it, else all items.
      */
-    protected function view(string $requested, bool $isPublishable, bool $isTrashable): string
+    protected function view(string $requested, bool $isPublishable, bool $hasRevisions, bool $isTrashable): string
     {
-        $available = ['all', ...($isPublishable ? ['published', 'unpublished', 'pending'] : []), ...($isTrashable ? ['trash'] : [])];
+        $available = ['all', ...($isPublishable ? ['published', 'unpublished'] : []), ...($hasRevisions ? ['pending'] : []), ...($isTrashable ? ['trash'] : [])];
 
         return in_array($requested, $available, true) ? $requested : 'all';
     }
@@ -124,7 +125,7 @@ class ListModuleItems
      * @param  Builder<Model>  $query
      * @return array<string, int>
      */
-    protected function viewCounts(Builder $query, bool $isPublishable, bool $isTrashable): array
+    protected function viewCounts(Builder $query, bool $isPublishable, bool $hasRevisions, bool $isTrashable): array
     {
         $query->withoutEagerLoads();
         $query->getQuery()->columns = null;
@@ -134,8 +135,8 @@ class ListModuleItems
             ...($isPublishable ? [
                 'published' => (clone $query)->where('status', PublicationStatus::Published->value)->count(),
                 'unpublished' => (clone $query)->where('status', PublicationStatus::Draft->value)->count(),
-                'pending' => (clone $query)->whereHas('draftRevision')->count(),
             ] : []),
+            ...($hasRevisions ? ['pending' => (clone $query)->whereHas('draftRevision')->count()] : []),
             ...($isTrashable ? ['trash' => (clone $query)->onlyTrashed()->count()] : []),
         ];
     }
@@ -185,7 +186,7 @@ class ListModuleItems
             'cells' => (object) array_map(fn (Column $column): mixed => $column->value($item, $module, $locale, $medias), $columns),
             'updatedAt' => $item->getAttribute('updated_at')?->toIso8601String(),
             'visibility' => $isPublishable ? $item->visibility()->value : null,
-            'hasDraft' => $isPublishable && $item->getAttribute('has_draft'),
+            'hasDraft' => (bool) $item->getAttribute('has_draft'),
             'parentId' => $isNested ? $item->getAttribute('parent_id') : null,
             'lockedBy' => ($lock = $locks[(string) $item->getKey()] ?? null) !== null && $lock->user_id !== $userId ? $lock->user?->name : null,
         ], $paginator->items());

@@ -5,6 +5,7 @@ namespace AdminPhp\Tests\Fixtures;
 use AdminPhp\Concerns\HasBlocks;
 use AdminPhp\Concerns\HasPublication;
 use AdminPhp\Concerns\HasRelated;
+use AdminPhp\Concerns\HasRevisions;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -15,6 +16,7 @@ class Article extends Model
     use HasBlocks;
     use HasPublication;
     use HasRelated;
+    use HasRevisions;
     use HasTranslations;
     use HasUlids;
     use SoftDeletes;

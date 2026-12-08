@@ -261,6 +261,12 @@
     padding: 14px 16px;
 }
 
+/* Inside a block: the text without a frame, lined up with the other fields. */
+.prose.prose-bare .ProseMirror {
+    min-height: 0;
+    padding: 4px 0;
+}
+
 .prose .ProseMirror > :first-child {
     margin-top: 0;
 }

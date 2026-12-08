@@ -29,8 +29,8 @@ return [
     | Modules
     |--------------------------------------------------------------------------
     |
-    | File declaring the modules of the admin, each with its controller:
-    | AdminPhpRoutes::module(ArticleModule::class, ArticleController::class);
+    | File declaring the modules of the admin:
+    | AdminPhpRoutes::module(ArticleModule::class);
     | php artisan adminphp:make:module adds its module to it.
     |
     */

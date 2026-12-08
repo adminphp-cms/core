@@ -6,7 +6,7 @@ use AdminPhp\Routing\ModuleRoutes;
 use Illuminate\Support\Facades\Facade;
 
 /**
- * @method static void module(string $moduleClass, string $controller = \AdminPhp\Http\Controllers\ModuleController::class)
+ * @method static void module(string $moduleClass)
  *
  * @see ModuleRoutes
  */

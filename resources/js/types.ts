@@ -187,6 +187,10 @@ export interface ReferencedContent extends ContentReference {
 export interface BlockSchema {
     type: string
     title: string
+    /** Shown under the title in the menu of blocks. */
+    description: string
+    /** Lucide icon name, among the bundled ones. */
+    icon: string
     version: number
     fields: FieldSchema[]
 }
@@ -214,6 +218,8 @@ export interface ModuleSchema {
     description: string
     icon: string
     publishable: boolean
+    /** Changes of a published item wait in a draft, and its published versions are kept. */
+    revisions: boolean
     /** Items are ordered by hand, by drag and drop in the listing. */
     sortable: boolean
     /** How many levels items can be nested under others (0: a flat list). */

@@ -10,6 +10,8 @@ import UiIcon from './ui/UiIcon.vue'
 defineProps<{
     publication: Publication | null
     revisions: RevisionSummary[]
+    /** Whether the module keeps the published versions (HasRevisions). */
+    hasRevisions: boolean
     isBusy: boolean
 }>()
 
@@ -50,6 +52,9 @@ const dateInputClass = [
 
 <template>
     <aside :class="inspectorClass" aria-label="Réglages du contenu">
+        <!-- Settings of the selected block, put here by the block editor. -->
+        <div id="adminphp-block-settings" class="empty:hidden" />
+
         <UiCard v-if="publication" title="Publication">
             <template #actions>
                 <UiBadge :tone="visibilityBadges[publication.visibility].tone" dot>{{ visibilityBadges[publication.visibility].label }}</UiBadge>
@@ -94,7 +99,7 @@ const dateInputClass = [
             <div class="flex flex-col gap-4"><slot name="settings" /></div>
         </UiCard>
 
-        <UiCard v-if="publication" title="Versions publiées">
+        <UiCard v-if="publication && hasRevisions" title="Versions publiées">
             <template #actions>
                 <UiIcon name="history" :size="14" class="text-icon" />
             </template>

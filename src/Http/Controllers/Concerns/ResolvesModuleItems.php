@@ -34,6 +34,15 @@ trait ResolvesModuleItems
         return $module;
     }
 
+    protected function moduleWithRevisions(): Module
+    {
+        $module = $this->module();
+
+        abort_unless($module->hasRevisions(), 404);
+
+        return $module;
+    }
+
     protected function findItem(Module $module, string $id): Model
     {
         return $module->modelClass()::query()->findOrFail($id);
@@ -61,7 +70,7 @@ trait ResolvesModuleItems
         $publication = null;
 
         if ($module->isPublishable()) {
-            $draft = $item->draftRevision()->with('user:id,name')->first();
+            $draft = $module->hasRevisions() ? $item->draftRevision()->with('user:id,name')->first() : null;
 
             $values = [...$values, ...($draft->payload ?? [])];
 

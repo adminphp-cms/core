@@ -10,7 +10,11 @@ const props = withDefaults(
         field: FieldSchema
         modelValue: unknown
         path: string
-        layout?: 'row' | 'stacked'
+        /**
+         * row: label above, in the content column. stacked: small label above, in the side column.
+         * inline: inside a block, where text, rich text and images show their name as placeholder only.
+         */
+        layout?: 'row' | 'stacked' | 'inline'
         variant?: 'default' | 'title' | 'lead'
         autofocus?: boolean
     }>(),
@@ -21,20 +25,20 @@ const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 
 const editor = useEditorStore()
 
+/** Fields drawn as the content they hold: inside a block they need no label. */
+const isLabelHidden = computed(() => props.layout === 'inline' && ['text', 'rich-text', 'image'].includes(props.field.type))
+
 const error = computed(() => {
     const ownError = editor.errorFor(props.path)
 
     return ownError ?? (props.field.translatable ? editor.errorFor(`${props.path}.${editor.locale}`) : null)
 })
 
-/** The label column of a row: a vertical rule that lights up while editing, red on error, above the field on narrow screens. */
-const gutterClass = [
-    'border-r-2 pt-2 pr-4 text-right text-xs font-medium select-none transition-[color,border-color]',
-    'max-md:flex max-md:items-center max-md:gap-2.5 max-md:p-0 max-md:pb-1 max-md:text-left max-md:[border-right:0]!',
-]
-const gutterStateClass = computed(() =>
-    error.value ? 'border-r-danger text-danger' : 'border-r-transparent text-faint group-focus-within/row:border-r-brand group-focus-within/row:text-ink',
-)
+/** The label above a row: faint, darker while the field is being edited, red on error. */
+const labelClass = computed(() => [
+    'mb-1 flex items-center gap-2 text-xs font-medium select-none transition-[color]',
+    error.value ? 'text-danger' : 'text-faint group-focus-within/row:text-ink',
+])
 </script>
 
 <template>
@@ -46,19 +50,31 @@ const gutterStateClass = computed(() =>
         @update:model-value="emit('update:modelValue', $event)"
     />
 
-    <section v-else-if="layout === 'row'" class="group/row relative grid grid-cols-[128px_minmax(0,1fr)] gap-x-6 gap-y-0 max-md:grid-cols-[minmax(0,1fr)]">
+    <section v-else-if="layout === 'row'" class="group/row relative min-w-0 pb-5">
         <!-- The title and the lead show their name as placeholder only, like the page they make. -->
-        <div v-if="variant !== 'default'" class="max-md:hidden" />
-        <div v-else :class="[gutterClass, gutterStateClass]">
-            <span class="block">{{ field.label }}<i v-if="field.required" class="ml-0.5 text-brand not-italic" title="Obligatoire">*</i></span>
-            <span v-if="field.translatable" class="mt-0.5 inline-block text-3xs font-semibold tracking-[0.06em] uppercase">{{ editor.locale }}</span>
+        <div v-if="variant === 'default'" :class="labelClass">
+            <span>{{ field.label }}<i v-if="field.required" class="ml-0.5 text-brand not-italic" title="Obligatoire">*</i></span>
+            <span v-if="field.translatable" class="text-3xs font-semibold tracking-[0.06em] uppercase">{{ editor.locale }}</span>
         </div>
-        <div class="min-w-0 pt-1 pb-5">
-            <FieldInput :field="field" :model-value="modelValue" :path="path" :variant="variant" :autofocus="autofocus" @update:model-value="emit('update:modelValue', $event)" />
-            <p v-if="field.note" class="mt-1 text-xs text-muted">{{ field.note }}</p>
-            <p v-if="error" class="field-error">{{ error }}</p>
-        </div>
+        <FieldInput :field="field" :model-value="modelValue" :path="path" :variant="variant" :autofocus="autofocus" @update:model-value="emit('update:modelValue', $event)" />
+        <p v-if="field.note" class="mt-1 text-xs text-muted">{{ field.note }}</p>
+        <p v-if="error" class="field-error">{{ error }}</p>
     </section>
+
+    <div v-else-if="layout === 'inline'" class="min-w-0">
+        <span v-if="!isLabelHidden" class="mb-1 block text-xs font-medium text-faint">{{ field.label }}<i v-if="field.required" class="ml-0.5 text-brand not-italic">*</i></span>
+        <FieldInput
+            :field="field"
+            :model-value="modelValue"
+            :path="path"
+            :variant="variant"
+            :autofocus="autofocus"
+            bare
+            @update:model-value="emit('update:modelValue', $event)"
+        />
+        <p v-if="field.note" class="mt-1 text-xs text-muted">{{ field.note }}</p>
+        <p v-if="error" class="field-error">{{ error }}</p>
+    </div>
 
     <div v-else>
         <span class="mb-1.5 block text-xs font-medium text-muted">{{ field.label }}<i v-if="field.required" class="ml-0.5 text-brand not-italic">*</i></span>

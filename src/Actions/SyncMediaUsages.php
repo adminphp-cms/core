@@ -25,7 +25,7 @@ class SyncMediaUsages
         $values = $this->getFormData->handle($module, $item);
         $mediaIds = $this->mediaIds($module, $values);
 
-        if ($module->isPublishable()) {
+        if ($module->hasRevisions()) {
             $mediaIds = [...$mediaIds, ...$this->mediaIds($module, $item->draftRevision()->first()->payload ?? [])];
         }
 

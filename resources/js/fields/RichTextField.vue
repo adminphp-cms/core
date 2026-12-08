@@ -12,6 +12,11 @@ const props = defineProps<{
     field: RichTextFieldSchema
     modelValue: unknown
     autofocus?: boolean
+    /**
+     * Inside a block: no frame, and the formatting tools move into the block toolbar
+     * while the text is being edited, as in Gutenberg.
+     */
+    bare?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
@@ -45,13 +50,33 @@ const editor = useEditor({
             link: has('link') ? { openOnClick: false, autolink: true, defaultProtocol: 'https' } : false,
             undoRedo: has('history') ? {} : false,
         }),
-        Placeholder.configure({ placeholder: () => (isMissingTranslation.value ? 'Pas encore traduit' : 'Écrivez ici…') }),
+        Placeholder.configure({ placeholder: () => (isMissingTranslation.value ? 'Pas encore traduit' : props.bare ? props.field.label : 'Écrivez ici…') }),
     ],
     content: value.value ?? '',
     onUpdate: ({ editor }) => {
         value.value = editor.isEmpty ? null : editor.getJSON()
     },
+    onFocus: () => showToolsInBlock(),
+    onBlur: () => {
+        if (linkUrl.value === null) {
+            formatTarget.value = null
+        }
+    },
 })
+
+const root = ref<HTMLElement | null>(null)
+/** Place of the formatting tools in the toolbar of the block, while a bare editor has the focus. */
+const formatTarget = ref<HTMLElement | null>(null)
+
+/** The block gets selected by the same focus, so its toolbar is there after the next render. */
+async function showToolsInBlock(): Promise<void> {
+    if (!props.bare) {
+        return
+    }
+
+    await nextTick()
+    formatTarget.value = root.value?.closest('[data-block-id]')?.querySelector<HTMLElement>('[data-format-tools]') ?? null
+}
 
 /**
  * Reloads the document when the value changes from outside (locale switch, reload).
@@ -76,6 +101,11 @@ async function openLinkForm(): Promise<void> {
     linkUrl.value = (editor.value?.getAttributes('link').href as string | undefined) ?? ''
     await nextTick()
     linkInput.value?.focus()
+}
+
+function closeLinkForm(): void {
+    linkUrl.value = null
+    editor.value?.commands.focus()
 }
 
 function applyLink(): void {
@@ -110,6 +140,19 @@ onMounted(() => {
 
 onBeforeUnmount(() => editor.value?.destroy())
 
+const frameClass =
+    'rounded-lg border border-ring-control bg-surface transition-[border-color] focus-within:border-brand focus-within:outline-3 focus-within:outline-offset-0 focus-within:outline-brand-soft'
+/** Drawn as the text it holds, like a bare text input: a soft background on hover and focus. */
+const bareFrameClass = '-mx-2 rounded-sm px-2 transition-[background] hover:not-focus-within:bg-hover focus-within:bg-accent-soft'
+const toolbarClass = 'flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-line bg-sunken px-1.5 py-1.25'
+
+/** Clicking a tool keeps the focus in the text, so the tools stay where they are. */
+function keepFocus(event: MouseEvent): void {
+    if (props.bare) {
+        event.preventDefault()
+    }
+}
+
 const toolButtonClass = [
     'inline-grid size-7 place-items-center rounded-[7px] border-none bg-transparent p-0 text-muted',
     'transition-[background,color] aria-pressed:bg-brand-soft aria-pressed:text-brand',
@@ -119,10 +162,11 @@ const toolButtonClass = [
 
 <template>
     <div
-        class="rounded-lg border border-ring-control bg-surface transition-[border-color] focus-within:border-brand focus-within:outline-3 focus-within:outline-offset-0 focus-within:outline-brand-soft"
-        :class="{ '[&_.ProseMirror_p.is-editor-empty:first-child::before]:text-warning': isMissingTranslation }"
+        ref="root"
+        :class="[bare ? bareFrameClass : frameClass, { '[&_.ProseMirror_p.is-editor-empty:first-child::before]:text-warning': isMissingTranslation }]"
     >
-        <div v-if="editor && field.tools.length > 0" class="flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-line bg-sunken px-1.5 py-1.25" role="toolbar" :aria-label="`Mise en forme : ${field.label}`">
+        <Teleport v-if="editor && field.tools.length > 0 && (!bare || formatTarget)" :to="formatTarget ?? 'body'" :disabled="!bare">
+        <div :class="bare ? 'flex items-center gap-0.5' : toolbarClass" role="toolbar" :aria-label="`Mise en forme : ${field.label}`" @mousedown="keepFocus">
             <template v-if="has('history')">
                 <button type="button" :class="toolButtonClass" title="Annuler" aria-label="Annuler" :disabled="!editor.can().undo()" @click="editor.chain().focus().undo().run()">
                     <UiIcon name="undo" :size="15" />
@@ -180,8 +224,9 @@ const toolButtonClass = [
                 <UiIcon name="minus" :size="15" />
             </button>
         </div>
+        </Teleport>
 
-        <form v-if="linkUrl !== null" class="flex gap-1.5 border-b border-line p-1.5" @submit.prevent="applyLink">
+        <form v-if="linkUrl !== null" :class="bare ? 'mb-2 flex gap-1.5 rounded-lg border border-line bg-sunken p-1.5' : 'flex gap-1.5 border-b border-line p-1.5'" @submit.prevent="applyLink">
             <input
                 ref="linkInput"
                 class="h-8 min-w-0 flex-1 rounded-md border border-ring-control bg-surface px-2.5 text-ink focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand-soft max-md:text-lg"
@@ -190,12 +235,12 @@ const toolButtonClass = [
                 inputmode="url"
                 placeholder="https://…"
                 aria-label="Adresse du lien"
-                @keydown.esc.prevent="linkUrl = null"
+                @keydown.esc.prevent="closeLinkForm"
             />
             <UiButton type="submit" variant="primary">Appliquer</UiButton>
             <UiButton v-if="editor?.isActive('link')" @click="removeLink">Retirer</UiButton>
         </form>
 
-        <EditorContent :editor="editor" class="prose" />
+        <EditorContent :editor="editor" :class="['prose', { 'prose-bare': bare }]" />
     </div>
 </template>

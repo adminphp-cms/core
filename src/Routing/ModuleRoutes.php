@@ -6,26 +6,20 @@ use AdminPhp\AdminPhp;
 use AdminPhp\Http\Controllers\ModuleController;
 use AdminPhp\Modules\Module;
 use Illuminate\Routing\Router;
-use InvalidArgumentException;
 
 /**
- * Declares the modules of the admin with their controllers, from the application's routes/adminphp.php:
+ * Declares the modules of the admin, from the application's routes/adminphp.php:
  *
- *     AdminPhpRoutes::module(ArticleModule::class, ArticleController::class);
+ *     AdminPhpRoutes::module(ArticleModule::class);
  *
- * Every module gets its own item routes (`modules/{name}/items...`), served by its controller, or by
- * ModuleController for a module without one (registered with AdminPhp::registerModules()).
- * The file is read on every boot, also when the routes come from the cache, to register its modules.
+ * Every module gets its own item routes (`modules/{name}/items...`), served by ModuleController;
+ * what a module does is described by its Module class. The file is read on every boot, also when
+ * the routes come from the cache, to register its modules.
  */
 class ModuleRoutes
 {
     /** Key of the route action naming the module of the route. */
     public const MODULE_ACTION = 'adminphp_module';
-
-    /**
-     * @var array<string, class-string<ModuleController>>
-     */
-    protected array $controllers = [];
 
     /**
      * Attributes of the route group of the module routes, kept to add the routes of modules registered later.
@@ -37,28 +31,13 @@ class ModuleRoutes
     public function __construct(protected AdminPhp $adminPhp, protected Router $router) {}
 
     /**
-     * Registers the module, served by the given controller.
+     * Registers the module in the admin.
      *
      * @param  class-string<Module>  $moduleClass
-     * @param  class-string<ModuleController>  $controller
      */
-    public function module(string $moduleClass, string $controller = ModuleController::class): void
+    public function module(string $moduleClass): void
     {
-        if (! is_a($controller, ModuleController::class, true)) {
-            throw new InvalidArgumentException(sprintf('The controller of an AdminPhp module must extend [%s], [%s] given.', ModuleController::class, $controller));
-        }
-
-        $this->controllers[(new $moduleClass)->name()] = $controller;
-
         $this->adminPhp->registerModule($moduleClass);
-    }
-
-    /**
-     * @return class-string<ModuleController>
-     */
-    public function controllerFor(string $moduleName): string
-    {
-        return $this->controllers[$moduleName] ?? ModuleController::class;
     }
 
     /**
@@ -96,11 +75,11 @@ class ModuleRoutes
 
     /**
      * The routes of the items of a module, under `modules/{name}`. Each route names its module
-     * in its action (MODULE_ACTION), where the controller reads it.
+     * in its action (MODULE_ACTION), where ModuleController reads it.
      */
     protected function itemRoutes(string $moduleName): void
     {
-        $controller = $this->controllerFor($moduleName);
+        $controller = ModuleController::class;
 
         $this->router->prefix("modules/{$moduleName}")->name("modules.{$moduleName}.")->group(function () use ($controller, $moduleName): void {
             $routes = [

@@ -1,10 +1,10 @@
 <?php
 
 use AdminPhp\Facades\AdminPhpRoutes;
+use AdminPhp\Http\Controllers\ModuleController;
 use App\AdminPhp\Blocks\PhotoGalleryBlock;
 use App\AdminPhp\Modules\MenuEntryModule;
 use App\AdminPhp\Modules\ProjectModule;
-use App\Http\Controllers\AdminPhp\ProjectController;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -20,18 +20,17 @@ function loadGeneratedModule(string $model, string $table): void
 {
     require_once app_path("Models/{$model}.php");
     require_once app_path("AdminPhp/Modules/{$model}Module.php");
-    require_once app_path("Http/Controllers/AdminPhp/{$model}Controller.php");
 
     (require File::glob(database_path("migrations/*_create_{$table}_table.php"))[0])->up();
 }
 
 it('creates a working module with its model and migration', function () {
-    $this->artisan('adminphp:make:module', ['name' => 'Project', '--publishable' => true, '--trashable' => true, '--blocks' => true])
+    $this->artisan('adminphp:make:module', ['name' => 'Project', '--revisions' => true, '--translatable' => true, '--trashable' => true, '--blocks' => true])
         ->expectsOutputToContain('Module [ProjectModule] created.')
         ->assertSuccessful();
 
     loadGeneratedModule('Project', 'projects');
-    AdminPhpRoutes::module(ProjectModule::class, ProjectController::class);
+    AdminPhpRoutes::module(ProjectModule::class);
     actingAsAdmin();
 
     $id = $this->postJson('/admin/api/modules/project/items', ['title' => ['fr' => 'Grange']])
@@ -43,10 +42,10 @@ it('creates a working module with its model and migration', function () {
 
     expect(Project::onlyTrashed()->find($id)?->isPublished())->toBeTrue()
         ->and(File::get(app_path('AdminPhp/Modules/ProjectModule.php')))->toContain("Blocks::make('content')")
-        ->and(Route::getRoutes()->getByName('adminphp.api.modules.project.items.index')->getControllerClass())->toBe(ProjectController::class);
+        ->and(Route::getRoutes()->getByName('adminphp.api.modules.project.items.index')->getControllerClass())->toBe(ModuleController::class);
 });
 
-it('declares the module with its controller in routes/adminphp.php', function () {
+it('declares the module in routes/adminphp.php', function () {
     $this->artisan('adminphp:make:module', ['name' => 'Project', '--trashable' => true])
         ->expectsOutputToContain('DECLARED')
         ->assertSuccessful();
@@ -54,11 +53,9 @@ it('declares the module with its controller in routes/adminphp.php', function ()
 
     $routes = File::get(config('adminphp.routes'));
 
-    expect(File::get(app_path('Http/Controllers/AdminPhp/ProjectController.php')))
-        ->toContain('namespace App\\Http\\Controllers\\AdminPhp;')
-        ->toContain('class ProjectController extends ModuleController')
-        ->and($routes)->toContain("use AdminPhp\\Facades\\AdminPhpRoutes;\nuse App\\AdminPhp\\Modules\\ProjectModule;\nuse App\\Http\\Controllers\\AdminPhp\\ProjectController;\nuse App\\AdminPhp\\Modules\\FaqModule;")
-        ->and($routes)->toContain("AdminPhpRoutes::module(ProjectModule::class, ProjectController::class);\n\nAdminPhpRoutes::module(FaqModule::class, FaqController::class);\n")
+    expect(File::exists(app_path('Http/Controllers/AdminPhp/ProjectController.php')))->toBeFalse()
+        ->and($routes)->toContain("use AdminPhp\\Facades\\AdminPhpRoutes;\nuse App\\AdminPhp\\Modules\\ProjectModule;\nuse App\\AdminPhp\\Modules\\FaqModule;")
+        ->and($routes)->toContain("AdminPhpRoutes::module(ProjectModule::class);\n\nAdminPhpRoutes::module(FaqModule::class);\n")
         ->and(substr_count($routes, 'use AdminPhp\\Facades\\AdminPhpRoutes;'))->toBe(1);
 });
 
@@ -84,10 +81,24 @@ it('creates a nested module ordered by hand', function () {
         ->and(Schema::hasColumns('menu_entries', ['position', 'parent_id']))->toBeTrue();
 });
 
-it('asks what the module does when no option is given', function () {
+it('offers the base module when no option is given', function () {
     $this->artisan('adminphp:make:module', ['name' => 'Faq'])
-        ->expectsChoice('Que doit savoir faire ce module ?', ['trashable'], [
-            'publishable' => 'Publication (brouillon, en ligne, programmation) et adresse',
+        ->expectsConfirmation('Créer un module de base (publication et adresse) ?', 'yes')
+        ->assertSuccessful();
+
+    expect(File::get(app_path('Models/Faq.php')))->toContain('use HasPublication, HasUlids;')
+        ->not->toContain('HasTranslations')
+        ->not->toContain('HasRevisions')
+        ->and(File::get(app_path('AdminPhp/Modules/FaqModule.php')))->toContain("Slug::make('slug')");
+});
+
+it('asks what the module does when the base one is declined', function () {
+    $this->artisan('adminphp:make:module', ['name' => 'Faq'])
+        ->expectsConfirmation('Créer un module de base (publication et adresse) ?', 'no')
+        ->expectsChoice('Que doit savoir faire ce module ?', ['revisions', 'translatable', 'trashable'], [
+            'publishable' => 'Publication (en ligne, hors ligne, programmation) et adresse',
+            'revisions' => 'Révisions (brouillon d’un contenu en ligne, historique des versions)',
+            'translatable' => 'Traductions',
             'trashable' => 'Corbeille',
             'sortable' => 'Ordre manuel (glisser-déposer)',
             'nested' => 'Imbrication (sous-éléments)',
@@ -95,7 +106,13 @@ it('asks what the module does when no option is given', function () {
         ])
         ->assertSuccessful();
 
-    expect(File::get(app_path('Models/Faq.php')))->toContain('use HasTranslations, HasUlids, SoftDeletes;');
+    expect(File::get(app_path('Models/Faq.php')))->toContain('use HasPublication, HasRevisions, HasTranslations, HasUlids, SoftDeletes;');
+});
+
+it('generates the base module without interaction', function () {
+    $this->artisan('adminphp:make:module', ['name' => 'Faq', '--no-interaction' => true])->assertSuccessful();
+
+    expect(File::get(app_path('Models/Faq.php')))->toContain('use HasPublication, HasUlids;');
 });
 
 it('keeps an existing module unless forced', function () {
@@ -108,7 +125,6 @@ it('keeps an existing module unless forced', function () {
 
     expect(File::get(app_path('Models/Tool.php')))->toBe('<?php // mine')
         ->and(File::exists(app_path('AdminPhp/Modules/ToolModule.php')))->toBeFalse()
-        ->and(File::exists(app_path('Http/Controllers/AdminPhp/ToolController.php')))->toBeFalse()
         ->and(File::exists(config('adminphp.routes')))->toBeFalse()
         ->and(File::glob(database_path('migrations/*_create_tools_table.php')))->toBe([]);
 

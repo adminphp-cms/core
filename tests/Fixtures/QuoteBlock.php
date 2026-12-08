@@ -9,6 +9,10 @@ class QuoteBlock extends Block
 {
     protected string $title = 'Citation';
 
+    protected string $description = 'Citation et son auteur';
+
+    protected string $icon = 'quote';
+
     protected int $version = 2;
 
     public function form(): array

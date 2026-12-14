@@ -61,7 +61,7 @@ class UserController
         $role = UserRole::from($validated['role']);
 
         if ($this->isCurrentUser($user) && $role !== $user->role) {
-            throw ValidationException::withMessages(['role' => 'Vous ne pouvez pas changer votre propre rôle.']);
+            throw ValidationException::withMessages(['role' => app(AdminPhp::class)->trans('messages.users.own_role')]);
         }
 
         $user->fill([
@@ -78,7 +78,7 @@ class UserController
         $user = User::query()->findOrFail($id);
 
         if (! $user->hasPendingInvitation() || ! $user->isActive()) {
-            throw ValidationException::withMessages(['user' => 'Cette personne n’a pas d’invitation en attente.']);
+            throw ValidationException::withMessages(['user' => app(AdminPhp::class)->trans('messages.users.no_pending_invitation')]);
         }
 
         $sendInvitation->handle($user, $this->adminPhp->user());
@@ -91,7 +91,7 @@ class UserController
         $user = User::query()->findOrFail($id);
 
         if ($this->isCurrentUser($user)) {
-            throw ValidationException::withMessages(['user' => 'Vous ne pouvez pas désactiver votre propre compte.']);
+            throw ValidationException::withMessages(['user' => app(AdminPhp::class)->trans('messages.users.own_deactivation')]);
         }
 
         if ($user->isActive()) {

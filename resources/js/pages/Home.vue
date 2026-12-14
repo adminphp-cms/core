@@ -9,6 +9,7 @@ import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import { formatLongDate, formatRelative, initials } from '../format'
+import { t } from '../i18n'
 import { useModulesStore } from '../stores/modules'
 import { useSessionStore } from '../stores/session'
 import type { ActivityEntry } from '../types'
@@ -23,7 +24,9 @@ const greeting = computed(() => {
     const hour = new Date().getHours()
     const firstName = (session.user?.name ?? '').split(/\s+/)[0]
 
-    return `${hour >= 18 || hour < 5 ? 'Bonsoir' : 'Bonjour'}${firstName ? `, ${firstName}` : ''}`
+    const period = hour >= 18 || hour < 5 ? 'evening' : 'morning'
+
+    return firstName ? t(`dashboard.greeting.${period}_named`, { name: firstName }) : t(`dashboard.greeting.${period}`)
 })
 
 const today = formatLongDate(new Date())
@@ -37,17 +40,17 @@ onMounted(async () => {
 <template>
     <main class="page">
         <header class="top">
-            <div class="crumbs"><strong>Tableau de bord</strong></div>
+            <div class="crumbs"><strong>{{ t('dashboard.title') }}</strong></div>
         </header>
 
         <div class="page-body">
-            <PageIntro :title="greeting" :description="`${today} · Voici où en sont vos contenus.`" />
+            <PageIntro :title="greeting" :description="t('dashboard.intro', { date: today })" />
 
             <EmptyState
                 v-if="modulesStore.modules.length === 0"
                 icon="layout-grid"
-                title="Aucun module pour l’instant"
-                description="Déclarez vos modules dans l’application avec AdminPhp::registerModules()."
+                :title="t('dashboard.no_modules.title')"
+                :description="t('dashboard.no_modules.description')"
             />
 
             <ul v-else class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
@@ -61,7 +64,7 @@ onMounted(async () => {
                             <RouterLink :to="{ name: 'module.index', params: { module: module.name } }" class="stretched-link min-w-0 flex-1 font-semibold text-strong no-underline transition-[color] group-hover:text-brand">
                                 {{ module.title }}
                             </RouterLink>
-                            <UiIconButton :label="`Créer dans ${module.title}`" :to="{ name: 'module.create', params: { module: module.name } }">
+                            <UiIconButton :label="t('dashboard.modules.create_in', { module: module.title })" :to="{ name: 'module.create', params: { module: module.name } }">
                                 <UiIcon name="plus" :size="14" />
                             </UiIconButton>
                         </div>
@@ -70,18 +73,18 @@ onMounted(async () => {
 
                         <div class="mt-auto flex flex-wrap gap-1.5">
                             <template v-if="module.counts">
-                                <UiBadge v-if="module.counts.published > 0" tone="success" dot>{{ module.counts.published }} en ligne</UiBadge>
-                                <UiBadge v-if="module.counts.unpublished > 0" dot>{{ module.counts.unpublished }} hors ligne</UiBadge>
-                                <UiBadge v-if="module.counts.pendingChanges > 0" tone="warning" dot>{{ module.counts.pendingChanges }} à publier</UiBadge>
-                                <span v-if="module.count === 0" class="text-sm text-muted">Rien encore, lancez-vous</span>
+                                <UiBadge v-if="module.counts.published > 0" tone="success" dot>{{ t('dashboard.modules.published', { count: module.counts.published }) }}</UiBadge>
+                                <UiBadge v-if="module.counts.unpublished > 0" dot>{{ t('dashboard.modules.unpublished', { count: module.counts.unpublished }) }}</UiBadge>
+                                <UiBadge v-if="module.counts.pendingChanges > 0" tone="warning" dot>{{ t('dashboard.modules.pending_changes', { count: module.counts.pendingChanges }) }}</UiBadge>
+                                <span v-if="module.count === 0" class="text-sm text-muted">{{ t('dashboard.modules.empty') }}</span>
                             </template>
-                            <span v-else class="text-sm text-muted">{{ module.description || 'Contenus' }}</span>
+                            <span v-else class="text-sm text-muted">{{ module.description || t('dashboard.modules.default_description') }}</span>
                         </div>
                     </UiCard>
                 </li>
             </ul>
 
-            <UiCard title="Activité récente" description="Les derniers enregistrements et publications." :padded="false">
+            <UiCard :title="t('dashboard.activity.title')" :description="t('dashboard.activity.description')" :padded="false">
                 <ol v-if="activity.length > 0" class="py-1.5">
                     <li
                         v-for="entry in activity"
@@ -90,8 +93,8 @@ onMounted(async () => {
                     >
                         <span class="avatar is-small" aria-hidden="true">{{ initials(entry.userName ?? '?') }}</span>
                         <p class="min-w-0 flex-1 text-muted max-md:basis-[calc(100%-40px)]">
-                            <b class="font-semibold text-strong">{{ entry.userName ?? 'Quelqu’un' }}</b>
-                            {{ entry.action === 'published' ? 'a publié' : 'a enregistré des modifications sur' }}
+                            <b class="font-semibold text-strong">{{ entry.userName ?? t('dashboard.activity.someone') }}</b>
+                            {{ entry.action === 'published' ? t('dashboard.activity.published') : t('dashboard.activity.saved') }}
                             <RouterLink
                                 :to="{ name: 'module.edit', params: { module: entry.module, id: entry.itemId } }"
                                 class="font-medium text-strong no-underline hover:underline hover:underline-offset-3"
@@ -105,8 +108,8 @@ onMounted(async () => {
                 <EmptyState
                     v-else-if="isActivityLoaded"
                     icon="sparkles"
-                    title="Pas encore d’activité"
-                    description="Les enregistrements et publications de l’équipe apparaîtront ici."
+                    :title="t('dashboard.activity.empty_title')"
+                    :description="t('dashboard.activity.empty_description')"
                 />
             </UiCard>
         </div>

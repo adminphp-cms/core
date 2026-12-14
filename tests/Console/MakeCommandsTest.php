@@ -83,7 +83,7 @@ it('creates a nested module ordered by hand', function () {
 
 it('offers the base module when no option is given', function () {
     $this->artisan('adminphp:make:module', ['name' => 'Faq'])
-        ->expectsConfirmation('Créer un module de base (publication et adresse) ?', 'yes')
+        ->expectsConfirmation('Create a base module (publication and address)?', 'yes')
         ->assertSuccessful();
 
     expect(File::get(app_path('Models/Faq.php')))->toContain('use HasPublication, HasUlids;')
@@ -94,15 +94,15 @@ it('offers the base module when no option is given', function () {
 
 it('asks what the module does when the base one is declined', function () {
     $this->artisan('adminphp:make:module', ['name' => 'Faq'])
-        ->expectsConfirmation('Créer un module de base (publication et adresse) ?', 'no')
-        ->expectsChoice('Que doit savoir faire ce module ?', ['revisions', 'translatable', 'trashable'], [
-            'publishable' => 'Publication (en ligne, hors ligne, programmation) et adresse',
-            'revisions' => 'Révisions (brouillon d’un contenu en ligne, historique des versions)',
-            'translatable' => 'Traductions',
-            'trashable' => 'Corbeille',
-            'sortable' => 'Ordre manuel (glisser-déposer)',
-            'nested' => 'Imbrication (sous-éléments)',
-            'blocks' => 'Contenu en blocs',
+        ->expectsConfirmation('Create a base module (publication and address)?', 'no')
+        ->expectsChoice('What should this module be able to do?', ['revisions', 'translatable', 'trashable'], [
+            'publishable' => 'Publication (online, offline, scheduling) and address',
+            'revisions' => 'Revisions (draft of a live content, history of versions)',
+            'translatable' => 'Translations',
+            'trashable' => 'Trash',
+            'sortable' => 'Manual order (drag and drop)',
+            'nested' => 'Nesting (child items)',
+            'blocks' => 'Content made of blocks',
         ])
         ->assertSuccessful();
 

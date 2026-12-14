@@ -33,7 +33,7 @@ class PasswordController
             $this->adminPhp->passwordBroker()->sendResetLink(['email' => $user->email]);
         }
 
-        return response()->json(['message' => 'Si un compte existe pour cette adresse, un lien vient de lui être envoyé.']);
+        return response()->json(['message' => app(AdminPhp::class)->trans('messages.passwords.link_sent')]);
     }
 
     public function reset(Request $request): JsonResponse
@@ -82,6 +82,6 @@ class PasswordController
 
     protected function invalidLinkMessage(): string
     {
-        return 'Ce lien n’est plus valable. Demandez-en un nouveau.';
+        return app(AdminPhp::class)->trans('messages.passwords.link_invalid');
     }
 }

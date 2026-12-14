@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { api, ApiError } from '../../api'
+import { t } from '../../i18n'
 import type { ManagedUser, UserRole, ValidationErrors } from '../../types'
 import UiButton from '../ui/UiButton.vue'
 import UiDialog from '../ui/UiDialog.vue'
@@ -20,8 +21,8 @@ const emit = defineEmits<{
 }>()
 
 const roles: { value: UserRole; label: string; description: string }[] = [
-    { value: 'editor', label: 'Éditeur', description: 'Crée, modifie et publie les contenus.' },
-    { value: 'admin', label: 'Administrateur', description: 'Comme un éditeur, et gère les utilisateurs.' },
+    { value: 'editor', label: t('users.roles.editor'), description: t('users.dialog.role_descriptions.editor') },
+    { value: 'admin', label: t('users.roles.admin'), description: t('users.dialog.role_descriptions.admin') },
 ]
 
 const dialog = ref<InstanceType<typeof UiDialog> | null>(null)
@@ -45,7 +46,7 @@ async function run(action: string, call: () => Promise<ManagedUser>, message: st
         if (exception instanceof ApiError && exception.status === 422) {
             errors.value = exception.errors
         } else {
-            errors.value = { user: ['L’enregistrement a échoué. Réessayez.'] }
+            errors.value = { user: [t('users.dialog.save_failed')] }
             throw exception
         }
     } finally {
@@ -57,45 +58,45 @@ function submit(): Promise<void> {
     const values = { name: name.value, email: email.value, role: role.value }
 
     return props.user === null
-        ? run('save', () => api.inviteUser(values), `Invitation envoyée à ${values.email}`)
-        : run('save', () => api.updateUser(props.user!.id, values), 'Modifications enregistrées')
+        ? run('save', () => api.inviteUser(values), t('users.dialog.invitation_sent', { email: values.email }))
+        : run('save', () => api.updateUser(props.user!.id, values), t('users.dialog.saved'))
 }
 
 function resendInvitation(): Promise<void> {
-    return run('invite', () => api.resendInvitation(props.user!.id), `Invitation renvoyée à ${props.user!.email}`)
+    return run('invite', () => api.resendInvitation(props.user!.id), t('users.dialog.invitation_resent', { email: props.user!.email }))
 }
 
 function toggleActivation(): Promise<void> {
     const user = props.user!
 
     return user.status === 'deactivated'
-        ? run('activation', () => api.activateUser(user.id), `${user.name} peut de nouveau se connecter`)
-        : run('activation', () => api.deactivateUser(user.id), `${user.name} ne peut plus se connecter`)
+        ? run('activation', () => api.activateUser(user.id), t('users.dialog.activated', { name: user.name }))
+        : run('activation', () => api.deactivateUser(user.id), t('users.dialog.deactivated', { name: user.name }))
 }
 </script>
 
 <template>
     <UiDialog
         ref="dialog"
-        :title="isInvite ? 'Inviter un utilisateur' : 'Modifier l’utilisateur'"
+        :title="isInvite ? t('users.dialog.title_invite') : t('users.dialog.title_edit')"
         title-id="user-dialog-title"
-        :lead="isInvite ? 'La personne reçoit un email avec un lien pour choisir son mot de passe. Le lien est valable 7 jours.' : undefined"
+        :lead="isInvite ? t('users.dialog.lead_invite') : undefined"
         form
         @submit="submit"
         @close="emit('close')"
     >
-        <UiField label="Nom" :error="errors.name?.[0]">
+        <UiField :label="t('common.fields.name')" :error="errors.name?.[0]">
             <UiInput v-model="name" type="text" autocomplete="off" required maxlength="255" />
         </UiField>
 
-        <UiField label="Email" :error="errors.email?.[0]">
+        <UiField :label="t('common.fields.email')" :error="errors.email?.[0]">
             <UiInput v-model="email" type="email" autocomplete="off" required maxlength="255" />
         </UiField>
 
         <UiField
             as="fieldset"
-            label="Rôle"
-            :hint="isCurrentUser ? 'Vous ne pouvez pas changer votre propre rôle.' : undefined"
+            :label="t('users.dialog.role')"
+            :hint="isCurrentUser ? t('users.dialog.own_role_hint') : undefined"
             :error="errors.role?.[0]"
             :disabled="isCurrentUser"
         >
@@ -117,18 +118,18 @@ function toggleActivation(): Promise<void> {
 
         <template v-if="user && !isCurrentUser" #footer-start>
             <UiButton v-if="user.status === 'invited'" :disabled="busyAction !== null" @click="resendInvitation">
-                <UiIcon name="send" :size="14" /> {{ busyAction === 'invite' ? 'Envoi…' : 'Renvoyer l’invitation' }}
+                <UiIcon name="send" :size="14" /> {{ busyAction === 'invite' ? t('common.actions.sending') : t('users.dialog.resend_invitation') }}
             </UiButton>
             <UiButton :variant="user.status !== 'deactivated' ? 'danger' : 'default'" :disabled="busyAction !== null" @click="toggleActivation">
-                {{ user.status === 'deactivated' ? 'Réactiver' : 'Désactiver' }}
+                {{ user.status === 'deactivated' ? t('users.dialog.reactivate') : t('users.dialog.deactivate') }}
             </UiButton>
         </template>
 
         <template #footer>
-            <UiButton @click="dialog?.close()">Annuler</UiButton>
+            <UiButton @click="dialog?.close()">{{ t('common.actions.cancel') }}</UiButton>
             <UiButton type="submit" variant="primary" :disabled="busyAction !== null">
-                <template v-if="isInvite"><UiIcon name="send" :size="14" /> {{ busyAction === 'save' ? 'Envoi…' : 'Envoyer l’invitation' }}</template>
-                <template v-else>{{ busyAction === 'save' ? 'Enregistrement…' : 'Enregistrer' }}</template>
+                <template v-if="isInvite"><UiIcon name="send" :size="14" /> {{ busyAction === 'save' ? t('common.actions.sending') : t('users.dialog.send_invitation') }}</template>
+                <template v-else>{{ busyAction === 'save' ? t('common.actions.saving') : t('common.actions.save') }}</template>
             </UiButton>
         </template>
     </UiDialog>

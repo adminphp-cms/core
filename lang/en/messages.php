@@ -1,0 +1,46 @@
+<?php
+
+/*
+| Messages of the admin API: validation errors, refusals and defaults.
+*/
+
+return [
+    'roles' => [
+        'admin' => 'Administrator',
+        'editor' => 'Editor',
+    ],
+    'defaults' => [
+        'updated_at_column' => 'Updated',
+        'settings_title' => 'Settings',
+    ],
+    'account' => [
+        'wrong_current_password' => 'The current password is incorrect.',
+    ],
+    'passwords' => [
+        'link_sent' => 'If an account exists for this address, a link has just been sent to it.',
+        'link_invalid' => 'This link is no longer valid. Ask for a new one.',
+    ],
+    'users' => [
+        'own_role' => 'You cannot change your own role.',
+        'no_pending_invitation' => 'This person has no pending invitation.',
+        'own_deactivation' => 'You cannot deactivate your own account.',
+    ],
+    'items' => [
+        'locked' => ':name is editing this content right now: your changes cannot be saved.',
+        'someone' => 'Someone',
+        'preview_failed' => 'The preview could not be shown: :error',
+        'reorder_missing' => 'One of the items no longer exists: reload the page.',
+        'reorder_parent_first' => 'An item must come after its parent.',
+        'reorder_too_deep' => 'Items cannot be nested more than :levels levels deep.',
+    ],
+    'media' => [
+        'image_in_use' => 'This image is used by :count content: remove it first.|This image is used by :count contents: remove it first.',
+        'file_in_use' => 'This file is used by :count content: remove it first.|This file is used by :count contents: remove it first.',
+        'invalid_file' => 'One of the files of :attribute is not valid.',
+        'duplicate_file' => ':attribute contains the same file twice.',
+        'missing_file' => 'One of the files of :attribute is no longer in the media library.',
+    ],
+    'blocks' => [
+        'missing_view' => 'Block “:type” has no view: create resources/views/:path.blade.php',
+    ],
+];

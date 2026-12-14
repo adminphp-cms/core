@@ -115,7 +115,7 @@ it('refuses to delete an image a content still uses', function () {
 
     $this->deleteJson("/admin/api/medias/{$cover->id}")
         ->assertConflict()
-        ->assertJsonPath('message', 'Cette image est utilisée par 1 contenu : retirez-la d’abord.');
+        ->assertJsonPath('message', 'This image is used by 1 content: remove it first.');
 
     expect(Media::query()->find($cover->id))->not->toBeNull();
     Storage::disk('public')->assertExists($cover->path);

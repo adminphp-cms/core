@@ -4,6 +4,7 @@ namespace AdminPhp\Http\Controllers;
 
 use AdminPhp\Actions\ListMediaUsages;
 use AdminPhp\Actions\StoreMedia;
+use AdminPhp\AdminPhp;
 use AdminPhp\Models\Media;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,10 +60,9 @@ class MediaController
         $media = Media::query()->findOrFail($id);
         $usageCount = $media->usages()->count();
 
-        abort_if($usageCount > 0, 409, sprintf(
-            $media->isImage() ? 'Cette image est utilisée par %d %s : retirez-la d’abord.' : 'Ce fichier est utilisé par %d %s : retirez-le d’abord.',
+        abort_if($usageCount > 0, 409, app(AdminPhp::class)->transChoice(
+            $media->isImage() ? 'messages.media.image_in_use' : 'messages.media.file_in_use',
             $usageCount,
-            $usageCount > 1 ? 'contenus' : 'contenu',
         ));
 
         $media->deleteWithFiles();

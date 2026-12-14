@@ -12,6 +12,7 @@ import UiIcon from '../components/ui/UiIcon.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import { useToast } from '../composables/useToast'
 import { formatBytes, formatDateTime } from '../format'
+import { t, tc } from '../i18n'
 import { useMediasStore } from '../stores/medias'
 import type { RouteLocationRaw } from 'vue-router'
 import type { Media, MediaUsage } from '../types'
@@ -73,7 +74,7 @@ function usageLocation(usage: MediaUsage): RouteLocationRaw {
 async function deleteSelected(): Promise<void> {
     const media = selected.value
 
-    if (!media || !window.confirm(`Supprimer définitivement « ${media.name} » ? Cette action est irréversible.`)) {
+    if (!media || !window.confirm(t('media.library.confirm_delete', { name: media.name }))) {
         return
     }
 
@@ -85,9 +86,9 @@ async function deleteSelected(): Promise<void> {
         medias.value = medias.value.filter((candidate) => candidate.id !== media.id)
         total.value--
         selected.value = null
-        toast.success('Image supprimée')
+        toast.success(t('media.library.deleted'))
     } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'La suppression a échoué.')
+        toast.error(error instanceof Error ? error.message : t('media.library.delete_failed'))
     } finally {
         isDeleting.value = false
     }
@@ -120,20 +121,20 @@ onMounted(load)
 <template>
     <main class="page">
         <header class="top">
-            <div class="crumbs"><strong>Médiathèque</strong></div>
+            <div class="crumbs"><strong>{{ t('media.title') }}</strong></div>
         </header>
 
         <div class="page-body">
-            <PageIntro title="Médiathèque" description="Les images et documents de vos contenus, réutilisables partout." icon="image" />
+            <PageIntro :title="t('media.title')" :description="t('media.library.description')" icon="image" />
 
             <UploadDropzone multiple kind="any" @uploaded="onUploaded" />
 
             <div :class="selected ? detailLayoutClasses : undefined">
-                <UiCard :title="`${total} ${total > 1 ? 'fichiers' : 'fichier'}`">
+                <UiCard :title="tc('media.library.files_count', total)">
                     <template #actions>
                         <label class="search-field">
                             <UiIcon name="search" :size="14" />
-                            <input v-model="search" type="search" placeholder="Rechercher" aria-label="Rechercher un fichier" />
+                            <input v-model="search" type="search" :placeholder="t('common.actions.search')" :aria-label="t('media.search_file')" />
                         </label>
                     </template>
 
@@ -141,18 +142,18 @@ onMounted(load)
                     <EmptyState
                         v-else-if="isLoaded"
                         icon="image"
-                        :title="search ? `Aucun fichier pour « ${search} »` : 'Pas encore de fichier'"
-                        description="Glissez vos premières images ou vos premiers documents dans la zone ci-dessus."
+                        :title="search ? t('media.library.no_files_for', { search }) : t('media.library.empty')"
+                        :description="t('media.library.empty_hint')"
                     />
                 </UiCard>
 
                 <UiCard
                     v-if="selected"
-                    title="Détails"
+                    :title="t('media.library.details')"
                     class="sticky top-[calc(var(--header-height)+16px)] max-lg:static [&_.ui-card-body]:flex [&_.ui-card-body]:flex-col [&_.ui-card-body]:gap-3.5"
                 >
                     <template #actions>
-                        <UiIconButton label="Fermer les détails" title="Fermer" @click="selected = null">
+                        <UiIconButton :label="t('media.library.close_details')" :title="t('common.actions.close')" @click="selected = null">
                             <UiIcon name="x" :size="14" />
                         </UiIconButton>
                     </template>
@@ -162,22 +163,22 @@ onMounted(load)
                         class="max-h-60 w-full rounded-md object-contain not-[img]:h-32 [background:repeating-conic-gradient(var(--accent-soft)_0%_25%,var(--surface)_0%_50%)_50%/16px_16px]"
                     />
                     <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
-                        <dt class="text-faint">Nom</dt>
+                        <dt class="text-faint">{{ t('media.library.name') }}</dt>
                         <dd class="m-0 text-ink wrap-anywhere">{{ selected.name }}</dd>
                         <template v-if="selected.width && selected.height">
-                            <dt class="text-faint">Dimensions</dt>
+                            <dt class="text-faint">{{ t('media.library.dimensions') }}</dt>
                             <dd class="m-0 text-ink wrap-anywhere">{{ selected.width }} × {{ selected.height }} px</dd>
                         </template>
-                        <dt class="text-faint">Poids</dt>
+                        <dt class="text-faint">{{ t('media.library.size') }}</dt>
                         <dd class="m-0 text-ink wrap-anywhere">{{ formatBytes(selected.size) }}</dd>
-                        <dt class="text-faint">Ajout</dt>
+                        <dt class="text-faint">{{ t('media.library.added') }}</dt>
                         <dd class="m-0 text-ink wrap-anywhere">{{ formatDateTime(selected.createdAt) }}</dd>
                     </dl>
-                    <UiButton @click="copyUrl"><UiIcon name="link" :size="14" /> {{ copied ? 'Adresse copiée' : 'Copier l’adresse' }}</UiButton>
+                    <UiButton @click="copyUrl"><UiIcon name="link" :size="14" /> {{ copied ? t('media.library.url_copied') : t('media.library.copy_url') }}</UiButton>
 
                     <section v-if="selected.usages" class="flex flex-col gap-2 border-t border-line pt-3.5">
                         <h3 class="m-0 text-sm font-semibold text-ink">
-                            {{ selected.usages.length ? `Dans ${selected.usages.length} ${selected.usages.length > 1 ? 'contenus' : 'contenu'}` : 'Dans aucun contenu' }}
+                            {{ tc('media.library.used_in', selected.usages.length) }}
                         </h3>
                         <ul v-if="selected.usages.length" class="m-0 flex list-none flex-col gap-1 p-0">
                             <li v-for="usage in selected.usages" :key="`${usage.type}:${usage.id}`">
@@ -187,14 +188,14 @@ onMounted(load)
                                 >
                                     <UiIcon :name="usage.icon" :size="14" class="shrink-0 text-faint" />
                                     <span class="min-w-0 flex-1 truncate">{{ usage.title }}</span>
-                                    <span class="shrink-0 text-xs text-faint">{{ usage.isTrashed ? 'À la corbeille' : usage.moduleTitle }}</span>
+                                    <span class="shrink-0 text-xs text-faint">{{ usage.isTrashed ? t('media.library.in_trash') : usage.moduleTitle }}</span>
                                 </RouterLink>
                             </li>
                         </ul>
                         <UiButton variant="danger" :disabled="isDeleting || selected.usages.length > 0" @click="deleteSelected">
-                            <UiIcon name="trash" :size="14" /> {{ selected.thumbnailUrl ? 'Supprimer l’image' : 'Supprimer le fichier' }}
+                            <UiIcon name="trash" :size="14" /> {{ selected.thumbnailUrl ? t('media.library.delete_image') : t('media.library.delete_file') }}
                         </UiButton>
-                        <p v-if="selected.usages.length" class="m-0 text-xs text-faint">Retirez-{{ selected.thumbnailUrl ? 'la' : 'le' }} de ces contenus pour pouvoir {{ selected.thumbnailUrl ? 'la' : 'le' }} supprimer.</p>
+                        <p v-if="selected.usages.length" class="m-0 text-xs text-faint">{{ selected.thumbnailUrl ? t('media.library.remove_before_deleting_image') : t('media.library.remove_before_deleting_file') }}</p>
                     </section>
                 </UiCard>
             </div>

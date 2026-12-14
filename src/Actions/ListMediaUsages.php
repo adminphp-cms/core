@@ -28,7 +28,7 @@ class ListMediaUsages
                 $settings = $this->adminPhp->settingsForm();
 
                 if ($settings !== null) {
-                    $data[] = ['type' => $type, 'id' => null, 'title' => $settings->title(), 'moduleTitle' => 'Réglages', 'icon' => 'settings', 'isTrashed' => false];
+                    $data[] = ['type' => $type, 'id' => null, 'title' => $settings->title(), 'moduleTitle' => $this->adminPhp->trans('messages.defaults.settings_title'), 'icon' => 'settings', 'isTrashed' => false];
                 }
 
                 continue;

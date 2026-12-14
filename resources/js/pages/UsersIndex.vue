@@ -9,6 +9,7 @@ import UiIcon from '../components/ui/UiIcon.vue'
 import UserDialog from '../components/users/UserDialog.vue'
 import { useToast } from '../composables/useToast'
 import { formatRelative, initials } from '../format'
+import { t, tc } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import type { ManagedUser } from '../types'
 
@@ -22,9 +23,9 @@ const editedUser = ref<ManagedUser | null | undefined>(undefined)
 const toast = useToast()
 
 const statusBadges: Record<ManagedUser['status'], { label: string; tone: BadgeTone }> = {
-    active: { label: 'Actif', tone: 'success' },
-    invited: { label: 'Invitation envoyée', tone: 'warning' },
-    deactivated: { label: 'Désactivé', tone: 'neutral' },
+    active: { label: t('users.statuses.active'), tone: 'success' },
+    invited: { label: t('users.statuses.invited'), tone: 'warning' },
+    deactivated: { label: t('users.statuses.deactivated'), tone: 'neutral' },
 }
 
 const filteredUsers = computed(() => {
@@ -58,21 +59,21 @@ function saved(user: ManagedUser, message: string): void {
 <template>
     <main class="page">
         <header class="top">
-            <div class="crumbs"><strong>Utilisateurs</strong></div>
+            <div class="crumbs"><strong>{{ t('users.title') }}</strong></div>
         </header>
 
         <div class="page-body">
-            <PageIntro title="Utilisateurs" description="Les personnes qui ont accès à l’administration, et ce qu’elles peuvent y faire." icon="users">
+            <PageIntro :title="t('users.title')" :description="t('users.index.description')" icon="users">
                 <template #actions>
-                    <UiButton variant="primary" @click="editedUser = null"><UiIcon name="user-plus" :size="14" /> Inviter</UiButton>
+                    <UiButton variant="primary" @click="editedUser = null"><UiIcon name="user-plus" :size="14" /> {{ t('users.index.invite') }}</UiButton>
                 </template>
             </PageIntro>
 
-            <UiCard v-if="!isLoading" :title="`${users.length} ${users.length > 1 ? 'utilisateurs' : 'utilisateur'}`" :padded="false">
+            <UiCard v-if="!isLoading" :title="tc('users.index.count', users.length)" :padded="false">
                 <template #actions>
                     <label class="search-field">
                         <UiIcon name="search" :size="14" />
-                        <input v-model="search" type="search" placeholder="Rechercher" aria-label="Rechercher un utilisateur" />
+                        <input v-model="search" type="search" :placeholder="t('common.actions.search')" :aria-label="t('users.index.search_label')" />
                     </label>
                 </template>
 
@@ -80,10 +81,10 @@ function saved(user: ManagedUser, message: string): void {
                     <table class="listing">
                         <thead>
                             <tr>
-                                <th>Nom</th>
-                                <th>Rôle</th>
-                                <th>Statut</th>
-                                <th class="listing-date">Dernière connexion</th>
+                                <th>{{ t('common.fields.name') }}</th>
+                                <th>{{ t('users.index.columns.role') }}</th>
+                                <th>{{ t('users.index.columns.status') }}</th>
+                                <th class="listing-date">{{ t('users.index.columns.last_login') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -95,17 +96,17 @@ function saved(user: ManagedUser, message: string): void {
                                             <button type="button" class="stretched-link link-button text-left text-base text-strong after:rounded-none" @click="editedUser = user">{{ user.name }}</button>
                                             <small class="text-xs text-faint">{{ user.email }}</small>
                                         </span>
-                                        <UiBadge v-if="user.id === session.user?.id" tone="brand">Vous</UiBadge>
+                                        <UiBadge v-if="user.id === session.user?.id" tone="brand">{{ t('users.index.you') }}</UiBadge>
                                     </span>
                                 </td>
                                 <td>{{ user.roleLabel }}</td>
                                 <td class="listing-status">
                                     <UiBadge :tone="statusBadges[user.status].tone" dot>{{ statusBadges[user.status].label }}</UiBadge>
                                 </td>
-                                <td class="listing-date">{{ user.lastLoginAt ? formatRelative(user.lastLoginAt) : 'Jamais' }}</td>
+                                <td class="listing-date">{{ user.lastLoginAt ? formatRelative(user.lastLoginAt) : t('users.index.never') }}</td>
                             </tr>
                             <tr v-if="filteredUsers.length === 0">
-                                <td colspan="4" class="listing-empty">Aucun résultat pour « {{ search }} ».</td>
+                                <td colspan="4" class="listing-empty">{{ t('users.index.no_match', { search }) }}</td>
                             </tr>
                         </tbody>
                     </table>

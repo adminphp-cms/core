@@ -1,8 +1,6 @@
 import type { BadgeTone } from './components/ui/UiBadge.vue'
+import { interfaceLocale, t } from './i18n'
 import type { Visibility } from './types'
-
-/** The admin interface is written in French, so its dates are too. */
-const interfaceLocale = 'fr'
 
 const dateTimeFormatter = new Intl.DateTimeFormat(interfaceLocale, { dateStyle: 'medium', timeStyle: 'short' })
 const longDateFormatter = new Intl.DateTimeFormat(interfaceLocale, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -35,7 +33,7 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
     const absolute = Math.abs(seconds)
 
     if (absolute < 45) {
-        return 'à l’instant'
+        return t('common.dates.just_now')
     }
 
     const steps: [number, Intl.RelativeTimeFormatUnit][] = [
@@ -56,14 +54,29 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
     return formatDateTime(iso)
 }
 
-export const visibilityBadges: Record<Visibility, { label: string; tone: BadgeTone }> = {
-    draft: { label: 'Hors ligne', tone: 'neutral' },
-    scheduled: { label: 'Programmé', tone: 'warning' },
-    live: { label: 'En ligne', tone: 'success' },
-    expired: { label: 'Expiré', tone: 'danger' },
+/**
+ * How long ago a moment was, without "ago": "5 minutes", "2 hours", "3 days".
+ */
+export function formatDuration(iso: string, now: Date = new Date()): string {
+    const seconds = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 1000))
+
+    if (seconds < 45) {
+        return t('common.dates.a_moment')
+    }
+
+    const [unit, size]: [string, number] = seconds < 3600 ? ['minute', 60] : seconds < 86400 ? ['hour', 3600] : ['day', 86400]
+
+    return new Intl.NumberFormat(interfaceLocale, { style: 'unit', unit, unitDisplay: 'long' }).format(Math.max(1, Math.round(seconds / size)))
 }
 
-const byteUnits = ['o', 'Ko', 'Mo', 'Go']
+export const visibilityBadges: Record<Visibility, { label: string; tone: BadgeTone }> = {
+    draft: { label: t('common.visibility.draft'), tone: 'neutral' },
+    scheduled: { label: t('common.visibility.scheduled'), tone: 'warning' },
+    live: { label: t('common.visibility.live'), tone: 'success' },
+    expired: { label: t('common.visibility.expired'), tone: 'danger' },
+}
+
+const byteUnits = [t('common.bytes.b'), t('common.bytes.kb'), t('common.bytes.mb'), t('common.bytes.gb')]
 
 export function formatBytes(bytes: number): string {
     let size = bytes

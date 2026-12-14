@@ -45,6 +45,7 @@ class MakeBlockCommand extends Command
             'class' => $class,
             'title' => Str::headline($name),
             'translatable' => count($adminPhp->locales()) > 1 ? '->translatable()' : '',
+            'text_label' => var_export($adminPhp->trans('console.labels.text'), true),
         ];
 
         $files->ensureDirectoryExists(dirname($path));

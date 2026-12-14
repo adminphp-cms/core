@@ -17,10 +17,18 @@ return [
     'domain' => env('ADMINPHP_DOMAIN'),
 
     /*
-    | Where "Voir le site" in the admin leads. Defaults to the application URL.
+    | Where "View site" in the admin leads. Defaults to the application URL.
     */
 
     'site_url' => env('ADMINPHP_SITE_URL'),
+
+    /*
+    | Language of the admin interface: its screens, messages and emails.
+    | Defaults to the application locale. AdminPhp ships in English and
+    | French; publish its translations (adminphp-lang) to add or change one.
+    */
+
+    'locale' => env('ADMINPHP_LOCALE'),
 
     'middleware' => ['web'],
 

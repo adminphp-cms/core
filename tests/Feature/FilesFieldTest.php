@@ -63,7 +63,7 @@ it('saves the files of an item in their order and records their use', function (
     expect(Media::findInOrder($article->documents)->pluck('name')->all())->toBe(['devis.pdf', 'plan.pdf'])
         ->and(MediaUsage::query()->where('usable_id', $id)->pluck('media_id')->sort()->values()->all())->toBe(collect([$first, $second])->sort()->values()->all());
 
-    $this->deleteJson("/admin/api/medias/{$first}")->assertStatus(409)->assertJsonPath('message', 'Ce fichier est utilisé par 1 contenu : retirez-le d’abord.');
+    $this->deleteJson("/admin/api/medias/{$first}")->assertStatus(409)->assertJsonPath('message', 'This file is used by 1 content: remove it first.');
 });
 
 it('refuses more files than the field allows, unknown or repeated ones', function (array $documents) {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Sortable from 'sortablejs'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { t } from '../i18n'
 import { ulid } from '../ulid'
 import { useEditorStore } from '../stores/editor'
 import type { BlockSchema, BlocksFieldSchema, BlockValue, FieldSchema } from '../types'
@@ -66,6 +67,9 @@ watch(selectedId, () => {
 })
 
 const modifierKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+'
+
+/** The message shown without block types, around the `allow()` method written as code. */
+const [noneAllowedBefore, noneAllowedAfter = ''] = t('blocks.editor.none_allowed').split(':method')
 
 function update(newBlocks: BlockValue[]): void {
     emit('update:modelValue', newBlocks)
@@ -148,7 +152,7 @@ function isEmpty(value: unknown): boolean {
 function remove(index: number): void {
     const block = blocks.value[index]
 
-    if (!isEmpty(block.content) && !window.confirm(`Supprimer ce bloc « ${schemasByType.value[block.type]?.title ?? block.type} » et son contenu ?`)) {
+    if (!isEmpty(block.content) && !window.confirm(t('blocks.editor.confirm_delete', { title: schemasByType.value[block.type]?.title ?? block.type }))) {
         return
     }
 
@@ -282,7 +286,7 @@ const gapButtonClass = [
             <p v-if="editor.errorFor(path)" class="field-error mb-2">{{ editor.errorFor(path) }}</p>
 
             <p v-if="field.blocks.length === 0" class="m-0 rounded-md border border-dashed border-line px-3 py-2.5 text-sm text-faint">
-                Aucun type de bloc n’est autorisé : ajoutez-en dans <code>allow()</code> du champ Blocks.
+                {{ noneAllowedBefore }}<code>allow()</code>{{ noneAllowedAfter }}
             </p>
 
             <template v-else>
@@ -304,8 +308,8 @@ const gapButtonClass = [
                                 :class="gapButtonClass"
                                 aria-haspopup="listbox"
                                 :aria-expanded="insertingAfter === index - 1"
-                                aria-label="Insérer un bloc ici"
-                                title="Insérer un bloc ici"
+                                :aria-label="t('blocks.editor.insert_here')"
+                                :title="t('blocks.editor.insert_here')"
                                 @click="toggleInserter(index - 1)"
                             >
                                 <UiIcon name="plus" :size="14" />
@@ -320,8 +324,8 @@ const gapButtonClass = [
                         </div>
 
                         <div :class="frameClass(selectedId === block.id)">
-                            <div v-if="selectedId === block.id" :class="toolbarClass" role="toolbar" :aria-label="`Bloc ${schemasByType[block.type]?.title ?? block.type}`">
-                                <span data-handle class="grid size-7 cursor-grab place-items-center rounded-[6px] text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing" title="Glisser pour déplacer">
+                            <div v-if="selectedId === block.id" :class="toolbarClass" role="toolbar" :aria-label="t('blocks.editor.toolbar', { title: schemasByType[block.type]?.title ?? block.type })">
+                                <span data-handle class="grid size-7 cursor-grab place-items-center rounded-[6px] text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing" :title="t('blocks.editor.drag')">
                                     <UiIcon name="grip-vertical" :size="14" />
                                 </span>
                                 <span class="flex items-center gap-1.5 pr-1.5 pl-1 text-xs font-medium text-ink">
@@ -331,16 +335,16 @@ const gapButtonClass = [
                                 <span class="mx-0.5 h-4 w-px bg-line" />
                                 <!-- The text being edited puts its formatting tools here. -->
                                 <span data-format-tools class="flex items-center gap-0.5 empty:hidden after:mx-0.5 after:h-4 after:w-px after:bg-line" />
-                                <button type="button" :class="toolButtonClass" title="Monter (Alt+Shift+↑)" aria-label="Monter" :disabled="index === 0" @click="move(index, -1)">
+                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('fields.actions.move_up'), keys: 'Alt+Shift+↑' })" :aria-label="t('fields.actions.move_up')" :disabled="index === 0" @click="move(index, -1)">
                                     <UiIcon name="arrow-up" :size="14" />
                                 </button>
-                                <button type="button" :class="toolButtonClass" title="Descendre (Alt+Shift+↓)" aria-label="Descendre" :disabled="index === blocks.length - 1" @click="move(index, 1)">
+                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('fields.actions.move_down'), keys: 'Alt+Shift+↓' })" :aria-label="t('fields.actions.move_down')" :disabled="index === blocks.length - 1" @click="move(index, 1)">
                                     <UiIcon name="arrow-down" :size="14" />
                                 </button>
-                                <button type="button" :class="toolButtonClass" :title="`Dupliquer (${modifierKey}Shift+D)`" aria-label="Dupliquer" @click="duplicate(index)">
+                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('common.actions.duplicate'), keys: `${modifierKey}Shift+D` })" :aria-label="t('common.actions.duplicate')" @click="duplicate(index)">
                                     <UiIcon name="copy" :size="14" />
                                 </button>
-                                <button type="button" :class="toolButtonClass" :title="`Supprimer (${modifierKey}Shift+⌫)`" aria-label="Supprimer" @click="remove(index)">
+                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('common.actions.delete'), keys: `${modifierKey}Shift+⌫` })" :aria-label="t('common.actions.delete')" @click="remove(index)">
                                     <UiIcon name="trash" :size="14" />
                                 </button>
                             </div>
@@ -365,7 +369,7 @@ const gapButtonClass = [
                                         @update:model-value="updateContent(index, blockField.name, $event)"
                                     />
                                 </template>
-                                <p v-else class="field-error">Type de bloc inconnu : {{ block.type }}</p>
+                                <p v-else class="field-error">{{ t('blocks.editor.unknown_type', { type: block.type }) }}</p>
                             </div>
                         </div>
                     </section>
@@ -382,8 +386,8 @@ const gapButtonClass = [
                             v-model="appenderText"
                             type="text"
                             class="min-w-0 flex-1 border-none bg-transparent p-0 font-sans text-sm text-ink outline-none placeholder:text-muted"
-                            :placeholder="blocks.length === 0 ? 'Ajouter un premier bloc, ou tapez / pour en chercher un' : 'Ajouter un bloc, ou tapez / pour en chercher un'"
-                            aria-label="Ajouter un bloc"
+                            :placeholder="blocks.length === 0 ? t('blocks.editor.add_first') : t('blocks.editor.add_another')"
+                            :aria-label="t('blocks.editor.add')"
                             aria-haspopup="listbox"
                             :aria-expanded="isAppenderOpen"
                             autocomplete="off"
@@ -407,7 +411,7 @@ const gapButtonClass = [
         </div>
 
         <Teleport v-if="settingsTarget && selectedSettings" :to="settingsTarget">
-            <UiCard :title="`Bloc : ${selectedSettings.schema.title}`">
+            <UiCard :title="t('blocks.editor.settings', { title: selectedSettings.schema.title })">
                 <template #actions>
                     <UiIcon :name="selectedSettings.schema.icon" :size="14" class="text-icon" />
                 </template>

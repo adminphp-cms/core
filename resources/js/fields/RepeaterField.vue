@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
+import { t } from '../i18n'
 import { useEditorStore } from '../stores/editor'
 import type { RepeaterFieldSchema, RepeaterItem } from '../types'
 import { ulid } from '../ulid'
@@ -72,7 +73,7 @@ function itemTitle(item: RepeaterItem, index: number): string {
         value = translations[editor.locale] || Object.values(translations).find(Boolean)
     }
 
-    return typeof value === 'string' && value.trim() !== '' ? value : `Élément ${index + 1}`
+    return typeof value === 'string' && value.trim() !== '' ? value : t('fields.repeater.item', { number: index + 1 })
 }
 
 function hasErrors(index: number): boolean {
@@ -104,9 +105,9 @@ const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-non
                     <span class="truncate font-medium text-strong">{{ itemTitle(item, index) }}</span>
                 </button>
                 <span class="flex gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/item:opacity-100 group-hover/item:opacity-100 max-md:opacity-100">
-                    <button type="button" :class="toolButtonClass" title="Monter" aria-label="Monter" :disabled="index === 0" @click="move(index, -1)"><UiIcon name="arrow-up" :size="13" /></button>
-                    <button type="button" :class="toolButtonClass" title="Descendre" aria-label="Descendre" :disabled="index === items.length - 1" @click="move(index, 1)"><UiIcon name="arrow-down" :size="13" /></button>
-                    <button type="button" :class="toolButtonClass" title="Supprimer" aria-label="Supprimer" @click="remove(index)"><UiIcon name="x" :size="13" /></button>
+                    <button type="button" :class="toolButtonClass" :title="t('fields.actions.move_up')" :aria-label="t('fields.actions.move_up')" :disabled="index === 0" @click="move(index, -1)"><UiIcon name="arrow-up" :size="13" /></button>
+                    <button type="button" :class="toolButtonClass" :title="t('fields.actions.move_down')" :aria-label="t('fields.actions.move_down')" :disabled="index === items.length - 1" @click="move(index, 1)"><UiIcon name="arrow-down" :size="13" /></button>
+                    <button type="button" :class="toolButtonClass" :title="t('common.actions.delete')" :aria-label="t('common.actions.delete')" @click="remove(index)"><UiIcon name="x" :size="13" /></button>
                 </span>
             </header>
 

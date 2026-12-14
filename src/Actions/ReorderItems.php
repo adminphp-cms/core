@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Actions;
 
+use AdminPhp\AdminPhp;
 use AdminPhp\Modules\Module;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -38,7 +39,7 @@ class ReorderItems
         $ids = array_column($validated, 'id');
 
         if ($modelClass::query()->whereKey($ids)->count() !== count($ids)) {
-            throw ValidationException::withMessages(['items' => 'Un des éléments n’existe plus : rechargez la page.']);
+            throw ValidationException::withMessages(['items' => app(AdminPhp::class)->trans('messages.items.reorder_missing')]);
         }
 
         $depths = [];
@@ -49,13 +50,13 @@ class ReorderItems
             $parentId = $item['parentId'] ?? null;
 
             if ($parentId !== null && ! isset($depths[$parentId])) {
-                throw ValidationException::withMessages(['items' => 'Un élément doit suivre son parent.']);
+                throw ValidationException::withMessages(['items' => app(AdminPhp::class)->trans('messages.items.reorder_parent_first')]);
             }
 
             $depth = $parentId === null ? 0 : $depths[$parentId] + 1;
 
             if ($depth > $maxDepth) {
-                throw ValidationException::withMessages(['items' => sprintf('Les éléments ne peuvent pas être imbriqués sur plus de %d niveaux.', $maxDepth + 1)]);
+                throw ValidationException::withMessages(['items' => app(AdminPhp::class)->trans('messages.items.reorder_too_deep', ['levels' => $maxDepth + 1])]);
             }
 
             $depths[$item['id']] = $depth;

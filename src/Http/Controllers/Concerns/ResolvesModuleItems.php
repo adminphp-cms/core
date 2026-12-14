@@ -56,7 +56,9 @@ trait ResolvesModuleItems
         $lock = app(ManageEditLock::class)->heldByOther($item, app(AdminPhp::class)->user());
 
         if ($lock !== null) {
-            abort(423, sprintf('%s modifie ce contenu en ce moment : vos changements ne peuvent pas être enregistrés.', $lock->user?->name ?? 'Quelqu’un'));
+            $adminPhp = app(AdminPhp::class);
+
+            abort(423, $adminPhp->trans('messages.items.locked', ['name' => $lock->user?->name ?? $adminPhp->trans('messages.items.someone')]));
         }
     }
 

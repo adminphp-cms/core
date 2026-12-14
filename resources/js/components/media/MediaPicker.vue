@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
+import { t } from '../../i18n'
 import { useMediasStore } from '../../stores/medias'
 import type { Media } from '../../types'
 import EmptyState from '../ui/EmptyState.vue'
@@ -12,7 +13,7 @@ import UploadDropzone from './UploadDropzone.vue'
 /** `image` lists the images only (Image field), `any` the documents too (Files field). */
 const props = withDefaults(defineProps<{ selectedId?: string | null; kind?: 'image' | 'any' }>(), { selectedId: null, kind: 'image' })
 
-const noun = computed(() => (props.kind === 'image' ? 'image' : 'fichier'))
+const searchLabel = computed(() => (props.kind === 'image' ? t('media.search_image') : t('media.search_file')))
 
 const emit = defineEmits<{ pick: [media: Media]; close: [] }>()
 
@@ -55,12 +56,12 @@ onMounted(() => {
         @close="emit('close')"
     >
         <header class="flex items-center gap-2.5 border-b border-line py-3.5 pr-4 pl-5">
-            <h2 id="media-picker-title" class="flex-1 text-lg font-semibold text-strong">Médiathèque</h2>
+            <h2 id="media-picker-title" class="flex-1 text-lg font-semibold text-strong">{{ t('media.title') }}</h2>
             <label class="search-field">
                 <UiIcon name="search" :size="14" />
-                <input v-model="search" type="search" :placeholder="`Rechercher un${noun === 'image' ? 'e' : ''} ${noun}`" :aria-label="`Rechercher un${noun === 'image' ? 'e' : ''} ${noun}`" />
+                <input v-model="search" type="search" :placeholder="searchLabel" :aria-label="searchLabel" />
             </label>
-            <UiIconButton label="Fermer" @click="dialog?.close()">
+            <UiIconButton :label="t('common.actions.close')" @click="dialog?.close()">
                 <UiIcon name="x" :size="14" />
             </UiIconButton>
         </header>
@@ -72,8 +73,8 @@ onMounted(() => {
             <EmptyState
                 v-else-if="isLoaded"
                 :icon="kind === 'image' ? 'image' : 'file-text'"
-                :title="search ? `Aucun résultat pour « ${search} »` : 'La médiathèque est vide'"
-                :description="kind === 'image' ? 'Envoyez une première image ci-dessus.' : 'Envoyez un premier fichier ci-dessus.'"
+                :title="search ? t('media.picker.no_results_for', { search }) : t('media.picker.empty')"
+                :description="kind === 'image' ? t('media.picker.empty_image_hint') : t('media.picker.empty_file_hint')"
             />
         </div>
     </dialog>

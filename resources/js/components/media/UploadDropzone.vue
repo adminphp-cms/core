@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { api, ApiError } from '../../api'
+import { t } from '../../i18n'
 import { useMediasStore } from '../../stores/medias'
 import type { Media } from '../../types'
 import UiIcon from '../ui/UiIcon.vue'
@@ -10,10 +11,10 @@ const props = withDefaults(defineProps<{ multiple?: boolean; compact?: boolean; 
 
 const dropText = computed(() => {
     if (props.kind === 'image') {
-        return props.multiple ? 'des images' : 'une image'
+        return props.multiple ? t('media.upload.drop_images') : t('media.upload.drop_image')
     }
 
-    return props.multiple ? 'des fichiers' : 'un fichier'
+    return props.multiple ? t('media.upload.drop_files') : t('media.upload.drop_file')
 })
 
 const emit = defineEmits<{ uploaded: [media: Media] }>()
@@ -38,8 +39,8 @@ async function upload(files: FileList | File[]): Promise<void> {
             mediasStore.remember(media)
             emit('uploaded', media)
         } catch (error) {
-            const message = error instanceof ApiError ? (error.errors.file?.[0] ?? error.message) : 'L’envoi a échoué.'
-            errors.value.push(`${file.name} : ${message}`)
+            const message = error instanceof ApiError ? (error.errors.file?.[0] ?? error.message) : t('media.upload.failed')
+            errors.value.push(t('media.upload.file_error', { file: file.name, message }))
         } finally {
             uploadingCount.value--
         }
@@ -87,13 +88,13 @@ defineExpose({ open: () => input.value?.click() })
         <span class="icon-tile" :class="uploadingCount > 0 ? 'text-brand' : 'text-muted'" aria-hidden="true"><UiIcon :name="uploadingCount > 0 ? 'upload' : kind === 'image' ? 'image-plus' : 'upload'" :size="18" /></span>
 
         <p class="text-muted">
-            <template v-if="uploadingCount > 0">Envoi en cours…</template>
+            <template v-if="uploadingCount > 0">{{ t('media.upload.uploading') }}</template>
             <template v-else>
-                Glissez {{ dropText }} ici ou
-                <button type="button" class="link-button text-[length:inherit] text-brand" @click="input?.click()">parcourez vos fichiers</button>
+                {{ dropText }}
+                <button type="button" class="link-button text-[length:inherit] text-brand" @click="input?.click()">{{ t('media.upload.browse') }}</button>
             </template>
         </p>
-        <p v-if="!compact" class="text-xs text-faint">{{ kind === 'image' ? 'JPG, PNG, WebP, GIF ou AVIF.' : 'Images, PDF, Word, Excel, PowerPoint, OpenDocument, texte ou ZIP.' }}</p>
+        <p v-if="!compact" class="text-xs text-faint">{{ kind === 'image' ? t('media.upload.image_formats') : t('media.upload.file_formats') }}</p>
 
         <ul v-if="errors.length" class="mx-0 mt-1 mb-0 list-none p-0 text-sm text-danger" role="alert">
             <li v-for="error in errors" :key="error">{{ error }}</li>

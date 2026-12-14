@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Settings;
 
+use AdminPhp\AdminPhp;
 use AdminPhp\Fields\Blocks;
 use AdminPhp\Fields\Field;
 use AdminPhp\Fields\Slug;
@@ -9,7 +10,7 @@ use AdminPhp\Forms\HasFields;
 use LogicException;
 
 /**
- * Site-wide values edited in the admin ("Réglages"), such as the homepage or the
+ * Site-wide values edited in the admin ("Settings"), such as the homepage or the
  * contact email. Declared like a module form, stored as key/value pairs, read on
  * the site with `app(AdminPhp::class)->setting('homepage')`.
  */
@@ -18,9 +19,9 @@ abstract class Settings
     use HasFields;
 
     /**
-     * Title of the settings page in the admin.
+     * Title of the settings page in the admin, "Settings" when left empty.
      */
-    protected string $title = 'Réglages';
+    protected string $title = '';
 
     /**
      * Short sentence shown under the title.
@@ -41,7 +42,7 @@ abstract class Settings
 
     public function title(): string
     {
-        return $this->title;
+        return $this->title !== '' ? $this->title : app(AdminPhp::class)->trans('messages.defaults.settings_title');
     }
 
     public function description(): string

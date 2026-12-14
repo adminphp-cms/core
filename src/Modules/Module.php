@@ -102,7 +102,7 @@ abstract class Module
         return [
             Column::make($this->titleField)->sortable(),
             ...($this->isPublishable() ? [Column::status()] : []),
-            Column::make('updated_at')->label('Modifié')->sortable(),
+            Column::make('updated_at')->label(app(AdminPhp::class)->trans('messages.defaults.updated_at_column'))->sortable(),
         ];
     }
 

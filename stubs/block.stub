@@ -16,7 +16,7 @@ class {{ class }} extends Block
     public function form(): array
     {
         return [
-            Text::make('text')->label('Texte'){{ translatable }}->required(),
+            Text::make('text')->label({{ text_label }}){{ translatable }}->required(),
         ];
     }
 }

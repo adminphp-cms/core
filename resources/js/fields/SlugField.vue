@@ -4,6 +4,7 @@ import UiIcon from '../components/ui/UiIcon.vue'
 import { useFormContext } from '../composables/useFormContext'
 import { useLocalizedValue } from '../composables/useLocalizedValue'
 import { config } from '../config'
+import { t } from '../i18n'
 import { slugify } from '../slugify'
 import { useEditorStore } from '../stores/editor'
 import type { SlugFieldSchema } from '../types'
@@ -90,7 +91,7 @@ const canRegenerate = computed(() => suggestion.value !== '' && suggestion.value
                 type="text"
                 :value="value ?? ''"
                 :maxlength="field.maxLength"
-                :placeholder="suggestion || 'tiree-du-titre'"
+                :placeholder="suggestion || t('fields.slug.placeholder')"
                 :aria-label="field.label"
                 spellcheck="false"
                 autocomplete="off"
@@ -101,17 +102,17 @@ const canRegenerate = computed(() => suggestion.value !== '' && suggestion.value
                 v-if="canRegenerate"
                 type="button"
                 class="grid size-7 flex-none place-items-center rounded-[6px] border-none text-icon hover:bg-nav-hover hover:text-ink"
-                title="Remplacer par l’adresse tirée du titre"
-                aria-label="Remplacer par l’adresse tirée du titre"
+                :title="t('fields.slug.regenerate')"
+                :aria-label="t('fields.slug.regenerate')"
                 @click="regenerate"
             >
                 <UiIcon name="refresh" :size="14" />
             </button>
         </label>
 
-        <a v-if="pageUrl" :href="pageUrl" target="_blank" rel="noopener" class="inline-flex w-fit items-center gap-1 text-xs text-muted hover:text-ink" title="Visible une fois publiée">
-            Voir la page <UiIcon name="external-link" :size="12" />
+        <a v-if="pageUrl" :href="pageUrl" target="_blank" rel="noopener" class="inline-flex w-fit items-center gap-1 text-xs text-muted hover:text-ink" :title="t('fields.slug.visible_once_published')">
+            {{ t('fields.slug.view_page') }} <UiIcon name="external-link" :size="12" />
         </a>
-        <p v-else-if="!value" class="text-xs text-faint">Tirée du titre à l’enregistrement.</p>
+        <p v-else-if="!value" class="text-xs text-faint">{{ t('fields.slug.from_title') }}</p>
     </div>
 </template>

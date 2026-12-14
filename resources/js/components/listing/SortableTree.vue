@@ -2,6 +2,7 @@
 import Sortable from 'sortablejs'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { formatDateTime, visibilityBadges } from '../../format'
+import { t } from '../../i18n'
 import type { ItemPlacement, ItemSummary } from '../../types'
 import UiBadge from '../ui/UiBadge.vue'
 import UiIcon from '../ui/UiIcon.vue'
@@ -137,22 +138,22 @@ const handleClass = 'relative z-10 grid size-7 flex-none cursor-grab place-items
             <!-- While dragging, a gap under each group: dropping there puts the item at the first level, right after the group. -->
             <li v-for="(root, index) in roots" :key="root.id" :data-id="root.id" class="transition-[padding] [.is-dragging_&:has(>ul>li)]:pb-5">
                 <div :class="[rowClass, 'pl-2.5']">
-                    <span data-handle :class="handleClass" title="Glisser pour déplacer" aria-hidden="true"><UiIcon name="grip-vertical" :size="15" /></span>
+                    <span data-handle :class="handleClass" :title="t('listing.tree.drag')" aria-hidden="true"><UiIcon name="grip-vertical" :size="15" /></span>
                     <RouterLink :to="{ name: 'module.edit', params: { module, id: root.id } }" class="min-w-0 flex-1 truncate font-medium text-strong after:absolute after:inset-0 after:content-['']">
                         {{ root.title }}
                     </RouterLink>
                     <span v-if="publishable" class="relative flex gap-1.5">
                         <UiBadge v-if="root.visibility" :tone="visibilityBadges[root.visibility].tone" dot>{{ visibilityBadges[root.visibility].label }}</UiBadge>
-                        <UiBadge v-if="root.hasDraft" tone="warning">À publier</UiBadge>
+                        <UiBadge v-if="root.hasDraft" tone="warning">{{ t('listing.badges.pending') }}</UiBadge>
                     </span>
                     <button
                         v-if="canIndent(root, index)"
                         type="button"
                         :class="moveButtonClass"
-                        :aria-label="`Placer « ${root.title} » sous « ${roots[index - 1].title} »`"
+                        :aria-label="t('listing.tree.indent_label', { title: root.title, parent: roots[index - 1].title })"
                         @click="indent(index)"
                     >
-                        <span class="truncate">Sous « {{ roots[index - 1].title }} »</span>
+                        <span class="truncate">{{ t('listing.tree.indent', { parent: roots[index - 1].title }) }}</span>
                         <UiIcon name="chevron-right" :size="14" />
                     </button>
                     <span class="w-36 text-right text-xs text-faint tabular-nums max-md:hidden">{{ root.updatedAt ? formatDateTime(root.updatedAt) : '' }}</span>
@@ -165,22 +166,22 @@ const handleClass = 'relative z-10 grid size-7 flex-none cursor-grab place-items
                 >
                     <li v-for="child in childrenOf(root)" :key="child.id" :data-id="child.id">
                         <div :class="[rowClass, 'pl-10']">
-                            <span data-handle :class="handleClass" title="Glisser pour déplacer" aria-hidden="true"><UiIcon name="grip-vertical" :size="15" /></span>
+                            <span data-handle :class="handleClass" :title="t('listing.tree.drag')" aria-hidden="true"><UiIcon name="grip-vertical" :size="15" /></span>
                             <RouterLink :to="{ name: 'module.edit', params: { module, id: child.id } }" class="min-w-0 flex-1 truncate text-ink after:absolute after:inset-0 after:content-['']">
                                 {{ child.title }}
                             </RouterLink>
                             <span v-if="publishable" class="relative flex gap-1.5">
                                 <UiBadge v-if="child.visibility" :tone="visibilityBadges[child.visibility].tone" dot>{{ visibilityBadges[child.visibility].label }}</UiBadge>
-                                <UiBadge v-if="child.hasDraft" tone="warning">À publier</UiBadge>
+                                <UiBadge v-if="child.hasDraft" tone="warning">{{ t('listing.badges.pending') }}</UiBadge>
                             </span>
                             <button
                                 type="button"
                                 :class="moveButtonClass"
-                                :aria-label="`Sortir « ${child.title} » de « ${root.title} », au premier niveau`"
+                                :aria-label="t('listing.tree.outdent_label', { title: child.title, parent: root.title })"
                                 @click="outdent(child, root)"
                             >
                                 <UiIcon name="chevron-left" :size="14" />
-                                <span class="truncate">Sortir de « {{ root.title }} »</span>
+                                <span class="truncate">{{ t('listing.tree.outdent', { parent: root.title }) }}</span>
                             </button>
                             <span class="w-36 text-right text-xs text-faint tabular-nums max-md:hidden">{{ child.updatedAt ? formatDateTime(child.updatedAt) : '' }}</span>
                         </div>

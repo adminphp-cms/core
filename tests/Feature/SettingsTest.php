@@ -26,7 +26,7 @@ it('gives the settings form and its stored values', function () {
 
     $this->getJson('/admin/api/settings')
         ->assertOk()
-        ->assertJsonPath('data.schema.title', 'Réglages')
+        ->assertJsonPath('data.schema.title', 'Settings')
         ->assertJsonPath('data.schema.fields.0.name', 'site_name')
         ->assertJsonPath('data.values.site_name', 'Atelier')
         ->assertJsonPath('data.values.tagline', [])

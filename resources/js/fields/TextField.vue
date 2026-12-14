@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useLocalizedValue } from '../composables/useLocalizedValue'
+import { t } from '../i18n'
 import type { TextFieldSchema } from '../types'
 
 const props = defineProps<{
@@ -63,7 +64,7 @@ const inputModes: Record<TextFieldSchema['inputType'], 'text' | 'email' | 'url' 
     number: 'decimal',
 }
 
-const placeholder = computed(() => (isMissingTranslation.value ? 'Pas encore traduit' : (props.field.placeholder ?? props.field.label)))
+const placeholder = computed(() => (isMissingTranslation.value ? t('fields.not_translated') : (props.field.placeholder ?? props.field.label)))
 
 const textClass = computed(() => [
     inputClass,

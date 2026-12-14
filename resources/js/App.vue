@@ -7,6 +7,7 @@ import UiToaster from './components/ui/UiToaster.vue'
 import UiIconButton from './components/ui/UiIconButton.vue'
 import { config } from './config'
 import { initials as initialsOf } from './format'
+import { t } from './i18n'
 import { useModulesStore } from './stores/modules'
 import { useSessionStore } from './stores/session'
 
@@ -58,7 +59,7 @@ async function logout(): Promise<void> {
                 <RouterLink
                     :to="{ name: 'home' }"
                     class="inline-flex items-baseline text-[19px] leading-none font-bold tracking-[-0.03em] no-underline"
-                    aria-label="AdminPHP, tableau de bord"
+                    :aria-label="t('common.nav.home_label')"
                 >
                     <BrandLogo />
                 </RouterLink>
@@ -67,21 +68,21 @@ async function logout(): Promise<void> {
                     target="_blank"
                     rel="noopener"
                     class="ml-auto inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-xs font-medium text-muted no-underline transition-colors hover:bg-nav-hover hover:text-ink"
-                    title="Ouvrir le site dans un nouvel onglet"
+                    :title="t('common.nav.view_site_title')"
                 >
-                    <span class="max-md:sr-only">Voir le site</span> <UiIcon name="external-link" :size="12" />
+                    <span class="max-md:sr-only">{{ t('common.nav.view_site') }}</span> <UiIcon name="external-link" :size="12" />
                 </a>
             </div>
 
-            <nav class="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pt-2 pb-4 max-md:flex-row max-md:overflow-visible max-md:p-0" aria-label="Navigation principale">
+            <nav class="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pt-2 pb-4 max-md:flex-row max-md:overflow-visible max-md:p-0" :aria-label="t('common.nav.main')">
                 <div :class="navGroupClasses">
                     <RouterLink :to="{ name: 'home' }" :class="navLinkClasses" :aria-current="$route.name === 'home' ? 'page' : undefined">
-                        <span :class="navLabelClasses"><UiIcon name="layout-dashboard" :class="navIconClasses" /> Tableau de bord</span>
+                        <span :class="navLabelClasses"><UiIcon name="layout-dashboard" :class="navIconClasses" /> {{ t('dashboard.title') }}</span>
                     </RouterLink>
                 </div>
 
                 <div :class="navGroupClasses">
-                    <h3 :class="navHeadingClasses">Contenus</h3>
+                    <h3 :class="navHeadingClasses">{{ t('common.nav.contents') }}</h3>
                     <RouterLink
                         v-for="module in modulesStore.modules"
                         :key="module.name"
@@ -95,21 +96,21 @@ async function logout(): Promise<void> {
                 </div>
 
                 <div :class="navGroupClasses">
-                    <h3 :class="navHeadingClasses">Ressources</h3>
+                    <h3 :class="navHeadingClasses">{{ t('common.nav.resources') }}</h3>
                     <RouterLink :to="{ name: 'media' }" :class="navLinkClasses" :aria-current="$route.name === 'media' ? 'page' : undefined">
-                        <span :class="navLabelClasses"><UiIcon name="image" :class="navIconClasses" /> Médiathèque</span>
+                        <span :class="navLabelClasses"><UiIcon name="image" :class="navIconClasses" /> {{ t('common.nav.media') }}</span>
                     </RouterLink>
                 </div>
 
                 <div v-if="session.user.canManageUsers || canManageSettings" :class="navGroupClasses">
-                    <h3 :class="navHeadingClasses">Administration</h3>
+                    <h3 :class="navHeadingClasses">{{ t('common.nav.administration') }}</h3>
                     <RouterLink
                         v-if="canManageSettings"
                         :to="{ name: 'settings' }"
                         :class="navLinkClasses"
                         :aria-current="$route.name === 'settings' ? 'page' : undefined"
                     >
-                        <span :class="navLabelClasses"><UiIcon name="settings" :class="navIconClasses" /> Réglages</span>
+                        <span :class="navLabelClasses"><UiIcon name="settings" :class="navIconClasses" /> {{ t('settings.title') }}</span>
                     </RouterLink>
                     <RouterLink
                         v-if="session.user.canManageUsers"
@@ -117,7 +118,7 @@ async function logout(): Promise<void> {
                         :class="navLinkClasses"
                         :aria-current="$route.name === 'users' ? 'page' : undefined"
                     >
-                        <span :class="navLabelClasses"><UiIcon name="users" :class="navIconClasses" /> Utilisateurs</span>
+                        <span :class="navLabelClasses"><UiIcon name="users" :class="navIconClasses" /> {{ t('users.title') }}</span>
                     </RouterLink>
                 </div>
             </nav>
@@ -128,7 +129,7 @@ async function logout(): Promise<void> {
                 <RouterLink
                     :to="{ name: 'account' }"
                     class="group -m-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1 text-inherit no-underline transition-[background] aria-[current=page]:bg-nav-hover [&:hover]:bg-nav-hover"
-                    title="Mon compte"
+                    :title="t('account.title')"
                     :aria-current="$route.name === 'account' ? 'page' : undefined"
                 >
                     <span class="avatar max-md:size-7 max-md:text-2xs" aria-hidden="true">{{ initials }}</span>
@@ -137,7 +138,7 @@ async function logout(): Promise<void> {
                         <small class="truncate text-xs text-muted">{{ session.user.email }}</small>
                     </span>
                 </RouterLink>
-                <UiIconButton label="Se déconnecter" @click="logout">
+                <UiIconButton :label="t('common.nav.logout')" @click="logout">
                     <UiIcon name="log-out" :size="14" />
                 </UiIconButton>
             </div>

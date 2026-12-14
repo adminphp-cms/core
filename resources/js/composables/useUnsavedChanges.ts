@@ -1,7 +1,6 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-
-const leaveMessage = 'Vos modifications ne sont pas enregistrées. Quitter quand même ?'
+import { t } from '../i18n'
 
 /**
  * Asks before leaving a page that has unsaved changes, whether by closing the tab,
@@ -17,7 +16,7 @@ export function useUnsavedChanges(isDirty: Ref<boolean>): void {
     onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
     onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
 
-    onBeforeRouteLeave(() => !isDirty.value || window.confirm(leaveMessage))
+    onBeforeRouteLeave(() => !isDirty.value || window.confirm(t('common.unsaved_changes.leave_confirm')))
 }
 
 /**

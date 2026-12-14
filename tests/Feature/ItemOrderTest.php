@@ -94,7 +94,7 @@ it('refuses to nest deeper than the module allows', function () {
         ['id' => $first],
         ['id' => $second, 'parentId' => $first],
         ['id' => $third, 'parentId' => $second],
-    ])->assertUnprocessable()->assertJsonValidationErrors(['items' => 'Les éléments ne peuvent pas être imbriqués sur plus de 2 niveaux.']);
+    ])->assertUnprocessable()->assertJsonValidationErrors(['items' => 'Items cannot be nested more than 2 levels deep.']);
 });
 
 it('refuses a child listed before its parent', function () {
@@ -103,13 +103,13 @@ it('refuses a child listed before its parent', function () {
     reorderMenuLinks([
         ['id' => $second, 'parentId' => $first],
         ['id' => $first],
-    ])->assertUnprocessable()->assertJsonValidationErrors(['items' => 'Un élément doit suivre son parent.']);
+    ])->assertUnprocessable()->assertJsonValidationErrors(['items' => 'An item must come after its parent.']);
 });
 
 it('refuses an item that no longer exists', function () {
     reorderMenuLinks([['id' => createMenuLink('Un')], ['id' => '01JAAAAAAAAAAAAAAAAAAAAAAA']])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['items' => 'Un des éléments n’existe plus : rechargez la page.']);
+        ->assertJsonValidationErrors(['items' => 'One of the items no longer exists: reload the page.']);
 });
 
 it('answers 404 when ordering the items of a module that is not sortable', function () {

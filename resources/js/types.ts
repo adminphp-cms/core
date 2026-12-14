@@ -1,12 +1,21 @@
 export interface AdminConfig {
     basePath: string
     apiUrl: string
+    /** Language of the admin interface. */
+    locale: string
+    /** Lines of the admin interface, by file (`lang/{locale}/{group}.php`) then key. */
+    translations: TranslationTree
+    /** Locales of the content. */
     locales: string[]
     defaultLocale: string
     /** The public site, linked from the sidebar. */
     siteUrl: string
     /** Whether the application declares site settings ("Réglages"). */
     hasSettings: boolean
+}
+
+export interface TranslationTree {
+    [key: string]: string | TranslationTree
 }
 
 export type UserRole = 'admin' | 'editor'

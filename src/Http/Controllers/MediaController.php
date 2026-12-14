@@ -52,6 +52,25 @@ class MediaController
     }
 
     /**
+     * Sets the focal point of an image (both coordinates, in percent), or clears it with nulls.
+     */
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $media = Media::query()->findOrFail($id);
+
+        abort_unless($media->isImage(), 422, app(AdminPhp::class)->trans('messages.media.focal_point_images_only'));
+
+        $validated = $request->validate([
+            'focal_x' => ['present', 'nullable', 'integer', 'between:0,100', 'required_with:focal_y'],
+            'focal_y' => ['present', 'nullable', 'integer', 'between:0,100', 'required_with:focal_x'],
+        ]);
+
+        $media->update($validated);
+
+        return response()->json(['data' => $media->toAdminArray()]);
+    }
+
+    /**
      * Deletes a media and its files, unless a content still uses it: a deleted file
      * would leave a hole, or a broken link, on the site.
      */

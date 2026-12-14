@@ -1,5 +1,5 @@
 import { config } from './config'
-import type { ActivityEntry, AdminUser, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, ModuleSchema, ModuleSummary, PublishOptions, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
+import type { ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, ModuleSchema, ModuleSummary, PublishOptions, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
 
 export class ApiError extends Error {
     constructor(
@@ -112,6 +112,10 @@ export const api = {
     },
 
     media: (id: string) => request<{ data: Media }>('GET', `medias/${id}`).then((response) => response.data),
+
+    /** Sets the focal point of an image, or clears it with null. */
+    updateMediaFocalPoint: (id: string, focalPoint: FocalPoint | null) =>
+        request<{ data: Media }>('PUT', `medias/${id}`, { focal_x: focalPoint?.x ?? null, focal_y: focalPoint?.y ?? null }).then((response) => response.data),
 
     deleteMedia: (id: string) => request<unknown>('DELETE', `medias/${id}`),
 

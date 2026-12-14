@@ -128,6 +128,11 @@ export interface FilesFieldSchema extends BaseFieldSchema {
     max: number | null
 }
 
+export interface FocalPoint {
+    x: number
+    y: number
+}
+
 export interface Media {
     id: string
     url: string
@@ -140,6 +145,8 @@ export interface Media {
     size: number
     width: number | null
     height: number | null
+    /** The point kept in view when the image is cropped, in percent; null for the center. */
+    focalPoint: FocalPoint | null
     createdAt: string
     /** How many contents use the image (listing and details only). */
     usageCount?: number

@@ -221,6 +221,18 @@ $cover = Media::query()->find($project->cover); // An Image field stores the id 
 {{ $project->renderBlocks() }}
 ```
 
+An image of the library can have a focal point: in the media library, editors click the part of the
+image to keep in view, and see it in a square and a wide crop. The component sets it as
+`object-position`, so an image cropped with `object-fit: cover` keeps that part, whatever the shape of
+its frame. `$media->objectPosition()` gives it for your own markup (`"30% 75%"`, the center by default):
+
+```blade
+<x-adminphp::image :media="$cover" class="aspect-square w-full object-cover" />
+```
+
+After updating AdminPHP, run `php artisan adminphp:install --migrate` again: it publishes only the new
+migrations, here the one adding the focal point to an existing media library, and keeps your config.
+
 In the admin, editors insert blocks from the "+" between two blocks or by typing in the field under
 them ("/image"), select one to move it (drag handle, Alt+Shift+↑/↓), duplicate it (⌘/Ctrl+Shift+D) or
 delete it. A block shows in the menu with its `$icon` (a Lucide name, such as `image` or `quote`) and

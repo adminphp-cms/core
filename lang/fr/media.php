@@ -57,4 +57,14 @@ return [
         'deleted_file' => 'Fichier supprimé',
         'delete_failed' => 'La suppression a échoué.',
     ],
+    'focal' => [
+        'label' => 'Point focal à :x % de la largeur et :y % de la hauteur. Cliquez sur l’image ou utilisez les flèches pour le déplacer.',
+        'hint' => 'Cliquez sur la partie de l’image à garder visible quand le site la recadre.',
+        'square' => 'Recadrage carré',
+        'wide' => 'Recadrage large',
+        'reset' => 'Revenir au centre',
+        'saved' => 'Point focal enregistré',
+        'cleared' => 'Point focal remis au centre',
+        'failed' => 'Le point focal n’a pas pu être enregistré.',
+    ],
 ];

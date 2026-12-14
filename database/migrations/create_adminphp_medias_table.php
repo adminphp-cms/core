@@ -33,6 +33,9 @@ return new class extends Migration
             $table->unsignedBigInteger('size');
             $table->unsignedInteger('width')->nullable();
             $table->unsignedInteger('height')->nullable();
+            // Point kept in view when the image is cropped, in percent of its width and height.
+            $table->unsignedTinyInteger('focal_x')->nullable();
+            $table->unsignedTinyInteger('focal_y')->nullable();
             // Smaller copies by size name: {"md": {"path": …, "width": …, "height": …}}.
             $table->jsonb('variants')->nullable();
             $table->ulid('user_id')->nullable()->index();

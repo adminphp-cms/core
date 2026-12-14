@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Storage;
  * @property int $size In bytes.
  * @property int|null $width
  * @property int|null $height
+ * @property int|null $focal_x Point to keep in view when the image is cropped, in percent of its width.
+ * @property int|null $focal_y Same, in percent of its height.
  * @property array<string, array{path: string, width: int, height: int}>|null $variants Smaller copies by size name.
  * @property string|null $user_id
  * @property Carbon $created_at
@@ -40,6 +42,8 @@ class Media extends Model
         'size',
         'width',
         'height',
+        'focal_x',
+        'focal_y',
         'variants',
         'user_id',
     ];
@@ -58,6 +62,8 @@ class Media extends Model
             'size' => 'integer',
             'width' => 'integer',
             'height' => 'integer',
+            'focal_x' => 'integer',
+            'focal_y' => 'integer',
             'variants' => 'array',
         ];
     }
@@ -188,8 +194,33 @@ class Media extends Model
         Storage::disk($this->disk)->delete($paths);
     }
 
+    public function hasFocalPoint(): bool
+    {
+        return $this->focal_x !== null && $this->focal_y !== null;
+    }
+
     /**
-     * @return array{id: string, url: string, thumbnailUrl: string|null, name: string, extension: string, mimeType: string, size: int, width: int|null, height: int|null, createdAt: string}
+     * The point to keep in view when the image is cropped, the center unless one was chosen.
+     *
+     * @return array{x: int, y: int}
+     */
+    public function focalPoint(): array
+    {
+        return ['x' => $this->focal_x ?? 50, 'y' => $this->focal_y ?? 50];
+    }
+
+    /**
+     * The focal point as a CSS `object-position`, for an image shown with `object-fit: cover`.
+     */
+    public function objectPosition(): string
+    {
+        ['x' => $x, 'y' => $y] = $this->focalPoint();
+
+        return "{$x}% {$y}%";
+    }
+
+    /**
+     * @return array{id: string, url: string, thumbnailUrl: string|null, name: string, extension: string, mimeType: string, size: int, width: int|null, height: int|null, focalPoint: array{x: int, y: int}|null, createdAt: string}
      */
     public function toAdminArray(): array
     {
@@ -203,6 +234,7 @@ class Media extends Model
             'size' => $this->size,
             'width' => $this->width,
             'height' => $this->height,
+            'focalPoint' => $this->hasFocalPoint() ? $this->focalPoint() : null,
             'createdAt' => $this->created_at->toIso8601String(),
         ];
     }

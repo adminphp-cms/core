@@ -2,7 +2,10 @@
 
 return [
     'title' => 'Mon compte',
-    'intro' => 'Connecté en tant que :role.',
+    'intro' => [
+        'admin' => 'Connecté en tant qu’administrateur.',
+        'editor' => 'Connecté en tant qu’éditeur.',
+    ],
     'profile' => [
         'title' => 'Profil',
         'description' => 'Votre nom apparaît dans l’historique des versions.',

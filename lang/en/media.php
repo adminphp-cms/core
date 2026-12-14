@@ -53,7 +53,8 @@ return [
         'remove_before_deleting_image' => 'Remove it from this content to be able to delete it.',
         'remove_before_deleting_file' => 'Remove it from this content to be able to delete it.',
         'confirm_delete' => 'Permanently delete “:name”? This cannot be undone.',
-        'deleted' => 'Image deleted',
+        'deleted_image' => 'Image deleted',
+        'deleted_file' => 'File deleted',
         'delete_failed' => 'The deletion failed.',
     ],
 ];

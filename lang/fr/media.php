@@ -53,7 +53,8 @@ return [
         'remove_before_deleting_image' => 'Retirez-la de ces contenus pour pouvoir la supprimer.',
         'remove_before_deleting_file' => 'Retirez-le de ces contenus pour pouvoir le supprimer.',
         'confirm_delete' => 'Supprimer définitivement « :name » ? Cette action est irréversible.',
-        'deleted' => 'Image supprimée',
+        'deleted_image' => 'Image supprimée',
+        'deleted_file' => 'Fichier supprimé',
         'delete_failed' => 'La suppression a échoué.',
     ],
 ];

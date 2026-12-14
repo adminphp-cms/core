@@ -2,7 +2,10 @@
 
 return [
     'title' => 'My account',
-    'intro' => 'Logged in as :role.',
+    'intro' => [
+        'admin' => 'Logged in as an administrator.',
+        'editor' => 'Logged in as an editor.',
+    ],
     'profile' => [
         'title' => 'Profile',
         'description' => 'Your name appears in the version history.',

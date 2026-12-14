@@ -43,7 +43,6 @@ const themeButtonClass = [
     'hover:not-aria-pressed:text-ink aria-pressed:border-ring-control aria-pressed:bg-surface aria-pressed:text-strong',
 ]
 
-const roleLabel = computed(() => (session.user?.role === 'admin' ? t('users.roles.admin') : t('users.roles.editor')))
 const isEmailChanged = computed(() => email.value.trim().toLocaleLowerCase() !== session.user?.email)
 
 function errorsFrom(exception: unknown): ValidationErrors {
@@ -119,7 +118,7 @@ async function savePassword(): Promise<void> {
         </header>
 
         <div class="page-body max-w-[760px]">
-            <PageIntro :title="t('account.title')" :description="t('account.intro', { role: roleLabel.toLocaleLowerCase() })" icon="user" />
+            <PageIntro :title="t('account.title')" :description="t(session.user?.role === 'admin' ? 'account.intro.admin' : 'account.intro.editor')" icon="user" />
 
             <UiCard :title="t('account.profile.title')" :description="t('account.profile.description')">
                 <form class="flex max-w-[420px] flex-col gap-4" @submit.prevent="saveProfile">

@@ -86,7 +86,7 @@ async function deleteSelected(): Promise<void> {
         medias.value = medias.value.filter((candidate) => candidate.id !== media.id)
         total.value--
         selected.value = null
-        toast.success(t('media.library.deleted'))
+        toast.success(t(media.mimeType.startsWith('image/') ? 'media.library.deleted_image' : 'media.library.deleted_file'))
     } catch (error) {
         toast.error(error instanceof Error ? error.message : t('media.library.delete_failed'))
     } finally {

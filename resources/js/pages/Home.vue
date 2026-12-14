@@ -75,7 +75,13 @@ onMounted(async () => {
                         <p v-else class="text-4xl leading-none font-semibold tracking-[-0.03em] text-strong tabular-nums">{{ module.count }}</p>
 
                         <div class="mt-auto flex flex-wrap gap-1.5">
-                            <template v-if="module.counts">
+                            <template v-if="module.singleton && module.counts">
+                                <UiBadge v-if="module.counts.published > 0" tone="success" dot>{{ t('dashboard.modules.singleton.published') }}</UiBadge>
+                                <UiBadge v-if="module.counts.unpublished > 0" dot>{{ t('dashboard.modules.singleton.unpublished') }}</UiBadge>
+                                <UiBadge v-if="module.counts.pendingChanges > 0" tone="warning" dot>{{ t('dashboard.modules.singleton.pending_changes') }}</UiBadge>
+                                <span v-if="module.count === 0" class="text-sm text-muted">{{ t('dashboard.modules.singleton.empty') }}</span>
+                            </template>
+                            <template v-else-if="module.counts">
                                 <UiBadge v-if="module.counts.published > 0" tone="success" dot>{{ t('dashboard.modules.published', { count: module.counts.published }) }}</UiBadge>
                                 <UiBadge v-if="module.counts.unpublished > 0" dot>{{ t('dashboard.modules.unpublished', { count: module.counts.unpublished }) }}</UiBadge>
                                 <UiBadge v-if="module.counts.pendingChanges > 0" tone="warning" dot>{{ t('dashboard.modules.pending_changes', { count: module.counts.pendingChanges }) }}</UiBadge>

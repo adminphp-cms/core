@@ -20,6 +20,12 @@ return [
         'pending_changes' => ':count à publier',
         'empty' => 'Rien encore, lancez-vous',
         'default_description' => 'Contenus',
+        'singleton' => [
+            'published' => 'En ligne',
+            'unpublished' => 'Hors ligne',
+            'pending_changes' => 'Modifications à publier',
+            'empty' => 'Pas encore créé',
+        ],
     ],
     'activity' => [
         'title' => 'Activité récente',

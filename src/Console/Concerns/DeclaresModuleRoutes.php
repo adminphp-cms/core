@@ -2,8 +2,6 @@
 
 namespace AdminPhp\Console\Concerns;
 
-use Illuminate\Support\Str;
-
 /**
  * Writes the application's routes/adminphp.php, where the modules of the admin are declared.
  * Needs the GeneratesFromStubs concern and a `$files` filesystem.
@@ -42,7 +40,7 @@ trait DeclaresModuleRoutes
         $contents = $this->files->get($path);
         $declaration = sprintf('AdminPhpRoutes::module(%s::class);', class_basename($moduleClass));
 
-        if (Str::contains($contents, sprintf('AdminPhpRoutes::module(%s::class', class_basename($moduleClass)))) {
+        if ($this->isModuleDeclared($contents, class_basename($moduleClass))) {
             $this->components->twoColumnDetail("{$this->relativePath($path)} [".class_basename($moduleClass).']', '<fg=yellow;options=bold>ALREADY DECLARED</>');
 
             return;
@@ -54,6 +52,16 @@ trait DeclaresModuleRoutes
 
         $this->files->put($path, rtrim($contents)."\n\n{$declaration}\n");
         $this->components->twoColumnDetail("{$this->relativePath($path)} [".class_basename($moduleClass).']', '<fg=green;options=bold>DECLARED</>');
+    }
+
+    /**
+     * Whether a line of code declares the module: an example in a comment does not count.
+     */
+    protected function isModuleDeclared(string $contents, string $moduleBasename): bool
+    {
+        $pattern = '/^[ \t]*AdminPhpRoutes::module\(\s*(?:\\\\?[\w\\\\]+\\\\)?'.preg_quote($moduleBasename, '/').'::class/m';
+
+        return preg_match($pattern, $contents) === 1;
     }
 
     /**

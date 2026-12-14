@@ -69,8 +69,9 @@ class InstallCommand extends Command
 
         $timestamp = Carbon::now();
 
+        // The tables first, then the changes made to them by later versions.
         $migrations = collect($files->files(__DIR__.'/../../database/migrations'))
-            ->sortBy(fn (SplFileInfo $file): string => $file->getFilename());
+            ->sortBy(fn (SplFileInfo $file): string => (str_starts_with($file->getFilename(), 'create_') ? '0' : '1').$file->getFilename());
 
         foreach ($migrations as $migration) {
             $name = $migration->getFilename();

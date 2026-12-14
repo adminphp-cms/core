@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import type { BlockSchema } from '../types'
 import UiIcon from '../components/ui/UiIcon.vue'
+import { t } from '../i18n'
 
 /**
  * Menu of the blocks to insert, filtered by a search: its own field, or the text typed
@@ -69,13 +70,13 @@ onMounted(() => searchInput.value?.focus())
                 v-model="ownQuery"
                 type="text"
                 class="min-w-0 flex-1 border-none bg-transparent p-0 font-sans text-sm text-ink outline-none placeholder:text-faint"
-                placeholder="Chercher un bloc"
-                aria-label="Chercher un bloc"
+                :placeholder="t('blocks.inserter.search')"
+                :aria-label="t('blocks.inserter.search')"
                 @keydown="onKeydown"
             />
         </label>
 
-        <div role="listbox" aria-label="Blocs" class="max-h-80 overflow-y-auto">
+        <div role="listbox" :aria-label="t('blocks.inserter.list')" class="max-h-80 overflow-y-auto">
             <button
                 v-for="(block, index) in matches"
                 :key="block.type"
@@ -93,7 +94,7 @@ onMounted(() => searchInput.value?.focus())
                 </span>
             </button>
 
-            <p v-if="matches.length === 0" class="px-2.5 py-3 text-sm text-faint">Aucun bloc ne correspond.</p>
+            <p v-if="matches.length === 0" class="px-2.5 py-3 text-sm text-faint">{{ t('blocks.inserter.no_match') }}</p>
         </div>
     </div>
 </template>

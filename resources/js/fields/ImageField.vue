@@ -5,6 +5,7 @@ import UploadDropzone from '../components/media/UploadDropzone.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { formatBytes } from '../format'
+import { t } from '../i18n'
 import { useMediasStore } from '../stores/medias'
 import type { Media, ImageFieldSchema } from '../types'
 
@@ -49,16 +50,16 @@ function choose(chosen: Media): void {
             <div
                 class="absolute top-2.5 right-2.5 flex gap-1.5 opacity-0 transition-opacity group-hover/image:opacity-100 group-focus-within/image:opacity-100 max-md:opacity-100"
             >
-                <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> Remplacer</UiButton>
-                <UiButton variant="danger" @click="emit('update:modelValue', null)"><UiIcon name="x" :size="14" /> Retirer</UiButton>
+                <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('common.actions.replace') }}</UiButton>
+                <UiButton variant="danger" @click="emit('update:modelValue', null)"><UiIcon name="x" :size="14" /> {{ t('common.actions.remove') }}</UiButton>
             </div>
         </figure>
 
-        <p v-else-if="mediaId && isMissing" class="field-error">Cette image n’existe plus dans la médiathèque.</p>
+        <p v-else-if="mediaId && isMissing" class="field-error">{{ t('media.field.image_missing') }}</p>
 
         <div v-if="!media" class="flex flex-col gap-2.5 rounded-lg bg-sunken p-3">
             <UploadDropzone @uploaded="choose" />
-            <UiButton class="self-center" @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> Choisir dans la médiathèque</UiButton>
+            <UiButton class="self-center" @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('media.field.choose_from_library') }}</UiButton>
         </div>
 
         <MediaPicker v-if="isPickerOpen" :selected-id="mediaId" @pick="choose" @close="isPickerOpen = false" />
@@ -77,17 +78,17 @@ function choose(chosen: Media): void {
                     <template v-if="media.width && media.height">{{ media.width }} × {{ media.height }} px · </template>{{ formatBytes(media.size) }}
                 </p>
                 <div class="mt-2.5 flex flex-wrap gap-2">
-                    <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> Remplacer</UiButton>
-                    <UiButton variant="danger" @click="emit('update:modelValue', null)"><UiIcon name="x" :size="14" /> Retirer</UiButton>
+                    <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('common.actions.replace') }}</UiButton>
+                    <UiButton variant="danger" @click="emit('update:modelValue', null)"><UiIcon name="x" :size="14" /> {{ t('common.actions.remove') }}</UiButton>
                 </div>
             </div>
         </div>
 
-        <p v-else-if="mediaId && isMissing" class="field-error">Cette image n’existe plus dans la médiathèque.</p>
+        <p v-else-if="mediaId && isMissing" class="field-error">{{ t('media.field.image_missing') }}</p>
 
         <div v-if="!media" class="flex flex-col items-start gap-2.5 [&_.dropzone]:self-stretch">
             <UploadDropzone compact @uploaded="choose" />
-            <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> Choisir dans la médiathèque</UiButton>
+            <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('media.field.choose_from_library') }}</UiButton>
         </div>
 
         <MediaPicker v-if="isPickerOpen" :selected-id="mediaId" @pick="choose" @close="isPickerOpen = false" />

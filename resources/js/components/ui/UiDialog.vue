@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, useId, type FunctionalComponent } from 'vue'
 import UiIcon from './UiIcon.vue'
 import UiIconButton from './UiIconButton.vue'
+import { t } from '../../i18n'
 
 /**
  * A modal dialog, open as soon as it mounts: a header with the title and a close button,
@@ -58,7 +59,7 @@ defineExpose({ close })
         <component :is="wrapper" v-bind="form ? { onSubmit: submit } : {}">
             <header class="flex items-center gap-2.5 border-b border-b-line py-3.5 pr-4 pl-5">
                 <h2 :id="titleId ?? generatedTitleId" class="flex-1 text-lg font-semibold text-strong">{{ title }}</h2>
-                <UiIconButton label="Fermer" @click="close">
+                <UiIconButton :label="t('common.actions.close')" @click="close">
                     <UiIcon name="x" :size="14" />
                 </UiIconButton>
             </header>

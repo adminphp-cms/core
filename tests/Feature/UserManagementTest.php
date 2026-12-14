@@ -20,7 +20,7 @@ it('lists the admin users for an admin', function () {
         ->assertJsonPath('data.0.id', $admin->id)
         ->assertJsonPath('data.0.status', 'active')
         ->assertJsonPath('data.1.status', 'invited')
-        ->assertJsonPath('data.1.roleLabel', 'Éditeur');
+        ->assertJsonPath('data.1.roleLabel', 'Editor');
 });
 
 it('keeps editors out of user management', function () {

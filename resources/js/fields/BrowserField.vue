@@ -5,6 +5,7 @@ import UiBadge from '../components/ui/UiBadge.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { visibilityBadges } from '../format'
+import { t } from '../i18n'
 import { useEditorStore } from '../stores/editor'
 import { referenceKey, useReferencesStore } from '../stores/references'
 import type { BrowserFieldSchema, ContentReference, ReferencedContent } from '../types'
@@ -93,8 +94,8 @@ const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-non
                         <p class="truncate font-medium text-strong">{{ referencesStore.byKey[referenceKey(reference)]!.title }}</p>
                         <p class="text-xs text-faint">{{ referencesStore.byKey[referenceKey(reference)]!.moduleTitle }}</p>
                     </template>
-                    <p v-else-if="referencesStore.byKey[referenceKey(reference)] === null" class="text-danger">Ce contenu n’existe plus.</p>
-                    <p v-else class="text-faint">Chargement…</p>
+                    <p v-else-if="referencesStore.byKey[referenceKey(reference)] === null" class="text-danger">{{ t('fields.browser.missing') }}</p>
+                    <p v-else class="text-faint">{{ t('common.loading') }}</p>
                     <p v-if="errorAt(index)" class="field-error">{{ errorAt(index) }}</p>
                 </div>
                 <UiBadge
@@ -105,9 +106,9 @@ const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-non
                     {{ visibilityBadges[referencesStore.byKey[referenceKey(reference)]!.visibility!].label }}
                 </UiBadge>
                 <span class="flex gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/item:opacity-100 group-hover/item:opacity-100 max-md:opacity-100">
-                    <button type="button" :class="toolButtonClass" title="Monter" aria-label="Monter" :disabled="index === 0" @click="move(index, -1)"><UiIcon name="arrow-up" :size="13" /></button>
-                    <button type="button" :class="toolButtonClass" title="Descendre" aria-label="Descendre" :disabled="index === references.length - 1" @click="move(index, 1)"><UiIcon name="arrow-down" :size="13" /></button>
-                    <button type="button" :class="toolButtonClass" title="Retirer" aria-label="Retirer" @click="remove(index)"><UiIcon name="x" :size="13" /></button>
+                    <button type="button" :class="toolButtonClass" :title="t('fields.actions.move_up')" :aria-label="t('fields.actions.move_up')" :disabled="index === 0" @click="move(index, -1)"><UiIcon name="arrow-up" :size="13" /></button>
+                    <button type="button" :class="toolButtonClass" :title="t('fields.actions.move_down')" :aria-label="t('fields.actions.move_down')" :disabled="index === references.length - 1" @click="move(index, 1)"><UiIcon name="arrow-down" :size="13" /></button>
+                    <button type="button" :class="toolButtonClass" :title="t('common.actions.remove')" :aria-label="t('common.actions.remove')" @click="remove(index)"><UiIcon name="x" :size="13" /></button>
                 </span>
             </li>
         </ul>
@@ -115,7 +116,7 @@ const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-non
         <div class="flex items-center gap-2.5">
             <UiButton :disabled="isFull && field.max !== 1" @click="isPickerOpen = true">
                 <UiIcon :name="references.length && field.max === 1 ? 'refresh' : 'plus'" :size="14" />
-                {{ references.length && field.max === 1 ? 'Remplacer' : references.length ? 'Ajouter' : 'Choisir' }}
+                {{ references.length && field.max === 1 ? t('common.actions.replace') : references.length ? t('common.actions.add') : t('common.actions.choose') }}
             </UiButton>
             <span v-if="field.max !== null && field.max > 1" class="text-xs text-faint tabular-nums">{{ references.length }} / {{ field.max }}</span>
         </div>

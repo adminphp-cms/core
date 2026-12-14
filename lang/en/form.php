@@ -1,0 +1,57 @@
+<?php
+
+return [
+    'new_item' => 'New',
+    'loading' => 'Loading the content',
+    'input_locale' => 'Input language',
+    'incomplete_translation' => 'Incomplete translation',
+    'status' => [
+        'not_saved' => 'Not saved yet',
+        'unsaved_changes' => 'Unsaved changes',
+        'saved_not_published' => 'Saved, not published',
+        'saved' => 'Saved',
+    ],
+    'actions' => [
+        'preview' => 'Preview',
+        'more' => 'More actions',
+        'trash' => 'Move to trash',
+        'publish' => 'Publish',
+        'publish_changes' => 'Publish changes',
+        'published' => 'Published',
+    ],
+    'confirm' => [
+        'unpublish' => 'Take this content off the site?',
+        'discard_draft' => 'Discard the unpublished changes and go back to the live version?',
+        'duplicate' => 'Duplicate the last saved version? Unsaved changes will not be copied.',
+        'trash' => 'Move this content to the trash? It will disappear from the site and can be restored from the trash.',
+        'restore_revision' => 'Restore this version as a draft?',
+        'restore_revision_unsaved' => 'Restore this version? Unsaved changes will be lost.',
+    ],
+    'toasts' => [
+        'saved' => 'Saved',
+        'saved_not_published' => 'Saved, not published yet',
+        'published' => 'Published',
+        'unpublished' => 'Taken off the site',
+        'draft_discarded' => 'Changes discarded',
+        'duplicated' => 'Copy created, offline',
+        'trashed' => 'Moved to trash',
+        'revision_restored' => 'Version restored, to publish',
+    ],
+    'errors' => [
+        'invalid' => 'Some fields need fixing',
+        'failed' => 'The operation failed. Try again in a moment.',
+        'duplicate_failed' => 'The copy failed. Try again in a moment.',
+        'trash_failed' => 'The deletion failed. Try again in a moment.',
+    ],
+    'lock' => [
+        'someone' => 'Someone',
+        'other_person' => 'The other person',
+        'take_over_confirm' => ':name will no longer be able to save their changes. Take over?',
+        'lost' => 'took over this content. Your unsaved changes can no longer be saved.',
+        'editing' => 'is editing this content. You are seeing it read-only.',
+        'editing_since' => 'has been editing this content for :duration. You are seeing it read-only.',
+        'reload' => 'Reload',
+        'take_over' => 'Take over',
+        'take_back' => 'Take over again',
+    ],
+];

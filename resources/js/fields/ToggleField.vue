@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import type { ToggleFieldSchema } from '../types'
 
 const props = defineProps<{
@@ -29,6 +30,6 @@ const thumbClass = [
         @click="emit('update:modelValue', props.modelValue !== true)"
     >
         <span :class="trackClass"><span :class="thumbClass" /></span>
-        {{ modelValue === true ? 'Oui' : 'Non' }}
+        {{ modelValue === true ? t('fields.toggle.yes') : t('fields.toggle.no') }}
     </button>
 </template>

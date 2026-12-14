@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
 import { formatRelative, visibilityBadges } from '../../format'
+import { t, tc } from '../../i18n'
 import { referenceKey } from '../../stores/references'
 import type { BrowserModule, ItemSummary, ReferencedContent } from '../../types'
 import EmptyState from '../ui/EmptyState.vue'
@@ -85,14 +86,14 @@ const tabClass = 'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-m
             <h2 id="browser-picker-title" class="min-w-0 flex-1 truncate text-lg font-semibold text-strong">{{ title }}</h2>
             <label class="search-field max-md:w-36!">
                 <UiIcon name="search" :size="14" />
-                <input v-model="search" type="search" placeholder="Rechercher" :aria-label="`Rechercher dans ${activeModule.title}`" />
+                <input v-model="search" type="search" :placeholder="t('common.actions.search')" :aria-label="t('fields.browser_picker.search_in', { module: activeModule.title })" />
             </label>
-            <UiIconButton label="Fermer" @click="dialog?.close()">
+            <UiIconButton :label="t('common.actions.close')" @click="dialog?.close()">
                 <UiIcon name="x" :size="14" />
             </UiIconButton>
         </header>
 
-        <nav v-if="modules.length > 1" class="flex gap-1 border-b border-line px-4 py-2" aria-label="Modules">
+        <nav v-if="modules.length > 1" class="flex gap-1 border-b border-line px-4 py-2" :aria-label="t('fields.browser_picker.modules')">
             <button
                 v-for="module in modules"
                 :key="module.name"
@@ -123,7 +124,7 @@ const tabClass = 'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-m
                         </span>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate font-medium text-strong">{{ item.title }}</span>
-                            <span v-if="item.updatedAt" class="block text-xs text-faint">Modifié {{ formatRelative(item.updatedAt) }}</span>
+                            <span v-if="item.updatedAt" class="block text-xs text-faint">{{ t('fields.browser_picker.updated', { time: formatRelative(item.updatedAt) }) }}</span>
                         </span>
                         <UiBadge v-if="item.visibility" :tone="visibilityBadges[item.visibility].tone" dot>{{ visibilityBadges[item.visibility].label }}</UiBadge>
                     </button>
@@ -132,13 +133,13 @@ const tabClass = 'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-m
             <EmptyState
                 v-else-if="isLoaded"
                 :icon="activeModule.icon"
-                :title="search ? `Aucun résultat pour « ${search} »` : `Aucun contenu dans ${activeModule.title}`"
+                :title="search ? t('fields.browser_picker.no_results_for', { search }) : t('fields.browser_picker.empty', { module: activeModule.title })"
             />
         </div>
 
         <footer class="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-            <span class="text-xs text-faint">{{ selectedKeys.length }} {{ selectedKeys.length > 1 ? 'choisis' : 'choisi' }}</span>
-            <UiButton variant="primary" @click="dialog?.close()">Terminé</UiButton>
+            <span class="text-xs text-faint">{{ tc('fields.browser_picker.selected_count', selectedKeys.length) }}</span>
+            <UiButton variant="primary" @click="dialog?.close()">{{ t('fields.browser_picker.done') }}</UiButton>
         </footer>
     </dialog>
 </template>

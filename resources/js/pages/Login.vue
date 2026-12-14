@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api'
 import BrandLogo from '../components/BrandLogo.vue'
+import { t } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import UiButton from '../components/ui/UiButton.vue'
 
@@ -30,7 +31,7 @@ async function submit(): Promise<void> {
             error.value = exception.errors.email?.[0] ?? exception.message
             password.value = ''
         } else {
-            error.value = 'La connexion a échoué. Réessayez.'
+            error.value = t('auth.login.failed')
             throw exception
         }
     } finally {
@@ -46,31 +47,31 @@ async function submit(): Promise<void> {
                 <BrandLogo />
             </div>
 
-            <h1>Bon retour parmi nous</h1>
-            <p class="login-lead">Connectez-vous pour retrouver vos contenus.</p>
+            <h1>{{ t('auth.login.title') }}</h1>
+            <p class="login-lead">{{ t('auth.login.lead') }}</p>
 
             <label class="login-field">
-                <span>Email</span>
+                <span>{{ t('common.fields.email') }}</span>
                 <input v-model="email" type="email" autocomplete="username" required autofocus />
             </label>
 
             <label class="login-field">
-                <span>Mot de passe</span>
+                <span>{{ t('auth.password') }}</span>
                 <input v-model="password" type="password" autocomplete="current-password" required />
             </label>
 
             <div class="flex items-center justify-between gap-3">
                 <label class="flex items-center gap-2 text-muted">
                     <input v-model="remember" type="checkbox" class="accent-accent" />
-                    Rester connecté
+                    {{ t('auth.login.remember') }}
                 </label>
-                <RouterLink :to="{ name: 'password.forgot', query: email ? { email } : {} }" class="font-medium text-ink underline decoration-ring-hover underline-offset-3">Mot de passe oublié ?</RouterLink>
+                <RouterLink :to="{ name: 'password.forgot', query: email ? { email } : {} }" class="font-medium text-ink underline decoration-ring-hover underline-offset-3">{{ t('auth.login.forgot_link') }}</RouterLink>
             </div>
 
             <p v-if="error" class="field-error" role="alert">{{ error }}</p>
 
             <UiButton type="submit" variant="primary" size="lg" :disabled="isSubmitting">
-                {{ isSubmitting ? 'Connexion…' : 'Se connecter' }}
+                {{ isSubmitting ? t('auth.login.submitting') : t('auth.login.submit') }}
             </UiButton>
         </form>
     </main>

@@ -41,19 +41,12 @@ class MakeModuleCommand extends Command
     protected const BASE_FEATURES = ['publishable'];
 
     /**
-     * Features asked when none is given as an option, in an interactive terminal.
+     * Features asked when none is given as an option, in an interactive terminal
+     * (described in lang/{locale}/console.php).
      *
-     * @var array<string, string>
+     * @var array<int, string>
      */
-    protected const FEATURES = [
-        'publishable' => 'Publication (en ligne, hors ligne, programmation) et adresse',
-        'revisions' => 'Révisions (brouillon d’un contenu en ligne, historique des versions)',
-        'translatable' => 'Traductions',
-        'trashable' => 'Corbeille',
-        'sortable' => 'Ordre manuel (glisser-déposer)',
-        'nested' => 'Imbrication (sous-éléments)',
-        'blocks' => 'Contenu en blocs',
-    ];
+    protected const FEATURES = ['publishable', 'revisions', 'translatable', 'trashable', 'sortable', 'nested', 'blocks'];
 
     public function __construct(protected Filesystem $files)
     {
@@ -110,7 +103,7 @@ class MakeModuleCommand extends Command
      */
     protected function features(AdminPhp $adminPhp): array
     {
-        $features = array_values(array_filter(array_keys(self::FEATURES), fn (string $feature): bool => (bool) $this->option($feature)));
+        $features = array_values(array_filter(self::FEATURES, fn (string $feature): bool => (bool) $this->option($feature)));
 
         if ($features === []) {
             $features = $this->input->isInteractive() ? $this->askFeatures($adminPhp) : self::BASE_FEATURES;
@@ -135,17 +128,18 @@ class MakeModuleCommand extends Command
      */
     protected function askFeatures(AdminPhp $adminPhp): array
     {
-        if (confirm(label: 'Créer un module de base (publication et adresse) ?', default: true, hint: 'Non pour choisir : révisions, traductions, corbeille, ordre, blocs…')) {
+        if (confirm(label: $adminPhp->trans('console.make_module.base_question'), default: true, hint: $adminPhp->trans('console.make_module.base_hint'))) {
             return self::BASE_FEATURES;
         }
 
-        $options = count($adminPhp->locales()) > 1 ? self::FEATURES : array_diff_key(self::FEATURES, ['translatable' => true]);
+        $features = count($adminPhp->locales()) > 1 ? self::FEATURES : array_diff(self::FEATURES, ['translatable']);
+        $options = array_combine($features, array_map(fn (string $feature): string => $adminPhp->trans("console.make_module.features.{$feature}"), $features));
 
         return array_values(multiselect(
-            label: 'Que doit savoir faire ce module ?',
+            label: $adminPhp->trans('console.make_module.features_question'),
             options: $options,
             default: self::BASE_FEATURES,
-            hint: 'Espace pour cocher, Entrée pour valider.',
+            hint: $adminPhp->trans('console.make_module.features_hint'),
         ));
     }
 
@@ -248,11 +242,13 @@ class MakeModuleCommand extends Command
         ]);
         sort($imports);
 
+        $label = fn (string $key): string => var_export(app(AdminPhp::class)->trans("console.labels.{$key}"), true);
+
         $fields = array_filter([
-            "Text::make('title')->label('Titre')".($isTranslatable ? '->translatable()' : '').'->required(),',
-            $has('publishable') ? "Slug::make('slug')->label('Adresse')->from('title')->prefix('/".Str::kebab(Str::pluralStudly($model))."/'),"
+            "Text::make('title')->label({$label('title')})".($isTranslatable ? '->translatable()' : '').'->required(),',
+            $has('publishable') ? "Slug::make('slug')->label({$label('slug')})->from('title')->prefix('/".Str::kebab(Str::pluralStudly($model))."/'),"
                 : null,
-            $has('blocks') ? "Blocks::make('content')->label('Contenu')->allow([]),"
+            $has('blocks') ? "Blocks::make('content')->label({$label('content')})->allow([]),"
                 : null,
         ]);
 

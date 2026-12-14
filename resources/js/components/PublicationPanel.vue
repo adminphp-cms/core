@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { formatDateTime, visibilityBadges } from '../format'
+import { t } from '../i18n'
 import type { Publication, RevisionSummary } from '../types'
 import UiBadge from './ui/UiBadge.vue'
 import UiButton from './ui/UiButton.vue'
 import UiCard from './ui/UiCard.vue'
 import UiIcon from './ui/UiIcon.vue'
 
-defineProps<{
+const props = defineProps<{
     publication: Publication | null
     revisions: RevisionSummary[]
     /** Whether the module keeps the published versions (HasRevisions). */
@@ -25,6 +26,21 @@ const emit = defineEmits<{
 }>()
 
 const formatDate = formatDateTime
+
+/** The note about saved changes waiting to be published, with their date and author when known. */
+const draftPendingNote = computed(() => {
+    const publication = props.publication
+
+    if (publication?.draftUpdatedAt) {
+        const date = formatDate(publication.draftUpdatedAt)
+
+        return publication.draftUpdatedBy
+            ? t('publication.draft_pending_at_by', { date, user: publication.draftUpdatedBy })
+            : t('publication.draft_pending_at', { date })
+    }
+
+    return t('publication.draft_pending')
+})
 
 /** The publication window stays folded until it is used. */
 const isScheduling = ref(publishStartAt.value !== '' || publishEndAt.value !== '')
@@ -51,46 +67,42 @@ const dateInputClass = [
 </script>
 
 <template>
-    <aside :class="inspectorClass" aria-label="Réglages du contenu">
+    <aside :class="inspectorClass" :aria-label="t('publication.panel_label')">
         <!-- Settings of the selected block, put here by the block editor. -->
         <div id="adminphp-block-settings" class="empty:hidden" />
 
-        <UiCard v-if="publication" title="Publication">
+        <UiCard v-if="publication" :title="t('publication.title')">
             <template #actions>
                 <UiBadge :tone="visibilityBadges[publication.visibility].tone" dot>{{ visibilityBadges[publication.visibility].label }}</UiBadge>
             </template>
 
-            <p v-if="publication.hasDraft" class="text-muted">
-                Des modifications enregistrées attendent d’être publiées<template v-if="publication.draftUpdatedAt">
-                    ({{ formatDate(publication.draftUpdatedAt) }}<template v-if="publication.draftUpdatedBy">, {{ publication.draftUpdatedBy }}</template>)</template
-                >.
-            </p>
-            <p v-else-if="publication.publishedAt" class="text-muted">Publié pour la première fois le {{ formatDate(publication.publishedAt) }}.</p>
+            <p v-if="publication.hasDraft" class="text-muted">{{ draftPendingNote }}</p>
+            <p v-else-if="publication.publishedAt" class="text-muted">{{ t('publication.first_published_at', { date: formatDate(publication.publishedAt) }) }}</p>
 
             <button v-if="!isScheduling" type="button" class="link-button inline-flex w-fit items-center gap-1.5" :disabled="isBusy" @click="isScheduling = true">
-                <UiIcon name="calendar" :size="14" /> Programmer la publication
+                <UiIcon name="calendar" :size="14" /> {{ t('publication.schedule') }}
             </button>
 
             <template v-else>
                 <label class="flex flex-col gap-1.5 font-medium text-muted">
-                    <span>Visible à partir du</span>
+                    <span>{{ t('publication.visible_from') }}</span>
                     <input v-model="publishStartAt" type="datetime-local" :class="dateInputClass" :disabled="isBusy" />
                 </label>
 
                 <label class="flex flex-col gap-1.5 font-medium text-muted">
-                    <span>Jusqu’au</span>
+                    <span>{{ t('publication.visible_until') }}</span>
                     <input v-model="publishEndAt" type="datetime-local" :class="dateInputClass" :disabled="isBusy" />
                 </label>
 
-                <p class="text-xs text-faint">Appliquées à la prochaine publication. Vides : en ligne tout de suite, sans fin.</p>
+                <p class="text-xs text-faint">{{ t('publication.schedule_hint') }}</p>
             </template>
 
             <div class="flex flex-col gap-2">
                 <UiButton v-if="publication.hasDraft" :disabled="isBusy" @click="emit('discardDraft')">
-                    Abandonner les modifications
+                    {{ t('publication.discard_draft') }}
                 </UiButton>
                 <UiButton v-if="publication.status === 'published'" variant="danger" :disabled="isBusy" @click="emit('unpublish')">
-                    Dépublier
+                    {{ t('publication.unpublish') }}
                 </UiButton>
             </div>
         </UiCard>
@@ -99,12 +111,12 @@ const dateInputClass = [
             <div class="flex flex-col gap-4"><slot name="settings" /></div>
         </UiCard>
 
-        <UiCard v-if="publication && hasRevisions" title="Versions publiées">
+        <UiCard v-if="publication && hasRevisions" :title="t('publication.revisions.title')">
             <template #actions>
                 <UiIcon name="history" :size="14" class="text-icon" />
             </template>
 
-            <p v-if="revisions.length === 0" class="text-muted">Aucune version publiée pour l’instant.</p>
+            <p v-if="revisions.length === 0" class="text-muted">{{ t('publication.revisions.empty') }}</p>
 
             <ol v-else class="m-0 list-none p-0">
                 <li
@@ -117,10 +129,10 @@ const dateInputClass = [
                         <small class="block text-xs text-faint">
                             <template v-if="revision.userName">{{ revision.userName }}</template>
                             <template v-if="revision.userName && index === 0"> · </template>
-                            <template v-if="index === 0">dernière publiée</template>
+                            <template v-if="index === 0">{{ t('publication.revisions.latest') }}</template>
                         </small>
                     </span>
-                    <button type="button" class="link-button" :disabled="isBusy" @click="emit('restore', revision.id)">Restaurer</button>
+                    <button type="button" class="link-button" :disabled="isBusy" @click="emit('restore', revision.id)">{{ t('common.actions.restore') }}</button>
                 </li>
             </ol>
         </UiCard>

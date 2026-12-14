@@ -50,9 +50,8 @@ class BlockRenderer
         }
 
         return sprintf(
-            '<div style="border:1px dashed #e5342b;border-radius:6px;padding:12px 16px;color:#e5342b;font:14px/1.5 system-ui,sans-serif">Bloc « %s » sans vue : créez resources/views/%s.blade.php</div>',
-            e($block->type),
-            e(str_replace('.', '/', $view)),
+            '<div style="border:1px dashed #e5342b;border-radius:6px;padding:12px 16px;color:#e5342b;font:14px/1.5 system-ui,sans-serif">%s</div>',
+            e(app(AdminPhp::class)->trans('messages.blocks.missing_view', ['type' => $block->type, 'path' => str_replace('.', '/', $view)])),
         );
     }
 }

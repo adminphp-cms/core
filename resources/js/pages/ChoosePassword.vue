@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError } from '../api'
 import BrandLogo from '../components/BrandLogo.vue'
+import { t } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import UiButton from '../components/ui/UiButton.vue'
 
@@ -25,7 +26,7 @@ async function submit(): Promise<void> {
     errors.value = {}
 
     if (password.value !== passwordConfirmation.value) {
-        errors.value = { password: 'Les deux mots de passe ne sont pas identiques.' }
+        errors.value = { password: t('auth.choose_password.passwords_mismatch') }
 
         return
     }
@@ -47,9 +48,9 @@ async function submit(): Promise<void> {
         if (exception instanceof ApiError && exception.status === 422) {
             errors.value = { token: exception.errors.token?.[0], password: exception.errors.password?.[0] ?? exception.errors.email?.[0] }
         } else if (exception instanceof ApiError && exception.status === 429) {
-            errors.value = { token: 'Trop d’essais. Réessayez dans une minute.' }
+            errors.value = { token: t('common.errors.too_many_attempts') }
         } else {
-            errors.value = { token: 'L’enregistrement a échoué. Réessayez.' }
+            errors.value = { token: t('auth.choose_password.failed') }
             throw exception
         }
     } finally {
@@ -65,24 +66,24 @@ async function submit(): Promise<void> {
                 <BrandLogo />
             </div>
 
-            <h1>{{ isInvitation ? 'Bienvenue' : 'Nouveau mot de passe' }}</h1>
+            <h1>{{ isInvitation ? t('auth.choose_password.title_invitation') : t('auth.choose_password.title_reset') }}</h1>
             <p class="login-lead">
-                {{ isInvitation ? 'Choisissez votre mot de passe pour accéder à l’administration.' : 'Choisissez un nouveau mot de passe pour votre compte.' }}
+                {{ isInvitation ? t('auth.choose_password.lead_invitation') : t('auth.choose_password.lead_reset') }}
             </p>
 
             <label class="login-field">
-                <span>Email</span>
+                <span>{{ t('common.fields.email') }}</span>
                 <input :value="email" type="email" autocomplete="username" readonly />
             </label>
 
             <label class="login-field">
-                <span>Mot de passe</span>
+                <span>{{ t('auth.password') }}</span>
                 <input v-model="password" type="password" autocomplete="new-password" minlength="8" required autofocus />
-                <small class="text-xs font-normal text-faint">8 caractères minimum.</small>
+                <small class="text-xs font-normal text-faint">{{ t('auth.choose_password.password_hint') }}</small>
             </label>
 
             <label class="login-field">
-                <span>Confirmer le mot de passe</span>
+                <span>{{ t('auth.choose_password.confirm_password') }}</span>
                 <input v-model="passwordConfirmation" type="password" autocomplete="new-password" minlength="8" required />
             </label>
 
@@ -90,12 +91,12 @@ async function submit(): Promise<void> {
 
             <p v-if="errors.token" class="field-error" role="alert">
                 {{ errors.token }}
-                <RouterLink v-if="!isInvitation" :to="{ name: 'password.forgot', query: { email } }" class="font-medium text-ink underline decoration-ring-hover underline-offset-3">Recevoir un nouveau lien</RouterLink>
-                <template v-else>Demandez à un administrateur de vous renvoyer l’invitation.</template>
+                <RouterLink v-if="!isInvitation" :to="{ name: 'password.forgot', query: { email } }" class="font-medium text-ink underline decoration-ring-hover underline-offset-3">{{ t('auth.choose_password.new_link') }}</RouterLink>
+                <template v-else>{{ t('auth.choose_password.ask_new_invitation') }}</template>
             </p>
 
             <UiButton type="submit" variant="primary" size="lg" :disabled="isSubmitting">
-                {{ isSubmitting ? 'Enregistrement…' : isInvitation ? 'Accéder à l’administration' : 'Enregistrer et se connecter' }}
+                {{ isSubmitting ? t('common.actions.saving') : isInvitation ? t('auth.choose_password.submit_invitation') : t('auth.choose_password.submit_reset') }}
             </UiButton>
         </form>
     </main>

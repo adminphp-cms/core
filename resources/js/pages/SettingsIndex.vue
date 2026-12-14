@@ -8,6 +8,7 @@ import { useToast } from '../composables/useToast'
 import { useSaveShortcut, useUnsavedChanges } from '../composables/useUnsavedChanges'
 import { config } from '../config'
 import FieldRenderer from '../fields/FieldRenderer.vue'
+import { t } from '../i18n'
 import { useEditorStore } from '../stores/editor'
 import type { FormValues, SettingsSchema } from '../types'
 
@@ -51,17 +52,17 @@ async function save(): Promise<void> {
 
     try {
         await apply(await api.updateSettings(values.value))
-        toast.success('Réglages enregistrés')
+        toast.success(t('settings.saved'))
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
             editor.errors = error.errors
-            toast.error('Certains champs sont à corriger')
+            toast.error(t('common.errors.fields_invalid'))
 
             return
         }
 
         console.error(error)
-        toast.error('L’enregistrement a échoué. Réessayez dans un instant.')
+        toast.error(t('common.errors.save_failed'))
     } finally {
         isSaving.value = false
     }
@@ -78,9 +79,9 @@ onMounted(async () => {
 <template>
     <main class="page">
         <header class="top">
-            <div class="crumbs"><strong>{{ schema?.title ?? 'Réglages' }}</strong></div>
+            <div class="crumbs"><strong>{{ schema?.title ?? t('settings.title') }}</strong></div>
 
-            <div v-if="config.locales.length > 1 && hasTranslatableField()" class="flex h-8 gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" aria-label="Langue de saisie">
+            <div v-if="config.locales.length > 1 && hasTranslatableField()" class="flex h-8 gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" :aria-label="t('common.editing_locale')">
                 <button
                     v-for="locale in config.locales"
                     :key="locale"
@@ -94,16 +95,16 @@ onMounted(async () => {
             </div>
 
             <span v-if="isDirty" class="flex items-center gap-1.5 px-2 text-sm text-warning before:size-1.5 before:rounded-[50%] before:bg-current">
-                Modifications non enregistrées
+                {{ t('common.unsaved_changes.badge') }}
             </span>
 
             <UiButton variant="primary" :disabled="isSaving || schema === null" @click="save">
-                {{ isSaving ? 'Enregistrement…' : 'Enregistrer' }}
+                {{ isSaving ? t('common.actions.saving') : t('common.actions.save') }}
             </UiButton>
         </header>
 
         <div class="page-body">
-            <PageIntro :title="schema?.title ?? 'Réglages'" :description="schema?.description || undefined" icon="settings" />
+            <PageIntro :title="schema?.title ?? t('settings.title')" :description="schema?.description || undefined" icon="settings" />
 
             <div v-if="schema" class="max-w-[900px] rounded-xl border border-ring-card bg-surface pt-9 pr-11 pb-7 pl-5 max-md:px-4 max-md:py-6">
                 <FieldRenderer v-for="field in schema.fields" :key="field.name" v-model="values[field.name]" :field="field" :path="field.name" />

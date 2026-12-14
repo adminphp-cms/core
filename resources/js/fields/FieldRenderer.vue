@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '../i18n'
 import { useEditorStore } from '../stores/editor'
 import type { FieldSchema } from '../types'
 import BlocksField from './BlocksField.vue'
@@ -53,7 +54,7 @@ const labelClass = computed(() => [
     <section v-else-if="layout === 'row'" class="group/row relative min-w-0 pb-5">
         <!-- The title and the lead show their name as placeholder only, like the page they make. -->
         <div v-if="variant === 'default'" :class="labelClass">
-            <span>{{ field.label }}<i v-if="field.required" class="ml-0.5 text-brand not-italic" title="Obligatoire">*</i></span>
+            <span>{{ field.label }}<i v-if="field.required" class="ml-0.5 text-brand not-italic" :title="t('fields.required')">*</i></span>
             <span v-if="field.translatable" class="text-3xs font-semibold tracking-[0.06em] uppercase">{{ editor.locale }}</span>
         </div>
         <FieldInput :field="field" :model-value="modelValue" :path="path" :variant="variant" :autofocus="autofocus" @update:model-value="emit('update:modelValue', $event)" />

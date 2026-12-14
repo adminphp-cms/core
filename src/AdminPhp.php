@@ -167,7 +167,7 @@ class AdminPhp
     }
 
     /**
-     * Registers the site settings edited on the admin's "Réglages" page.
+     * Registers the site settings edited on the admin's settings page.
      *
      * @param  class-string<Settings>|null  $settingsClass  null removes the settings page.
      */
@@ -233,6 +233,34 @@ class AdminPhp
     public function defaultLocale(): string
     {
         return $this->locales()[0];
+    }
+
+    /**
+     * Language of the admin interface, apart from the locales of the content.
+     */
+    public function interfaceLocale(): string
+    {
+        return config('adminphp.locale') ?: app()->getLocale();
+    }
+
+    /**
+     * Translates a line of the admin interface (`messages.locked`) in its language.
+     *
+     * @param  array<string, string|int|float>  $replace
+     */
+    public function trans(string $key, array $replace = []): string
+    {
+        return __('adminphp::'.$key, $replace, $this->interfaceLocale());
+    }
+
+    /**
+     * Translates a line of the admin interface that depends on a number (`:count files`).
+     *
+     * @param  array<string, string|int|float>  $replace
+     */
+    public function transChoice(string $key, int $count, array $replace = []): string
+    {
+        return trans_choice('adminphp::'.$key, $count, $replace, $this->interfaceLocale());
     }
 
     public function table(string $name): string

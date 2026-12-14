@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, ApiError } from '../api'
+import { t } from '../i18n'
 import type { FormValues } from '../types'
 import UiIcon from './ui/UiIcon.vue'
 import UiIconButton from './ui/UiIconButton.vue'
@@ -21,9 +22,9 @@ const emit = defineEmits<{ close: [] }>()
 type Device = 'desktop' | 'tablet' | 'mobile'
 
 const devices: { value: Device; label: string; icon: string; width: string }[] = [
-    { value: 'desktop', label: 'Ordinateur', icon: 'monitor', width: '100%' },
-    { value: 'tablet', label: 'Tablette', icon: 'tablet', width: '768px' },
-    { value: 'mobile', label: 'Mobile', icon: 'smartphone', width: '390px' },
+    { value: 'desktop', label: t('preview.devices.desktop'), icon: 'monitor', width: '100%' },
+    { value: 'tablet', label: t('preview.devices.tablet'), icon: 'tablet', width: '768px' },
+    { value: 'mobile', label: t('preview.devices.mobile'), icon: 'smartphone', width: '390px' },
 ]
 
 const device = ref<Device>('desktop')
@@ -50,7 +51,7 @@ async function refresh(): Promise<void> {
         }
     } catch (exception) {
         if (currentRequest === requestNumber) {
-            error.value = exception instanceof ApiError ? exception.message : 'L’aperçu n’a pas pu être affiché.'
+            error.value = exception instanceof ApiError ? exception.message : t('preview.failed')
         }
     } finally {
         if (currentRequest === requestNumber) {
@@ -90,14 +91,14 @@ const deviceButtonClass = 'grid size-8 place-items-center rounded-md transition-
 </script>
 
 <template>
-    <div class="fixed inset-0 z-50 flex flex-col bg-canvas" role="dialog" aria-modal="true" aria-label="Aperçu">
+    <div class="fixed inset-0 z-50 flex flex-col bg-canvas" role="dialog" aria-modal="true" :aria-label="t('preview.title')">
         <header class="flex h-14 flex-none items-center gap-3 border-b border-line bg-surface px-4">
             <UiIcon name="eye" :size="16" class="text-icon" />
-            <p class="font-semibold text-strong">Aperçu</p>
-            <p class="text-sm text-faint max-md:hidden">Modifications non enregistrées comprises · {{ locale.toUpperCase() }}</p>
-            <span v-if="isLoading" class="text-sm text-faint">Mise à jour…</span>
+            <p class="font-semibold text-strong">{{ t('preview.title') }}</p>
+            <p class="text-sm text-faint max-md:hidden">{{ t('preview.includes_unsaved', { locale: locale.toUpperCase() }) }}</p>
+            <span v-if="isLoading" class="text-sm text-faint">{{ t('preview.updating') }}</span>
 
-            <div class="ml-auto flex gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" aria-label="Taille d’écran">
+            <div class="ml-auto flex gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" :aria-label="t('preview.screen_size')">
                 <button
                     v-for="option in devices"
                     :key="option.value"
@@ -111,8 +112,8 @@ const deviceButtonClass = 'grid size-8 place-items-center rounded-md transition-
                     <UiIcon :name="option.icon" :size="15" />
                 </button>
             </div>
-            <UiIconButton label="Actualiser" @click="refresh"><UiIcon name="refresh" :size="14" /></UiIconButton>
-            <UiIconButton label="Fermer l’aperçu" @click="emit('close')"><UiIcon name="x" :size="14" /></UiIconButton>
+            <UiIconButton :label="t('preview.refresh')" @click="refresh"><UiIcon name="refresh" :size="14" /></UiIconButton>
+            <UiIconButton :label="t('preview.close')" @click="emit('close')"><UiIcon name="x" :size="14" /></UiIconButton>
         </header>
 
         <div class="flex min-h-0 flex-1 justify-center overflow-auto p-4 max-md:p-0">
@@ -120,7 +121,7 @@ const deviceButtonClass = 'grid size-8 place-items-center rounded-md transition-
             <iframe
                 v-else
                 :srcdoc="srcdoc"
-                title="Aperçu de la page"
+                :title="t('preview.frame_title')"
                 class="h-full max-w-full rounded-lg border border-ring-card bg-white transition-[width] duration-200"
                 :style="{ width: frameWidth }"
             />

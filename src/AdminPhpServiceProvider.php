@@ -47,6 +47,8 @@ class AdminPhpServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'adminphp');
 
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'adminphp');
+
         $this->registerRoutes();
 
         if ($this->app->runningInConsole()) {
@@ -55,6 +57,10 @@ class AdminPhpServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../config/adminphp.php' => config_path('adminphp.php'),
             ], 'adminphp-config');
+
+            $this->publishes([
+                __DIR__.'/../lang' => $this->app->langPath('vendor/adminphp'),
+            ], 'adminphp-lang');
 
             $this->publishesMigrations([
                 __DIR__.'/../database/migrations' => database_path('migrations'),

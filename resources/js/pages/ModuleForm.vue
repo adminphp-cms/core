@@ -15,7 +15,8 @@ import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import FieldRenderer from '../fields/FieldRenderer.vue'
 import { initialValue } from '../fields/initialValues'
-import { formatRelative } from '../format'
+import { formatDuration } from '../format'
+import { t } from '../i18n'
 import { useEditorStore } from '../stores/editor'
 import { useModulesStore } from '../stores/modules'
 import type { BlockValue, FieldSchema, FormValues, Item, ModuleSchema, Publication, RevisionSummary } from '../types'
@@ -52,9 +53,9 @@ const editLock = useEditLock(props.module, props.id, reloadItem)
 const isReadOnly = editLock.isReadOnly
 
 async function takeOverLock(): Promise<void> {
-    const name = editLock.lock.value?.userName ?? 'L’autre personne'
+    const name = editLock.lock.value?.userName ?? t('form.lock.other_person')
 
-    if (window.confirm(`${name} ne pourra plus enregistrer ses modifications. Prendre la main ?`)) {
+    if (window.confirm(t('form.lock.take_over_confirm', { name }))) {
         await editLock.takeOver()
     }
 }
@@ -98,26 +99,26 @@ const hasSomethingToPublish = computed(
 
 const saveStatus = computed(() => {
     if (!props.id) {
-        return { label: 'Pas encore enregistré', isSaved: false }
+        return { label: t('form.status.not_saved'), isSaved: false }
     }
 
     if (isDirty.value) {
-        return { label: 'Modifications non enregistrées', isSaved: false }
+        return { label: t('form.status.unsaved_changes'), isSaved: false }
     }
 
     if (publication.value?.hasDraft) {
-        return { label: 'Enregistré, non publié', isSaved: false }
+        return { label: t('form.status.saved_not_published'), isSaved: false }
     }
 
-    return { label: 'Enregistré', isSaved: true }
+    return { label: t('form.status.saved'), isSaved: true }
 })
 
 const publishLabel = computed(() => {
     if (publication.value?.status === 'published') {
-        return hasSomethingToPublish.value ? 'Publier les modifications' : 'Publié'
+        return hasSomethingToPublish.value ? t('form.actions.publish_changes') : t('form.actions.published')
     }
 
-    return 'Publier'
+    return t('form.actions.publish')
 })
 
 /**
@@ -212,13 +213,13 @@ async function run(action: () => Promise<Item>, successMessage: string): Promise
 
         if (error instanceof ApiError && error.status === 422) {
             editor.errors = error.errors
-            toast.error(error.errors.publishEndAt?.[0] ?? 'Certains champs sont à corriger')
+            toast.error(error.errors.publishEndAt?.[0] ?? t('form.errors.invalid'))
 
             return null
         }
 
         console.error(error)
-        toast.error('L’opération a échoué. Réessayez dans un instant.')
+        toast.error(t('form.errors.failed'))
 
         return null
     } finally {
@@ -235,7 +236,7 @@ async function goToItem(id: string): Promise<void> {
 async function save(): Promise<void> {
     const item = await run(
         () => (props.id ? api.updateItem(props.module, props.id, values.value) : api.createItem(props.module, values.value)),
-        publication.value?.status === 'published' ? 'Enregistré, pas encore publié' : 'Enregistré',
+        publication.value?.status === 'published' ? t('form.toasts.saved_not_published') : t('form.toasts.saved'),
     )
 
     if (item !== null) {
@@ -261,7 +262,7 @@ async function publish(): Promise<void> {
         }
 
         return api.publishItem(props.module, props.id, { ...options, values: isDirty.value ? values.value : undefined })
-    }, 'Publié')
+    }, t('form.toasts.published'))
 
     if (item !== null) {
         await loadRevisions(item.id)
@@ -270,19 +271,19 @@ async function publish(): Promise<void> {
 }
 
 async function unpublish(): Promise<void> {
-    if (props.id && window.confirm('Retirer ce contenu du site ?')) {
-        await run(() => api.unpublishItem(props.module, props.id!), 'Retiré du site')
+    if (props.id && window.confirm(t('form.confirm.unpublish'))) {
+        await run(() => api.unpublishItem(props.module, props.id!), t('form.toasts.unpublished'))
     }
 }
 
 async function discardDraft(): Promise<void> {
-    if (props.id && window.confirm('Abandonner les modifications non publiées et revenir à la version en ligne ?')) {
-        await run(() => api.discardDraft(props.module, props.id!), 'Modifications abandonnées')
+    if (props.id && window.confirm(t('form.confirm.discard_draft'))) {
+        await run(() => api.discardDraft(props.module, props.id!), t('form.toasts.draft_discarded'))
     }
 }
 
 async function duplicate(): Promise<void> {
-    if (!props.id || (isDirty.value && !window.confirm('Dupliquer la dernière version enregistrée ? Les modifications non enregistrées ne seront pas copiées.'))) {
+    if (!props.id || (isDirty.value && !window.confirm(t('form.confirm.duplicate')))) {
         return
     }
 
@@ -293,17 +294,17 @@ async function duplicate(): Promise<void> {
         isDirty.value = false
         modulesStore.loadModules()
         await router.push({ name: 'module.edit', params: { module: props.module, id: copy.id } })
-        toast.success('Copie créée, hors ligne')
+        toast.success(t('form.toasts.duplicated'))
     } catch (error) {
         console.error(error)
-        toast.error('La copie a échoué. Réessayez dans un instant.')
+        toast.error(t('form.errors.duplicate_failed'))
     } finally {
         isSaving.value = false
     }
 }
 
 async function trash(): Promise<void> {
-    if (!props.id || !window.confirm('Mettre ce contenu à la corbeille ? Il disparaîtra du site et pourra être restauré depuis la corbeille.')) {
+    if (!props.id || !window.confirm(t('form.confirm.trash'))) {
         return
     }
 
@@ -314,10 +315,10 @@ async function trash(): Promise<void> {
         isDirty.value = false
         modulesStore.loadModules()
         await router.push({ name: 'module.index', params: { module: props.module } })
-        toast.success('Mis à la corbeille')
+        toast.success(t('form.toasts.trashed'))
     } catch (error) {
         console.error(error)
-        toast.error('La suppression a échoué. Réessayez dans un instant.')
+        toast.error(t('form.errors.trash_failed'))
     } finally {
         isSaving.value = false
     }
@@ -325,11 +326,11 @@ async function trash(): Promise<void> {
 
 async function restoreRevision(revisionId: string): Promise<void> {
     const message = isDirty.value
-        ? 'Restaurer cette version ? Les modifications non enregistrées seront perdues.'
-        : 'Restaurer cette version comme brouillon ?'
+        ? t('form.confirm.restore_revision_unsaved')
+        : t('form.confirm.restore_revision')
 
     if (props.id && window.confirm(message)) {
-        await run(() => api.restoreRevision(props.module, props.id!, revisionId), 'Version restaurée, à publier')
+        await run(() => api.restoreRevision(props.module, props.id!, revisionId), t('form.toasts.revision_restored'))
     }
 }
 
@@ -391,7 +392,7 @@ onMounted(async () => {
         await loadRevisions(props.id)
     } else {
         values.value = Object.fromEntries(schema.value.fields.map((field) => [field.name, initialValue(field)]))
-        itemTitle.value = 'Nouveau'
+        itemTitle.value = t('form.new_item')
     }
 
     isLoaded.value = true
@@ -408,7 +409,7 @@ onMounted(async () => {
                 <strong>{{ itemTitle }}</strong>
             </div>
 
-            <div v-if="config.locales.length > 1" class="flex h-8 gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" aria-label="Langue de saisie">
+            <div v-if="config.locales.length > 1" class="flex h-8 gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" :aria-label="t('form.input_locale')">
                 <button
                     v-for="locale in config.locales"
                     :key="locale"
@@ -418,33 +419,33 @@ onMounted(async () => {
                     @click="editor.locale = locale"
                 >
                     {{ locale.toUpperCase() }}
-                    <i v-if="localesWithGaps.includes(locale)" class="size-1.5 rounded-[50%] bg-warning" title="Traduction incomplète" />
+                    <i v-if="localesWithGaps.includes(locale)" class="size-1.5 rounded-[50%] bg-warning" :title="t('form.incomplete_translation')" />
                 </button>
             </div>
 
             <template v-if="isLoaded">
                 <span class="flex items-center gap-1.5 px-2 text-sm before:size-1.5 before:rounded-[50%]" :class="saveStatusClass">{{ saveStatus.label }}</span>
 
-                <UiButton v-if="schema?.previewable" @click="isPreviewOpen = true"><UiIcon name="eye" :size="14" /> Aperçu</UiButton>
+                <UiButton v-if="schema?.previewable" @click="isPreviewOpen = true"><UiIcon name="eye" :size="14" /> {{ t('form.actions.preview') }}</UiButton>
 
                 <div v-if="id" class="more-actions relative">
-                    <UiIconButton label="Plus d’actions" aria-haspopup="menu" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen"><UiIcon name="ellipsis" :size="16" /></UiIconButton>
+                    <UiIconButton :label="t('form.actions.more')" aria-haspopup="menu" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen"><UiIcon name="ellipsis" :size="16" /></UiIconButton>
                     <div v-if="isMoreOpen" :class="moreMenuClass" role="menu">
-                        <button type="button" role="menuitem" :class="moreItemClass" :disabled="isSaving" @click="runMoreAction(duplicate)"><UiIcon name="copy" :size="14" /> Dupliquer</button>
+                        <button type="button" role="menuitem" :class="moreItemClass" :disabled="isSaving" @click="runMoreAction(duplicate)"><UiIcon name="copy" :size="14" /> {{ t('common.actions.duplicate') }}</button>
                         <button v-if="schema?.trashable" type="button" role="menuitem" :class="[moreItemClass, 'text-danger hover:text-danger']" :disabled="isSaving || isReadOnly" @click="runMoreAction(trash)">
-                            <UiIcon name="trash" :size="14" /> Mettre à la corbeille
+                            <UiIcon name="trash" :size="14" /> {{ t('form.actions.trash') }}
                         </button>
                     </div>
                 </div>
 
                 <template v-if="isPublishable">
-                    <UiButton :disabled="isSaving || isReadOnly" @click="save">Enregistrer</UiButton>
+                    <UiButton :disabled="isSaving || isReadOnly" @click="save">{{ t('common.actions.save') }}</UiButton>
                     <UiButton variant="primary" :disabled="isSaving || isReadOnly || !hasSomethingToPublish" @click="publish">
                         <UiIcon name="send" :size="14" /> {{ publishLabel }}
                     </UiButton>
                 </template>
                 <UiButton v-else variant="primary" :disabled="isSaving || isReadOnly" @click="save">
-                    {{ isSaving ? 'Enregistrement…' : 'Enregistrer' }}
+                    {{ isSaving ? t('common.actions.saving') : t('common.actions.save') }}
                 </UiButton>
             </template>
         </header>
@@ -452,18 +453,19 @@ onMounted(async () => {
         <div v-if="isLoaded && isReadOnly" class="flex flex-wrap items-center gap-3 border-b border-line bg-warning-soft px-7 py-2.5 text-sm text-ink max-md:px-3" role="status">
             <UiIcon name="lock" :size="14" class="text-warning" />
             <p v-if="editLock.hasLost.value" class="flex-1">
-                <strong>{{ editLock.lock.value?.userName ?? 'Quelqu’un' }}</strong> a pris la main sur ce contenu. Vos modifications non enregistrées ne peuvent plus l’être.
+                <strong>{{ editLock.lock.value?.userName ?? t('form.lock.someone') }}</strong> {{ t('form.lock.lost') }}
             </p>
             <p v-else class="flex-1">
-                <strong>{{ editLock.lock.value?.userName ?? 'Quelqu’un' }}</strong> modifie ce contenu
-                <template v-if="editLock.lock.value">depuis {{ formatRelative(editLock.lock.value.lockedAt).replace('il y a ', '') }}</template>. Vous le voyez en lecture seule.
+                <strong>{{ editLock.lock.value?.userName ?? t('form.lock.someone') }}</strong>
+                <template v-if="editLock.lock.value">{{ t('form.lock.editing_since', { duration: formatDuration(editLock.lock.value.lockedAt) }) }}</template>
+                <template v-else>{{ t('form.lock.editing') }}</template>
             </p>
-            <UiButton v-if="editLock.hasLost.value" @click="reloadPage">Recharger</UiButton>
-            <UiButton @click="takeOverLock">{{ editLock.hasLost.value ? 'Reprendre la main' : 'Prendre la main' }}</UiButton>
+            <UiButton v-if="editLock.hasLost.value" @click="reloadPage">{{ t('form.lock.reload') }}</UiButton>
+            <UiButton @click="takeOverLock">{{ editLock.hasLost.value ? t('form.lock.take_back') : t('form.lock.take_over') }}</UiButton>
         </div>
 
         <div v-if="!isLoaded" :class="canvasClass" aria-busy="true">
-            <div :class="[docClass, 'flex flex-col gap-3.5']" aria-label="Chargement du contenu">
+            <div :class="[docClass, 'flex flex-col gap-3.5']" :aria-label="t('form.loading')">
                 <span :class="[skeletonClass, 'mb-1.5 h-8.5 w-[60%]']" />
                 <span :class="[skeletonClass, 'mb-3.5 h-4.5 w-[78%]']" />
                 <span :class="[skeletonClass, 'h-3.5 w-[92%]']" />

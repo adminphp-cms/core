@@ -183,7 +183,7 @@ class ModuleController
                 $exception = $exception->getPrevious();
             }
 
-            return response()->json(['message' => 'L’aperçu n’a pas pu être affiché : '.$exception->getMessage()], 422);
+            return response()->json(['message' => $this->adminPhp->trans('messages.items.preview_failed', ['error' => $exception->getMessage()])], 422);
         }
 
         return response()->json(['data' => ['html' => $html]]);

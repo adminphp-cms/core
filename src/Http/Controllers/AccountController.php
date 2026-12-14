@@ -72,7 +72,7 @@ class AccountController
     protected function ensureCurrentPassword(User $user, ?string $currentPassword): void
     {
         if ($currentPassword === null || $user->password === null || ! Hash::check($currentPassword, $user->password)) {
-            throw ValidationException::withMessages(['current_password' => 'Le mot de passe actuel est incorrect.']);
+            throw ValidationException::withMessages(['current_password' => app(AdminPhp::class)->trans('messages.account.wrong_current_password')]);
         }
     }
 }

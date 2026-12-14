@@ -61,7 +61,7 @@ it('lets someone take over, after which the previous editor can no longer save',
     lockArticle($this->articleId, takeOver: true)->assertJsonPath('data.isMine', true);
 
     switchToAdmin($this->claire);
-    $message = 'Bob modifie ce contenu en ce moment : vos changements ne peuvent pas être enregistrés.';
+    $message = 'Bob is editing this content right now: your changes cannot be saved.';
 
     $this->putJson("/admin/api/modules/article/items/{$this->articleId}", ['title' => ['fr' => 'Écrasé']])->assertStatus(423)->assertJsonPath('message', $message);
     $this->postJson("/admin/api/modules/article/items/{$this->articleId}/publish")->assertStatus(423);

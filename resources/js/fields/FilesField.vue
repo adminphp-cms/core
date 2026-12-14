@@ -6,6 +6,7 @@ import UploadDropzone from '../components/media/UploadDropzone.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { formatBytes } from '../format'
+import { t, tc } from '../i18n'
 import { useMediasStore } from '../stores/medias'
 import type { FilesFieldSchema, Media } from '../types'
 
@@ -77,19 +78,19 @@ const iconButtonClass = 'grid size-7 place-items-center rounded-[6px] border-non
                         <span class="text-xs text-faint uppercase tabular-nums">{{ mediasStore.byId[id].extension }} · {{ formatBytes(mediasStore.byId[id].size) }}</span>
                     </div>
                 </template>
-                <p v-else-if="missingIds.includes(id)" class="field-error m-0 flex-1">Ce fichier n’existe plus dans la médiathèque.</p>
-                <span v-else class="flex-1 text-faint">Chargement…</span>
+                <p v-else-if="missingIds.includes(id)" class="field-error m-0 flex-1">{{ t('media.field.file_missing') }}</p>
+                <span v-else class="flex-1 text-faint">{{ t('common.loading') }}</span>
 
                 <div class="flex flex-none items-center">
                     <template v-if="ids.length > 1">
-                        <button type="button" :class="iconButtonClass" title="Monter" aria-label="Monter" :disabled="index === 0" @click="move(index, -1)">
+                        <button type="button" :class="iconButtonClass" :title="t('fields.actions.move_up')" :aria-label="t('fields.actions.move_up')" :disabled="index === 0" @click="move(index, -1)">
                             <UiIcon name="arrow-up" :size="14" />
                         </button>
-                        <button type="button" :class="iconButtonClass" title="Descendre" aria-label="Descendre" :disabled="index === ids.length - 1" @click="move(index, 1)">
+                        <button type="button" :class="iconButtonClass" :title="t('fields.actions.move_down')" :aria-label="t('fields.actions.move_down')" :disabled="index === ids.length - 1" @click="move(index, 1)">
                             <UiIcon name="arrow-down" :size="14" />
                         </button>
                     </template>
-                    <button type="button" :class="iconButtonClass" title="Retirer" aria-label="Retirer" @click="remove(index)">
+                    <button type="button" :class="iconButtonClass" :title="t('common.actions.remove')" :aria-label="t('common.actions.remove')" @click="remove(index)">
                         <UiIcon name="x" :size="14" />
                     </button>
                 </div>
@@ -98,9 +99,9 @@ const iconButtonClass = 'grid size-7 place-items-center rounded-[6px] border-non
 
         <div v-if="canAdd" class="flex flex-col items-start gap-2.5 [&_.dropzone]:self-stretch">
             <UploadDropzone compact multiple kind="any" @uploaded="add" />
-            <UiButton @click="isPickerOpen = true"><UiIcon name="file-text" :size="14" /> Choisir dans la médiathèque</UiButton>
+            <UiButton @click="isPickerOpen = true"><UiIcon name="file-text" :size="14" /> {{ t('media.field.choose_from_library') }}</UiButton>
         </div>
-        <p v-if="field.max !== null" class="m-0 text-xs text-faint">{{ ids.length }} / {{ field.max }} {{ field.max > 1 ? 'fichiers' : 'fichier' }}</p>
+        <p v-if="field.max !== null" class="m-0 text-xs text-faint">{{ tc('media.field.files_count', field.max, { count: ids.length, max: field.max }) }}</p>
 
         <MediaPicker v-if="isPickerOpen" kind="any" @pick="add" @close="isPickerOpen = false" />
     </div>

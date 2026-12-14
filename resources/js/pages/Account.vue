@@ -9,6 +9,7 @@ import UiInput from '../components/ui/UiInput.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { useTheme, type ThemePreference } from '../composables/useTheme'
 import { useToast } from '../composables/useToast'
+import { t } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import type { ValidationErrors } from '../types'
 
@@ -31,9 +32,9 @@ const toast = useToast()
 const { preference: themePreference } = useTheme()
 
 const themeOptions: { value: ThemePreference; label: string; icon: string }[] = [
-    { value: 'auto', label: 'Système', icon: 'monitor' },
-    { value: 'light', label: 'Clair', icon: 'sun' },
-    { value: 'dark', label: 'Sombre', icon: 'moon' },
+    { value: 'auto', label: t('account.appearance.themes.auto'), icon: 'monitor' },
+    { value: 'light', label: t('account.appearance.themes.light'), icon: 'sun' },
+    { value: 'dark', label: t('account.appearance.themes.dark'), icon: 'moon' },
 ]
 
 const themeButtonClass = [
@@ -42,7 +43,6 @@ const themeButtonClass = [
     'hover:not-aria-pressed:text-ink aria-pressed:border-ring-control aria-pressed:bg-surface aria-pressed:text-strong',
 ]
 
-const roleLabel = computed(() => (session.user?.role === 'admin' ? 'Administrateur' : 'Éditeur'))
 const isEmailChanged = computed(() => email.value.trim().toLocaleLowerCase() !== session.user?.email)
 
 function errorsFrom(exception: unknown): ValidationErrors {
@@ -51,7 +51,7 @@ function errorsFrom(exception: unknown): ValidationErrors {
     }
 
     if (exception instanceof ApiError && exception.status === 429) {
-        return { form: ['Trop d’essais. Réessayez dans une minute.'] }
+        return { form: [t('common.errors.too_many_attempts')] }
     }
 
     throw exception
@@ -71,7 +71,7 @@ async function saveProfile(): Promise<void> {
         session.set(user)
         email.value = user.email
         profilePassword.value = ''
-        toast.success('Profil enregistré')
+        toast.success(t('account.profile.saved'))
     } catch (exception) {
         profileErrors.value = errorsFrom(exception)
     } finally {
@@ -83,7 +83,7 @@ async function savePassword(): Promise<void> {
     passwordErrors.value = {}
 
     if (newPassword.value !== newPasswordConfirmation.value) {
-        passwordErrors.value = { password: ['Les deux mots de passe ne sont pas identiques.'] }
+        passwordErrors.value = { password: [t('account.password.mismatch')] }
 
         return
     }
@@ -102,7 +102,7 @@ async function savePassword(): Promise<void> {
         currentPassword.value = ''
         newPassword.value = ''
         newPasswordConfirmation.value = ''
-        toast.success('Mot de passe changé')
+        toast.success(t('account.password.saved'))
     } catch (exception) {
         passwordErrors.value = errorsFrom(exception)
     } finally {
@@ -114,36 +114,36 @@ async function savePassword(): Promise<void> {
 <template>
     <main class="page">
         <header class="top">
-            <div class="crumbs"><strong>Mon compte</strong></div>
+            <div class="crumbs"><strong>{{ t('account.title') }}</strong></div>
         </header>
 
         <div class="page-body max-w-[760px]">
-            <PageIntro title="Mon compte" :description="`Connecté en tant que ${roleLabel.toLocaleLowerCase()}.`" icon="user" />
+            <PageIntro :title="t('account.title')" :description="t(session.user?.role === 'admin' ? 'account.intro.admin' : 'account.intro.editor')" icon="user" />
 
-            <UiCard title="Profil" description="Votre nom apparaît dans l’historique des versions.">
+            <UiCard :title="t('account.profile.title')" :description="t('account.profile.description')">
                 <form class="flex max-w-[420px] flex-col gap-4" @submit.prevent="saveProfile">
-                    <UiField label="Nom" :error="profileErrors.name?.[0]">
+                    <UiField :label="t('common.fields.name')" :error="profileErrors.name?.[0]">
                         <UiInput v-model="name" type="text" autocomplete="name" required maxlength="255" />
                     </UiField>
 
-                    <UiField label="Email" :error="profileErrors.email?.[0]">
+                    <UiField :label="t('common.fields.email')" :error="profileErrors.email?.[0]">
                         <UiInput v-model="email" type="email" autocomplete="email" required maxlength="255" />
                     </UiField>
 
-                    <UiField v-if="isEmailChanged" label="Mot de passe actuel" hint="Demandé pour changer l’email de connexion." :error="profileErrors.current_password?.[0]">
+                    <UiField v-if="isEmailChanged" :label="t('account.profile.current_password')" :hint="t('account.profile.current_password_hint')" :error="profileErrors.current_password?.[0]">
                         <UiInput v-model="profilePassword" type="password" autocomplete="current-password" required />
                     </UiField>
 
                     <p v-if="profileErrors.form" class="field-error" role="alert">{{ profileErrors.form[0] }}</p>
 
                     <div class="flex gap-2">
-                        <UiButton type="submit" variant="primary" :disabled="isSavingProfile">{{ isSavingProfile ? 'Enregistrement…' : 'Enregistrer' }}</UiButton>
+                        <UiButton type="submit" variant="primary" :disabled="isSavingProfile">{{ isSavingProfile ? t('common.actions.saving') : t('common.actions.save') }}</UiButton>
                     </div>
                 </form>
             </UiCard>
 
-            <UiCard title="Apparence" description="Choix propre à ce navigateur. « Système » suit le réglage clair ou sombre de votre ordinateur.">
-                <div class="flex h-9 w-fit gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" aria-label="Thème de l’administration">
+            <UiCard :title="t('account.appearance.title')" :description="t('account.appearance.description')">
+                <div class="flex h-9 w-fit gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" :aria-label="t('account.appearance.theme_label')">
                     <button
                         v-for="option in themeOptions"
                         :key="option.value"
@@ -157,27 +157,27 @@ async function savePassword(): Promise<void> {
                 </div>
             </UiCard>
 
-            <UiCard title="Mot de passe" description="Vos autres navigateurs restés connectés seront déconnectés.">
+            <UiCard :title="t('account.password.title')" :description="t('account.password.description')">
                 <form class="flex max-w-[420px] flex-col gap-4" @submit.prevent="savePassword">
                     <!-- Lets password managers tie the new password to this account. -->
                     <input :value="session.user?.email" type="email" autocomplete="username" hidden />
 
-                    <UiField label="Mot de passe actuel" :error="passwordErrors.current_password?.[0]">
+                    <UiField :label="t('account.password.current')" :error="passwordErrors.current_password?.[0]">
                         <UiInput v-model="currentPassword" type="password" autocomplete="current-password" required />
                     </UiField>
 
-                    <UiField label="Nouveau mot de passe" hint="8 caractères minimum.">
+                    <UiField :label="t('account.password.new')" :hint="t('account.password.new_hint')">
                         <UiInput v-model="newPassword" type="password" autocomplete="new-password" minlength="8" required />
                     </UiField>
 
-                    <UiField label="Confirmer le nouveau mot de passe" :error="passwordErrors.password?.[0]">
+                    <UiField :label="t('account.password.confirm')" :error="passwordErrors.password?.[0]">
                         <UiInput v-model="newPasswordConfirmation" type="password" autocomplete="new-password" minlength="8" required />
                     </UiField>
 
                     <p v-if="passwordErrors.form" class="field-error" role="alert">{{ passwordErrors.form[0] }}</p>
 
                     <div class="flex gap-2">
-                        <UiButton type="submit" variant="primary" :disabled="isSavingPassword">{{ isSavingPassword ? 'Enregistrement…' : 'Changer le mot de passe' }}</UiButton>
+                        <UiButton type="submit" variant="primary" :disabled="isSavingPassword">{{ isSavingPassword ? t('common.actions.saving') : t('account.password.submit') }}</UiButton>
                     </div>
                 </form>
             </UiCard>

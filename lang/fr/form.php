@@ -1,0 +1,57 @@
+<?php
+
+return [
+    'new_item' => 'Nouveau',
+    'loading' => 'Chargement du contenu',
+    'input_locale' => 'Langue de saisie',
+    'incomplete_translation' => 'Traduction incomplète',
+    'status' => [
+        'not_saved' => 'Pas encore enregistré',
+        'unsaved_changes' => 'Modifications non enregistrées',
+        'saved_not_published' => 'Enregistré, non publié',
+        'saved' => 'Enregistré',
+    ],
+    'actions' => [
+        'preview' => 'Aperçu',
+        'more' => 'Plus d’actions',
+        'trash' => 'Mettre à la corbeille',
+        'publish' => 'Publier',
+        'publish_changes' => 'Publier les modifications',
+        'published' => 'Publié',
+    ],
+    'confirm' => [
+        'unpublish' => 'Retirer ce contenu du site ?',
+        'discard_draft' => 'Abandonner les modifications non publiées et revenir à la version en ligne ?',
+        'duplicate' => 'Dupliquer la dernière version enregistrée ? Les modifications non enregistrées ne seront pas copiées.',
+        'trash' => 'Mettre ce contenu à la corbeille ? Il disparaîtra du site et pourra être restauré depuis la corbeille.',
+        'restore_revision' => 'Restaurer cette version comme brouillon ?',
+        'restore_revision_unsaved' => 'Restaurer cette version ? Les modifications non enregistrées seront perdues.',
+    ],
+    'toasts' => [
+        'saved' => 'Enregistré',
+        'saved_not_published' => 'Enregistré, pas encore publié',
+        'published' => 'Publié',
+        'unpublished' => 'Retiré du site',
+        'draft_discarded' => 'Modifications abandonnées',
+        'duplicated' => 'Copie créée, hors ligne',
+        'trashed' => 'Mis à la corbeille',
+        'revision_restored' => 'Version restaurée, à publier',
+    ],
+    'errors' => [
+        'invalid' => 'Certains champs sont à corriger',
+        'failed' => 'L’opération a échoué. Réessayez dans un instant.',
+        'duplicate_failed' => 'La copie a échoué. Réessayez dans un instant.',
+        'trash_failed' => 'La suppression a échoué. Réessayez dans un instant.',
+    ],
+    'lock' => [
+        'someone' => 'Quelqu’un',
+        'other_person' => 'L’autre personne',
+        'take_over_confirm' => ':name ne pourra plus enregistrer ses modifications. Prendre la main ?',
+        'lost' => 'a pris la main sur ce contenu. Vos modifications non enregistrées ne peuvent plus l’être.',
+        'editing' => 'modifie ce contenu. Vous le voyez en lecture seule.',
+        'editing_since' => 'modifie ce contenu depuis :duration. Vous le voyez en lecture seule.',
+        'reload' => 'Recharger',
+        'take_over' => 'Prendre la main',
+        'take_back' => 'Reprendre la main',
+    ],
+];

@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Fields;
 
+use AdminPhp\AdminPhp;
 use AdminPhp\Fields\Concerns\IsNotTranslatable;
 use AdminPhp\Models\Media;
 use Closure;
@@ -58,19 +59,19 @@ class Files extends Field
         $ids = is_array($value) ? $value : [];
 
         if (array_filter($ids, fn (mixed $id): bool => ! is_string($id) || ! Str::isUlid($id)) !== []) {
-            $fail('Un des fichiers de :attribute n’est pas valide.');
+            $fail(app(AdminPhp::class)->trans('messages.media.invalid_file'));
 
             return;
         }
 
         if (count(array_unique($ids)) !== count($ids)) {
-            $fail(':attribute contient deux fois le même fichier.');
+            $fail(app(AdminPhp::class)->trans('messages.media.duplicate_file'));
 
             return;
         }
 
         if (Media::query()->whereKey($ids)->count() !== count($ids)) {
-            $fail('Un des fichiers de :attribute n’existe plus dans la médiathèque.');
+            $fail(app(AdminPhp::class)->trans('messages.media.missing_file'));
         }
     }
 

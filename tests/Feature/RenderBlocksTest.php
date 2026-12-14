@@ -49,7 +49,7 @@ it('says which view to create while debugging, and renders nothing in production
     $article->blocks()->create(['editor_name' => 'content', 'type' => 'gallery', 'position' => 0, 'content' => []]);
 
     config(['app.debug' => true]);
-    expect((string) $article->fresh()->renderBlocks())->toContain('Bloc « gallery » sans vue', 'resources/views/blocks/gallery.blade.php');
+    expect((string) $article->fresh()->renderBlocks())->toContain('Block “gallery” has no view', 'resources/views/blocks/gallery.blade.php');
 
     config(['app.debug' => false]);
     expect((string) $article->fresh()->renderBlocks())->toBe('');

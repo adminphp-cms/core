@@ -12,6 +12,7 @@ import UiIcon from '../components/ui/UiIcon.vue'
 import { controlClasses } from '../components/ui/controlClasses'
 import { useToast } from '../composables/useToast'
 import { formatDate, formatDateTime, visibilityBadges } from '../format'
+import { t, tc } from '../i18n'
 import { useModulesStore } from '../stores/modules'
 import type { BulkAction, ItemPlacement, ItemSummary, ListingColumn, ListingMeta, ListingQuery, ListingView, ModuleSchema } from '../types'
 
@@ -28,11 +29,11 @@ const meta = ref<ListingMeta | null>(null)
 const isLoading = ref(true)
 
 const views: { value: ListingView; label: string }[] = [
-    { value: 'all', label: 'Tous' },
-    { value: 'published', label: 'Publiés' },
-    { value: 'unpublished', label: 'Hors ligne' },
-    { value: 'pending', label: 'À publier' },
-    { value: 'trash', label: 'Corbeille' },
+    { value: 'all', label: t('listing.views.all') },
+    { value: 'published', label: t('listing.views.published') },
+    { value: 'unpublished', label: t('listing.views.unpublished') },
+    { value: 'pending', label: t('listing.views.pending') },
+    { value: 'trash', label: t('listing.views.trash') },
 ]
 
 /** The views the module has, as the server counted them. */
@@ -142,28 +143,29 @@ const bulkActions = computed<{ action: BulkAction; label: string; icon: string; 
 
     if (isTrashView.value) {
         return [
-            { action: 'restore', label: 'Restaurer', icon: 'rotate-ccw' },
-            { action: 'delete', label: 'Supprimer définitivement', icon: 'trash', isDanger: true },
+            { action: 'restore', label: t('common.actions.restore'), icon: 'rotate-ccw' },
+            { action: 'delete', label: t('listing.bulk.actions.delete'), icon: 'trash', isDanger: true },
         ]
     }
 
     return [
         ...(schema.value.publishable
             ? [
-                  { action: 'publish' as const, label: 'Publier', icon: 'send' },
-                  { action: 'unpublish' as const, label: 'Dépublier', icon: 'minus' },
+                  { action: 'publish' as const, label: t('listing.bulk.actions.publish'), icon: 'send' },
+                  { action: 'unpublish' as const, label: t('listing.bulk.actions.unpublish'), icon: 'minus' },
               ]
             : []),
-        ...(schema.value.trashable ? [{ action: 'trash' as const, label: 'Mettre à la corbeille', icon: 'trash', isDanger: true }] : []),
+        ...(schema.value.trashable ? [{ action: 'trash' as const, label: t('listing.bulk.actions.trash'), icon: 'trash', isDanger: true }] : []),
     ]
 })
 
+/** Confirmation asked before the action, and key of the `:count done` line shown after it. */
 const bulkMessages: Record<BulkAction, { confirm?: string; done: string }> = {
-    publish: { done: 'publié(s)' },
-    unpublish: { confirm: 'Retirer du site les éléments sélectionnés ?', done: 'retiré(s) du site' },
-    trash: { done: 'mis à la corbeille' },
-    restore: { done: 'restauré(s)' },
-    delete: { confirm: 'Supprimer définitivement les éléments sélectionnés ? Cette action est irréversible.', done: 'supprimé(s) définitivement' },
+    publish: { done: 'listing.bulk.done.publish' },
+    unpublish: { confirm: t('listing.bulk.confirm.unpublish'), done: 'listing.bulk.done.unpublish' },
+    trash: { done: 'listing.bulk.done.trash' },
+    restore: { done: 'listing.bulk.done.restore' },
+    delete: { confirm: t('listing.bulk.confirm.delete'), done: 'listing.bulk.done.delete' },
 }
 
 async function runBulk(action: BulkAction): Promise<void> {
@@ -179,17 +181,17 @@ async function runBulk(action: BulkAction): Promise<void> {
         const result = await api.bulkItems(props.module, action, selectedIds.value)
 
         if (result.failed.length > 0) {
-            toast.error(`${result.done} ${message.done}, ${result.failed.length} à compléter avant publication`)
+            toast.error(t('listing.bulk.partially_done', { done: tc(message.done, result.done), failed: result.failed.length }))
             selectedIds.value = result.failed
         } else {
-            toast.success(`${result.done} ${message.done}`)
+            toast.success(tc(message.done, result.done))
             selectedIds.value = []
         }
 
         await load()
         modulesStore.loadModules()
     } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'L’opération a échoué.')
+        toast.error(error instanceof Error ? error.message : t('listing.bulk.failed'))
     } finally {
         isRunningBulk.value = false
     }
@@ -243,18 +245,14 @@ async function reorder(placements: ItemPlacement[]): Promise<void> {
 
     try {
         await api.reorderItems(props.module, placements)
-        toast.success('Ordre enregistré')
+        toast.success(t('listing.reorder.saved'))
     } catch (error) {
         items.value = previousItems
-        toast.error(error instanceof Error ? error.message : 'L’ordre n’a pas pu être enregistré.')
+        toast.error(error instanceof Error ? error.message : t('listing.reorder.failed'))
     }
 }
 
-const cardTitle = computed(() => {
-    const total = meta.value?.total ?? 0
-
-    return `${total} ${total > 1 ? 'éléments' : 'élément'}`
-})
+const cardTitle = computed(() => tc('listing.items_count', meta.value?.total ?? 0))
 
 const tabClass = 'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-[background,color]'
 const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-ink focus-visible:text-ink'
@@ -270,7 +268,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
             <PageIntro :title="schema.title" :description="schema.description || undefined" :icon="schema.icon">
                 <template #actions>
                     <UiButton variant="primary" :to="{ name: 'module.create', params: { module } }">
-                        <UiIcon name="plus" :size="14" /> Créer
+                        <UiIcon name="plus" :size="14" /> {{ t('listing.create') }}
                     </UiButton>
                 </template>
             </PageIntro>
@@ -278,16 +276,16 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
             <EmptyState
                 v-if="!isLoading && isModuleEmpty"
                 :icon="schema.icon"
-                :title="`Aucun contenu dans ${schema.title} pour l’instant`"
-                description="Créez le premier : vous pourrez le relire, le traduire et le publier quand il sera prêt."
+                :title="t('listing.empty_module.title', { module: schema.title })"
+                :description="t('listing.empty_module.description')"
             >
                 <UiButton variant="primary" :to="{ name: 'module.create', params: { module } }">
-                    <UiIcon name="plus" :size="14" /> Créer le premier
+                    <UiIcon name="plus" :size="14" /> {{ t('listing.create_first') }}
                 </UiButton>
             </EmptyState>
 
             <template v-else-if="!isLoading && meta">
-                <nav v-if="meta.counts" class="mb-3 flex flex-wrap gap-1" aria-label="Vues">
+                <nav v-if="meta.counts" class="mb-3 flex flex-wrap gap-1" :aria-label="t('listing.views.label')">
                     <button
                         v-for="view in availableViews"
                         :key="view.value"
@@ -304,7 +302,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                 <UiCard :title="cardTitle" :padded="false">
                     <template #actions>
                         <div v-if="selectedIds.length" class="flex flex-wrap items-center justify-end gap-2">
-                            <span class="text-sm text-muted tabular-nums">{{ selectedIds.length }} sélectionné{{ selectedIds.length > 1 ? 's' : '' }}</span>
+                            <span class="text-sm text-muted tabular-nums">{{ tc('listing.bulk.selected', selectedIds.length) }}</span>
                             <UiButton
                                 v-for="bulk in bulkActions"
                                 :key="bulk.action"
@@ -314,7 +312,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                             >
                                 <UiIcon :name="bulk.icon" :size="14" /> {{ bulk.label }}
                             </UiButton>
-                            <UiButton :disabled="isRunningBulk" @click="selectedIds = []">Annuler</UiButton>
+                            <UiButton :disabled="isRunningBulk" @click="selectedIds = []">{{ t('common.actions.cancel') }}</UiButton>
                         </div>
                         <div v-else class="flex flex-wrap items-center justify-end gap-2">
                             <select
@@ -325,12 +323,12 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                                 :aria-label="filter.label"
                                 @change="setFilter(filter.name, ($event.target as HTMLSelectElement).value)"
                             >
-                                <option value="">{{ filter.label }} : tous</option>
-                                <option v-for="option in filter.options" :key="option.value" :value="option.value">{{ filter.label }} : {{ option.label }}</option>
+                                <option value="">{{ t('listing.filters.all', { filter: filter.label }) }}</option>
+                                <option v-for="option in filter.options" :key="option.value" :value="option.value">{{ t('listing.filters.option', { filter: filter.label, option: option.label }) }}</option>
                             </select>
                             <label class="search-field">
                                 <UiIcon name="search" :size="14" />
-                                <input v-model="search" type="search" placeholder="Rechercher" :aria-label="`Rechercher dans ${schema.title}`" />
+                                <input v-model="search" type="search" :placeholder="t('common.actions.search')" :aria-label="t('listing.search_in', { module: schema.title })" />
                             </label>
                         </div>
                     </template>
@@ -349,7 +347,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                             <thead>
                                 <tr>
                                     <th v-if="isSelectable" class="w-10">
-                                        <input type="checkbox" class="size-4 accent-[var(--brand)]" :checked="isAllSelected" aria-label="Tout sélectionner" @change="toggleAll" />
+                                        <input type="checkbox" class="size-4 accent-[var(--brand)]" :checked="isAllSelected" :aria-label="t('listing.select_all')" @change="toggleAll" />
                                     </th>
                                     <th
                                         v-for="column in columns"
@@ -374,7 +372,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                                             type="checkbox"
                                             class="size-4 accent-[var(--brand)]"
                                             :checked="selectedIds.includes(item.id)"
-                                            :aria-label="`Sélectionner ${item.title}`"
+                                            :aria-label="t('listing.select_item', { title: item.title })"
                                             @change="toggleSelected(item.id)"
                                         />
                                     </td>
@@ -386,15 +384,15 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                                         <span v-if="column.type === 'title' && isTrashView" class="text-muted">{{ item.title }}</span>
                                         <template v-else-if="column.type === 'title'">
                                             <RouterLink :to="{ name: 'module.edit', params: { module, id: item.id } }" class="stretched-link">{{ item.title }}</RouterLink>
-                                            <span v-if="column.type === 'title' && item.lockedBy" class="relative ml-2 inline-flex items-center gap-1 text-xs whitespace-nowrap text-warning" :title="`${item.lockedBy} modifie ce contenu`">
+                                            <span v-if="column.type === 'title' && item.lockedBy" class="relative ml-2 inline-flex items-center gap-1 text-xs whitespace-nowrap text-warning" :title="t('listing.locked_by', { name: item.lockedBy })">
                                                 <UiIcon name="lock" :size="12" /> {{ item.lockedBy }}
                                             </span>
                                         </template>
 
-                                        <UiBadge v-else-if="column.type === 'status' && isTrashView">À la corbeille</UiBadge>
+                                        <UiBadge v-else-if="column.type === 'status' && isTrashView">{{ t('listing.badges.trashed') }}</UiBadge>
                                         <template v-else-if="column.type === 'status'">
                                             <UiBadge v-if="item.visibility" :tone="visibilityBadges[item.visibility].tone" dot>{{ visibilityBadges[item.visibility].label }}</UiBadge>
-                                            <UiBadge v-if="item.hasDraft" tone="warning">À publier</UiBadge>
+                                            <UiBadge v-if="item.hasDraft" tone="warning">{{ t('listing.badges.pending') }}</UiBadge>
                                         </template>
 
                                         <template v-else-if="column.type === 'image'">
@@ -412,10 +410,11 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                                 </tr>
                                 <tr v-if="items.length === 0">
                                     <td :colspan="columns.length + (isSelectable ? 1 : 0)" class="listing-empty">
-                                        <template v-if="isTrashView && !query.search && Object.keys(query.filters).length === 0">La corbeille est vide.</template>
+                                        <template v-if="isTrashView && !query.search && Object.keys(query.filters).length === 0">{{ t('listing.empty.trash') }}</template>
                                         <template v-else>
-                                            Aucun résultat<template v-if="query.search"> pour « {{ query.search }} »</template>.
-                                            <button type="button" class="ml-1 font-medium text-ink underline underline-offset-3" @click="clearCriteria">Tout afficher</button>
+                                            <template v-if="query.search">{{ t('listing.empty.no_results_for', { search: query.search }) }}</template>
+                                            <template v-else>{{ t('listing.empty.no_results') }}</template>
+                                            <button type="button" class="ml-1 font-medium text-ink underline underline-offset-3" @click="clearCriteria">{{ t('listing.empty.show_all') }}</button>
                                         </template>
                                     </td>
                                 </tr>
@@ -424,10 +423,10 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                     </div>
 
                     <footer v-if="!meta.isTree && meta.lastPage > 1" class="flex items-center justify-between gap-3 border-t border-line px-4.5 py-2.5 text-sm text-muted">
-                        <span class="tabular-nums">Page {{ meta.currentPage }} sur {{ meta.lastPage }}</span>
+                        <span class="tabular-nums">{{ t('listing.pagination.page', { current: meta.currentPage, last: meta.lastPage }) }}</span>
                         <span class="flex gap-2">
-                            <UiButton :disabled="meta.currentPage <= 1" @click="update({ ...query, page: meta.currentPage - 1 })"><UiIcon name="chevron-left" :size="14" /> Précédente</UiButton>
-                            <UiButton :disabled="meta.currentPage >= meta.lastPage" @click="update({ ...query, page: meta.currentPage + 1 })">Suivante <UiIcon name="chevron-right" :size="14" /></UiButton>
+                            <UiButton :disabled="meta.currentPage <= 1" @click="update({ ...query, page: meta.currentPage - 1 })"><UiIcon name="chevron-left" :size="14" /> {{ t('listing.pagination.previous') }}</UiButton>
+                            <UiButton :disabled="meta.currentPage >= meta.lastPage" @click="update({ ...query, page: meta.currentPage + 1 })">{{ t('listing.pagination.next') }} <UiIcon name="chevron-right" :size="14" /></UiButton>
                         </span>
                     </footer>
                 </UiCard>

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, ApiError } from '../api'
 import BrandLogo from '../components/BrandLogo.vue'
+import { t } from '../i18n'
 import UiButton from '../components/ui/UiButton.vue'
 
 const route = useRoute()
@@ -20,9 +21,9 @@ async function submit(): Promise<void> {
         sentMessage.value = await api.forgotPassword(email.value)
     } catch (exception) {
         if (exception instanceof ApiError && (exception.status === 422 || exception.status === 429)) {
-            error.value = exception.status === 429 ? 'Trop de demandes. Réessayez dans une minute.' : (exception.errors.email?.[0] ?? exception.message)
+            error.value = exception.status === 429 ? t('auth.forgot.too_many_requests') : (exception.errors.email?.[0] ?? exception.message)
         } else {
-            error.value = 'L’envoi a échoué. Réessayez.'
+            error.value = t('auth.forgot.failed')
             throw exception
         }
     } finally {
@@ -38,28 +39,28 @@ async function submit(): Promise<void> {
                 <BrandLogo />
             </div>
 
-            <h1>Mot de passe oublié</h1>
+            <h1>{{ t('auth.forgot.title') }}</h1>
 
             <template v-if="sentMessage">
-                <p class="login-lead" role="status">{{ sentMessage }} Pensez à regarder dans vos indésirables.</p>
+                <p class="login-lead" role="status">{{ sentMessage }} {{ t('auth.forgot.check_spam') }}</p>
             </template>
 
             <template v-else>
-                <p class="login-lead">Indiquez votre email : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+                <p class="login-lead">{{ t('auth.forgot.lead') }}</p>
 
                 <label class="login-field">
-                    <span>Email</span>
+                    <span>{{ t('common.fields.email') }}</span>
                     <input v-model="email" type="email" autocomplete="username" required autofocus />
                 </label>
 
                 <p v-if="error" class="field-error" role="alert">{{ error }}</p>
 
                 <UiButton type="submit" variant="primary" size="lg" :disabled="isSubmitting">
-                    {{ isSubmitting ? 'Envoi…' : 'Envoyer le lien' }}
+                    {{ isSubmitting ? t('common.actions.sending') : t('auth.forgot.submit') }}
                 </UiButton>
             </template>
 
-            <RouterLink :to="{ name: 'login' }" class="self-center text-sm font-medium text-muted underline decoration-ring-hover underline-offset-3">Retour à la connexion</RouterLink>
+            <RouterLink :to="{ name: 'login' }" class="self-center text-sm font-medium text-muted underline decoration-ring-hover underline-offset-3">{{ t('auth.forgot.back_to_login') }}</RouterLink>
         </form>
     </main>
 </template>

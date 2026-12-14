@@ -7,6 +7,7 @@ import { ApiError } from './api'
 import App from './App.vue'
 import './composables/useTheme'
 import { useToast } from './composables/useToast'
+import { t } from './i18n'
 import { router } from './router'
 
 const app = createApp(App).use(createPinia()).use(router)
@@ -26,8 +27,8 @@ function reportUnexpectedError(error: unknown): void {
         error instanceof ApiError && error.status === 422
             ? error.message
             : error instanceof ApiError && error.status === 403
-              ? 'Vous n’avez pas les droits pour cette action.'
-              : 'Une erreur est survenue. Réessayez dans un instant.'
+              ? t('common.errors.forbidden')
+              : t('common.errors.unexpected')
 
     useToast().error(message)
 }

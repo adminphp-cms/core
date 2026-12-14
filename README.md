@@ -62,6 +62,22 @@ php artisan storage:link
 
 The admin is now available at `/admin` (see `ADMINPHP_PATH` in `config/adminphp.php`).
 
+## Language of the admin
+
+The admin speaks English and French. It follows the locale of the application, or the one set in
+`ADMINPHP_LOCALE` (`locale` in `config/adminphp.php`), apart from the locales of your content:
+
+```dotenv
+ADMINPHP_LOCALE=fr
+```
+
+Its screens, messages and emails come from the package's translation files. Publish them to change a
+line or add a language; a line missing from a language shows in English:
+
+```bash
+php artisan vendor:publish --tag=adminphp-lang
+```
+
 ## Versions
 
 AdminPHP follows [semantic versioning](https://semver.org). Until 1.0, a minor version (0.1 → 0.2) may

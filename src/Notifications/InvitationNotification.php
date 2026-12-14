@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Notifications;
 
+use AdminPhp\AdminPhp;
 use AdminPhp\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -26,16 +27,18 @@ class InvitationNotification extends Notification
         $days = intdiv((int) config('adminphp.passwords.invitation_expire', 10080), 1440);
         $appName = (string) config('app.name');
 
+        $adminPhp = app(AdminPhp::class);
+
         return (new MailMessage)
-            ->subject("Votre accès à l’administration de {$appName}")
-            ->greeting("Bonjour {$notifiable->name},")
+            ->subject($adminPhp->trans('notifications.invitation.subject', ['app' => $appName]))
+            ->greeting($adminPhp->trans('notifications.greeting', ['name' => $notifiable->name]))
             ->line($this->invitedBy !== null
-                ? "{$this->invitedBy} vous invite à rejoindre l’administration de {$appName}."
-                : "Vous êtes invité à rejoindre l’administration de {$appName}.")
-            ->action('Choisir mon mot de passe', route('adminphp.spa', [
+                ? $adminPhp->trans('notifications.invitation.invited_by', ['inviter' => $this->invitedBy, 'app' => $appName])
+                : $adminPhp->trans('notifications.invitation.invited', ['app' => $appName]))
+            ->action($adminPhp->trans('notifications.invitation.action'), route('adminphp.spa', [
                 'view' => "invitation/{$this->token}",
                 'email' => $notifiable->email,
             ]))
-            ->line("Ce lien est valable {$days} jours.");
+            ->line($adminPhp->trans('notifications.invitation.expires', ['days' => $days]));
     }
 }

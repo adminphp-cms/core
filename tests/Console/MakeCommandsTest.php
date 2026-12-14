@@ -69,6 +69,15 @@ it('declares a regenerated module only once', function () {
     expect(substr_count(File::get(config('adminphp.routes')), 'AdminPhpRoutes::module(ProjectModule::class'))->toBe(1);
 });
 
+it('declares a module named like the example of the routes file', function () {
+    $this->artisan('adminphp:make:module', ['name' => 'Article', '--trashable' => true])
+        ->expectsOutputToContain('DECLARED')
+        ->doesntExpectOutputToContain('ALREADY DECLARED')
+        ->assertSuccessful();
+
+    expect(File::get(config('adminphp.routes')))->toContain("\nAdminPhpRoutes::module(ArticleModule::class);\n");
+});
+
 it('creates a nested module ordered by hand', function () {
     $this->artisan('adminphp:make:module', ['name' => 'MenuEntry', '--nested' => true])->assertSuccessful();
 

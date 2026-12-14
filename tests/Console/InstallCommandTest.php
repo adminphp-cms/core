@@ -1,6 +1,8 @@
 <?php
 
+use AdminPhp\AdminPhpServiceProvider;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\ServiceProvider;
 
 it('publishes the config, the timestamped migrations, the routes file and the admin assets', function () {
     $this->artisan('adminphp:install')
@@ -37,4 +39,18 @@ it('overwrites the config with --force', function () {
         ->assertSuccessful();
 
     expect(File::get(config_path('adminphp.php')))->toContain("'table_prefix'");
+});
+
+it('publishes the tables before the changes made to them', function () {
+    $this->artisan('adminphp:install')->expectsConfirmation('Run the database migrations now?', 'no');
+
+    $published = array_map('basename', File::glob(database_path('migrations/*_adminphp_*.php')));
+    sort($published);
+    $position = fn (string $suffix): int => array_key_first(array_filter($published, fn (string $name): bool => str_ends_with($name, $suffix)));
+
+    expect($position('_create_adminphp_medias_table.php'))->toBeLessThan($position('_add_focal_point_to_adminphp_medias_table.php'));
+});
+
+it('leaves the migrations out of vendor:publish', function () {
+    expect(ServiceProvider::pathsToPublish(AdminPhpServiceProvider::class, 'adminphp-migrations'))->toBe([]);
 });

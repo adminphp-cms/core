@@ -20,6 +20,12 @@ return [
         'pending_changes' => ':count to publish',
         'empty' => 'Nothing yet, get started',
         'default_description' => 'Content',
+        'singleton' => [
+            'published' => 'Live',
+            'unpublished' => 'Offline',
+            'pending_changes' => 'Changes to publish',
+            'empty' => 'Not created yet',
+        ],
     ],
     'activity' => [
         'title' => 'Recent activity',

@@ -62,9 +62,8 @@ class AdminPhpServiceProvider extends ServiceProvider
                 __DIR__.'/../lang' => $this->app->langPath('vendor/adminphp'),
             ], 'adminphp-lang');
 
-            $this->publishesMigrations([
-                __DIR__.'/../database/migrations' => database_path('migrations'),
-            ], 'adminphp-migrations');
+            // The migrations are published by adminphp:install, which skips those already there:
+            // vendor:publish would copy them all again under new dates.
 
             $this->publishes([
                 __DIR__.'/../public' => public_path('vendor/adminphp'),

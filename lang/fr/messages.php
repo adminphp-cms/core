@@ -32,6 +32,7 @@ return [
         'reorder_missing' => 'Un des éléments n’existe plus : rechargez la page.',
         'reorder_parent_first' => 'Un élément doit suivre son parent.',
         'reorder_too_deep' => 'Les éléments ne peuvent pas être imbriqués sur plus de :levels niveaux.',
+        'singleton_exists' => 'Ce contenu existe déjà : rechargez la page pour le modifier.',
     ],
     'media' => [
         'image_in_use' => 'Cette image est utilisée par :count contenu : retirez-la d’abord.|Cette image est utilisée par :count contenus : retirez-la d’abord.',

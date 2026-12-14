@@ -23,6 +23,9 @@ class ModuleSchemaController
                 'icon' => $module->icon(),
                 'count' => $module->modelClass()::query()->count(),
                 'counts' => $module->isPublishable() ? $this->publicationCounts($module) : null,
+                'singleton' => $module->isSingleton(),
+                // The item the navigation opens, null until a singleton is first saved.
+                'singletonId' => $module->isSingleton() ? $module->singletonItem()?->getKey() : null,
             ], $adminPhp->modules())),
         ]);
     }

@@ -261,6 +261,8 @@ export interface ModuleSchema {
     trashable: boolean
     /** The site can show an item with unsaved changes. */
     previewable: boolean
+    /** A single item, edited straight from its form, without a listing. */
+    singleton: boolean
     listing: ListingSchema
     fields: FieldSchema[]
 }
@@ -331,6 +333,9 @@ export interface ModuleSummary {
     count: number
     /** Null when the module is not publishable. */
     counts: { published: number; unpublished: number; pendingChanges: number } | null
+    singleton: boolean
+    /** The item of a singleton module, null until it is first saved. */
+    singletonId: string | null
 }
 
 export interface ActivityEntry {

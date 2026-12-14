@@ -32,6 +32,7 @@ return [
         'reorder_missing' => 'One of the items no longer exists: reload the page.',
         'reorder_parent_first' => 'An item must come after its parent.',
         'reorder_too_deep' => 'Items cannot be nested more than :levels levels deep.',
+        'singleton_exists' => 'This content already exists: reload the page to edit it.',
     ],
     'media' => [
         'image_in_use' => 'This image is used by :count content: remove it first.|This image is used by :count contents: remove it first.',

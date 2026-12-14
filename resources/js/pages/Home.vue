@@ -61,15 +61,18 @@ onMounted(async () => {
                     >
                         <div class="flex items-center gap-2.5">
                             <IconTile :name="module.icon" />
-                            <RouterLink :to="{ name: 'module.index', params: { module: module.name } }" class="stretched-link min-w-0 flex-1 font-semibold text-strong no-underline transition-[color] group-hover:text-brand">
+                            <RouterLink :to="modulesStore.moduleLocation(module)" class="stretched-link min-w-0 flex-1 font-semibold text-strong no-underline transition-[color] group-hover:text-brand">
                                 {{ module.title }}
                             </RouterLink>
-                            <UiIconButton :label="t('dashboard.modules.create_in', { module: module.title })" :to="{ name: 'module.create', params: { module: module.name } }">
+                            <UiIconButton
+                                v-if="!module.singleton"
+                                :label="t('dashboard.modules.create_in', { module: module.title })" :to="{ name: 'module.create', params: { module: module.name } }">
                                 <UiIcon name="plus" :size="14" />
                             </UiIconButton>
                         </div>
 
-                        <p class="text-4xl leading-none font-semibold tracking-[-0.03em] text-strong tabular-nums">{{ module.count }}</p>
+                        <p v-if="module.singleton" class="text-sm text-muted">{{ module.description }}</p>
+                        <p v-else class="text-4xl leading-none font-semibold tracking-[-0.03em] text-strong tabular-nums">{{ module.count }}</p>
 
                         <div class="mt-auto flex flex-wrap gap-1.5">
                             <template v-if="module.counts">

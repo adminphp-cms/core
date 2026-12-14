@@ -170,6 +170,25 @@ Text::make('phone')->tel(),
 Text::make('rooms')->number(min: 1, max: 20, step: 1)->default(1), // Stored as a number.
 ```
 
+### Single contents
+
+The home page or the "about" page is one content, not a list. Mark its module as a singleton: the
+navigation then opens its form straight away. The content is created the first time it is saved, and
+it can be neither duplicated nor deleted. It keeps everything else: blocks, drafts, versions, preview.
+
+```php
+class HomePageModule extends Module
+{
+    protected string $model = HomePage::class;
+
+    protected string $title = 'Home page';
+
+    protected bool $isSingleton = true;
+}
+```
+
+On the site, read it with `HomePage::query()->first()` (add `->published()` for a publishable model).
+
 ### Conditional fields
 
 A field can show only while another field of the same form, block or repeater row has a given value,

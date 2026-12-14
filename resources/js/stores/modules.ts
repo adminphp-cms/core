@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '../api'
+import type { RouteLocationRaw } from 'vue-router'
 import type { ModuleSchema, ModuleSummary } from '../types'
 
 export const useModulesStore = defineStore('modules', () => {
@@ -17,5 +18,14 @@ export const useModulesStore = defineStore('modules', () => {
         return schemas.value[name]
     }
 
-    return { modules, loadModules, schema }
+    /** Where a module opens: its listing, or the form of its single item. */
+    function moduleLocation(module: ModuleSummary): RouteLocationRaw {
+        if (!module.singleton) {
+            return { name: 'module.index', params: { module: module.name } }
+        }
+
+        return module.singletonId ? { name: 'module.edit', params: { module: module.name, id: module.singletonId } } : { name: 'module.create', params: { module: module.name } }
+    }
+
+    return { modules, loadModules, schema, moduleLocation }
 })

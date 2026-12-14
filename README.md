@@ -170,6 +170,27 @@ Text::make('phone')->tel(),
 Text::make('rooms')->number(min: 1, max: 20, step: 1)->default(1), // Stored as a number.
 ```
 
+### Conditional fields
+
+A field can show only while another field of the same form, block or repeater row has a given value,
+or is filled, or empty:
+
+```php
+Select::make('kind')->label('Kind')->options(['page' => 'A page', 'external' => 'An address']),
+Browser::make('page')->label('Page')->modules([PageModule::class])->visibleWhen('kind', 'page'),
+Text::make('url')->label('Address')->url()->required()->visibleWhen('kind', ['external']),
+
+Toggle::make('is_event')->label('Event'),
+Date::make('event_on')->label('Date')->required()->visibleWhen('is_event', true),
+
+Text::make('website')->url(),
+Text::make('website_label')->visibleWhenFilled('website'), // or visibleWhenEmpty()
+```
+
+A hidden field is not validated, so `required()` only applies while it shows, and its value is kept as
+it is: showing the field again gives it back. Read the field it depends on before using its value on
+the site.
+
 ### Validation
 
 Fields validate their own value (`->required()`, the kind of a text, a `max()`…). Add Laravel rules with

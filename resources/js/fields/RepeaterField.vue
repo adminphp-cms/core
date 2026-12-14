@@ -7,6 +7,7 @@ import { useEditorStore } from '../stores/editor'
 import type { RepeaterFieldSchema, RepeaterItem } from '../types'
 import { ulid } from '../ulid'
 import FieldRenderer from './FieldRenderer.vue'
+import { isFieldVisible } from './visibility'
 import { defaultValues } from './initialValues'
 
 const props = defineProps<{
@@ -114,6 +115,7 @@ const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-non
             <div v-if="!foldedIds.has(item.id)" class="flex flex-col gap-4 px-3.5 pt-3 pb-4">
                 <FieldRenderer
                     v-for="(itemField, fieldIndex) in field.fields"
+                    v-show="isFieldVisible(itemField, item)"
                     :key="itemField.name"
                     :field="itemField"
                     :model-value="item[itemField.name]"

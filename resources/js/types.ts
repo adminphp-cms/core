@@ -58,6 +58,14 @@ export interface BaseFieldSchema {
     default: unknown
     /** Shown in the side column of the form instead of the content. */
     sidebar: boolean
+    /** Shown only while another field of the same form has one of `values`, or is filled, or empty. */
+    visibleWhen: FieldVisibility | null
+}
+
+export interface FieldVisibility {
+    field: string
+    operator: 'in' | 'filled' | 'empty'
+    values: unknown[]
 }
 
 export interface TextFieldSchema extends BaseFieldSchema {

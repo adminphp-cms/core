@@ -14,6 +14,7 @@ import UiButton from '../components/ui/UiButton.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import FieldRenderer from '../fields/FieldRenderer.vue'
+import { isFieldVisible } from '../fields/visibility'
 import { initialValue } from '../fields/initialValues'
 import { formatDuration } from '../format'
 import { t } from '../i18n'
@@ -146,6 +147,10 @@ function fromLocalInput(value: string): string | null {
 function hasMissingTranslation(fields: FieldSchema[], fieldValues: Record<string, unknown>, locale: string): boolean {
     return fields.some((field) => {
         const value = fieldValues[field.name]
+
+        if (!isFieldVisible(field, fieldValues)) {
+            return false
+        }
 
         if (field.type === 'blocks') {
             return ((value as BlockValue[] | undefined) ?? []).some((block) => {
@@ -478,6 +483,7 @@ onMounted(async () => {
                 <div :class="[docClass, { 'opacity-70': isReadOnly }]" :inert="isReadOnly || undefined">
                     <FieldRenderer
                         v-for="(field, index) in contentFields"
+                        v-show="isFieldVisible(field, values)"
                         :key="field.name"
                         v-model="values[field.name]"
                         :field="field"
@@ -502,6 +508,7 @@ onMounted(async () => {
                 <template v-if="sidebarFields.length > 0" #settings>
                     <FieldRenderer
                         v-for="field in sidebarFields"
+                        v-show="isFieldVisible(field, values)"
                         :key="field.name"
                         v-model="values[field.name]"
                         :field="field"

@@ -50,7 +50,44 @@ trait HasFields
 
         $validated = $validator->validate();
 
-        return array_intersect_key($validated, $this->fields());
+        // A hidden field keeps its stored value: showing it again gives it back.
+        return array_intersect_key($validated, $this->visibleFields($input, $item));
+    }
+
+    /**
+     * The fields shown with the given input. The field a visibility depends on is read from the
+     * input, or from what is saved when the input leaves it out (the autosave of a draft).
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, Field>
+     */
+    public function visibleFields(array $input, ?Model $item = null): array
+    {
+        $fields = $this->fields();
+
+        return array_filter($fields, function (Field $field) use ($fields, $input, $item): bool {
+            $dependency = $field->visibilityField();
+
+            if ($dependency === null) {
+                return true;
+            }
+
+            $value = match (true) {
+                array_key_exists($dependency, $input) => $input[$dependency],
+                isset($fields[$dependency]) => $this->storedValue($fields[$dependency], $item),
+                default => null,
+            };
+
+            return $field->isVisibleWith($value);
+        });
+    }
+
+    /**
+     * The saved value of a field, as the form edits it: the one of the edited item, if any.
+     */
+    protected function storedValue(Field $field, ?Model $item): mixed
+    {
+        return $item !== null ? $field->valueFromModel($item) : null;
     }
 
     /**
@@ -90,7 +127,7 @@ trait HasFields
     {
         $rules = [];
 
-        foreach ($this->fields() as $name => $field) {
+        foreach ($this->visibleFields($input, $item) as $name => $field) {
             if ($onlyPresentFields && ! array_key_exists($name, $input)) {
                 continue;
             }

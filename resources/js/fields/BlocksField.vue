@@ -9,6 +9,7 @@ import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import BlockInserter from './BlockInserter.vue'
 import FieldRenderer from './FieldRenderer.vue'
+import { isFieldVisible } from './visibility'
 import { defaultValues } from './initialValues'
 
 /**
@@ -360,6 +361,7 @@ const gapButtonClass = [
                                 <template v-if="schemasByType[block.type]">
                                     <FieldRenderer
                                         v-for="(blockField, fieldIndex) in bodyFields(schemasByType[block.type])"
+                                        v-show="isFieldVisible(blockField, block.content)"
                                         :key="blockField.name"
                                         :field="blockField"
                                         :model-value="block.content[blockField.name]"
@@ -418,6 +420,7 @@ const gapButtonClass = [
                 <div class="flex flex-col gap-4">
                     <FieldRenderer
                         v-for="blockField in selectedSettings.fields"
+                        v-show="isFieldVisible(blockField, selectedSettings.block.content)"
                         :key="`${selectedSettings.block.id}.${blockField.name}`"
                         :field="blockField"
                         :model-value="selectedSettings.block.content[blockField.name]"

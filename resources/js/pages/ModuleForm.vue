@@ -14,6 +14,7 @@ import UiButton from '../components/ui/UiButton.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import FieldRenderer from '../fields/FieldRenderer.vue'
+import { isFieldVisible } from '../fields/visibility'
 import { initialValue } from '../fields/initialValues'
 import { formatDuration } from '../format'
 import { t } from '../i18n'
@@ -146,6 +147,10 @@ function fromLocalInput(value: string): string | null {
 function hasMissingTranslation(fields: FieldSchema[], fieldValues: Record<string, unknown>, locale: string): boolean {
     return fields.some((field) => {
         const value = fieldValues[field.name]
+
+        if (!isFieldVisible(field, fieldValues)) {
+            return false
+        }
 
         if (field.type === 'blocks') {
             return ((value as BlockValue[] | undefined) ?? []).some((block) => {
@@ -404,9 +409,12 @@ onMounted(async () => {
     <main class="page">
         <header class="top">
             <div class="crumbs">
-                <RouterLink :to="{ name: 'module.index', params: { module } }">{{ schema?.title }}</RouterLink>
-                /
-                <strong>{{ itemTitle }}</strong>
+                <strong v-if="schema?.singleton">{{ schema.title }}</strong>
+                <template v-else>
+                    <RouterLink :to="{ name: 'module.index', params: { module } }">{{ schema?.title }}</RouterLink>
+                    /
+                    <strong>{{ itemTitle }}</strong>
+                </template>
             </div>
 
             <div v-if="config.locales.length > 1" class="flex h-8 gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" :aria-label="t('form.input_locale')">
@@ -428,7 +436,7 @@ onMounted(async () => {
 
                 <UiButton v-if="schema?.previewable" @click="isPreviewOpen = true"><UiIcon name="eye" :size="14" /> {{ t('form.actions.preview') }}</UiButton>
 
-                <div v-if="id" class="more-actions relative">
+                <div v-if="id && !schema?.singleton" class="more-actions relative">
                     <UiIconButton :label="t('form.actions.more')" aria-haspopup="menu" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen"><UiIcon name="ellipsis" :size="16" /></UiIconButton>
                     <div v-if="isMoreOpen" :class="moreMenuClass" role="menu">
                         <button type="button" role="menuitem" :class="moreItemClass" :disabled="isSaving" @click="runMoreAction(duplicate)"><UiIcon name="copy" :size="14" /> {{ t('common.actions.duplicate') }}</button>
@@ -478,6 +486,7 @@ onMounted(async () => {
                 <div :class="[docClass, { 'opacity-70': isReadOnly }]" :inert="isReadOnly || undefined">
                     <FieldRenderer
                         v-for="(field, index) in contentFields"
+                        v-show="isFieldVisible(field, values)"
                         :key="field.name"
                         v-model="values[field.name]"
                         :field="field"
@@ -502,6 +511,7 @@ onMounted(async () => {
                 <template v-if="sidebarFields.length > 0" #settings>
                     <FieldRenderer
                         v-for="field in sidebarFields"
+                        v-show="isFieldVisible(field, values)"
                         :key="field.name"
                         v-model="values[field.name]"
                         :field="field"

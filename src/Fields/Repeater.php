@@ -125,7 +125,9 @@ class Repeater extends Field
             $row = is_array($row) ? $row : [];
 
             foreach ($this->getFields() as $name => $field) {
-                $rules = [...$rules, ...$field->validationRules("{$path}.{$index}.{$name}", $row[$name] ?? null, $item)];
+                if ($field->isVisibleAmong($row)) {
+                    $rules = [...$rules, ...$field->validationRules("{$path}.{$index}.{$name}", $row[$name] ?? null, $item)];
+                }
             }
         }
 

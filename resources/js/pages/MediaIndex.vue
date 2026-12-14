@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { api } from '../api'
 import MediaGrid from '../components/media/MediaGrid.vue'
+import FocalPointPicker from '../components/media/FocalPointPicker.vue'
 import MediaPreview from '../components/media/MediaPreview.vue'
 import UploadDropzone from '../components/media/UploadDropzone.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
@@ -101,6 +102,18 @@ watch(search, () => {
     searchTimer = setTimeout(load, 250)
 })
 
+/**
+ * Keeps the new focal point everywhere the media shows: the details, the grid and the forms.
+ */
+function onFocalPointUpdated(media: Media): void {
+    mediasStore.remember(media)
+    medias.value = medias.value.map((candidate) => (candidate.id === media.id ? { ...candidate, focalPoint: media.focalPoint } : candidate))
+
+    if (selected.value?.id === media.id) {
+        selected.value = { ...selected.value, focalPoint: media.focalPoint }
+    }
+}
+
 function onUploaded(media: Media): void {
     medias.value = [media, ...medias.value]
     total.value++
@@ -158,7 +171,9 @@ onMounted(load)
                         </UiIconButton>
                     </template>
 
+                    <FocalPointPicker v-if="selected.thumbnailUrl" :media="selected" @updated="onFocalPointUpdated" />
                     <MediaPreview
+                        v-else
                         :media="selected"
                         class="max-h-60 w-full rounded-md object-contain not-[img]:h-32 [background:repeating-conic-gradient(var(--accent-soft)_0%_25%,var(--surface)_0%_50%)_50%/16px_16px]"
                     />

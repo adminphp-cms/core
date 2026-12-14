@@ -44,6 +44,14 @@ abstract class Field
      */
     protected array $messages = [];
 
+    /**
+     * When the field shows, given by another field of the same form, block or repeater row:
+     * its value is one of `values` (in), or it is filled or empty.
+     *
+     * @var array{field: string, operator: 'in'|'filled'|'empty', values: array<int, mixed>}|null
+     */
+    protected ?array $visibility = null;
+
     final public function __construct(public readonly string $name) {}
 
     public static function make(string $name): static
@@ -95,6 +103,109 @@ abstract class Field
         $this->isInSidebar = $isInSidebar;
 
         return $this;
+    }
+
+    /**
+     * Shows the field only while another field of the same form has one of the given values
+     * (`visibleWhen('kind', 'external')`, `visibleWhen('kind', ['a', 'b'])`, `visibleWhen('is_event', true)`).
+     * A hidden field is not validated, and its value is kept as it is.
+     */
+    public function visibleWhen(string $field, mixed $values): static
+    {
+        $this->visibility = ['field' => $field, 'operator' => 'in', 'values' => is_array($values) ? array_values($values) : [$values]];
+
+        return $this;
+    }
+
+    /**
+     * Shows the field only while another field of the same form has a value.
+     */
+    public function visibleWhenFilled(string $field): static
+    {
+        $this->visibility = ['field' => $field, 'operator' => 'filled', 'values' => []];
+
+        return $this;
+    }
+
+    /**
+     * Shows the field only while another field of the same form is empty.
+     */
+    public function visibleWhenEmpty(string $field): static
+    {
+        $this->visibility = ['field' => $field, 'operator' => 'empty', 'values' => []];
+
+        return $this;
+    }
+
+    /**
+     * The field its visibility depends on, null when it always shows.
+     */
+    public function visibilityField(): ?string
+    {
+        return $this->visibility['field'] ?? null;
+    }
+
+    /**
+     * Whether the field shows, given the value of the field its visibility depends on.
+     */
+    public function isVisibleWith(mixed $value): bool
+    {
+        if ($this->visibility === null) {
+            return true;
+        }
+
+        return match ($this->visibility['operator']) {
+            'filled' => self::isFilled($value),
+            'empty' => ! self::isFilled($value),
+            'in' => self::matchesAny($value, $this->visibility['values']),
+        };
+    }
+
+    /**
+     * Whether the field shows among the given values of its form (or block, or repeater row).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function isVisibleAmong(array $values): bool
+    {
+        $field = $this->visibilityField();
+
+        return $field === null || $this->isVisibleWith($values[$field] ?? null);
+    }
+
+    /**
+     * A value counts as filled when it holds anything but blanks and false: a text, an item of
+     * a list, a text in one of the locales of a translated field.
+     */
+    protected static function isFilled(mixed $value): bool
+    {
+        if (is_array($value)) {
+            return array_filter($value, fn (mixed $item): bool => self::isFilled($item)) !== [];
+        }
+
+        return $value !== false && ! blank($value);
+    }
+
+    /**
+     * Whether the value, or one item of a list (a multiple select), is one of the expected ones.
+     * Values are compared as text, so "2" from a form matches 2, and true matches "1".
+     *
+     * @param  array<int, mixed>  $expected
+     */
+    protected static function matchesAny(mixed $value, array $expected): bool
+    {
+        // An unset toggle counts as false.
+        $normalize = fn (mixed $item): ?string => match (true) {
+            $item === null => '0',
+            is_bool($item) => $item ? '1' : '0',
+            is_scalar($item) => (string) $item,
+            default => null,
+        };
+
+        $candidates = array_filter(array_map($normalize, is_array($value) && array_is_list($value) ? $value : [$value]), fn (?string $item): bool => $item !== null);
+        $expected = array_filter(array_map(fn (mixed $item): ?string => $item === null ? null : $normalize($item), $expected), fn (?string $item): bool => $item !== null);
+
+        return array_intersect($candidates, $expected) !== [];
     }
 
     public function isInSidebar(): bool
@@ -379,6 +490,7 @@ abstract class Field
             'placeholder' => $this->placeholder,
             'default' => $this->defaultValue(),
             'sidebar' => $this->isInSidebar,
+            'visibleWhen' => $this->visibility,
             ...$this->schemaAttributes(),
         ];
     }

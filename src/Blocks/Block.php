@@ -88,7 +88,9 @@ abstract class Block
         $rules = [];
 
         foreach ($this->fields() as $name => $field) {
-            $rules = [...$rules, ...$field->validationRules("{$path}.{$name}", $content[$name] ?? null, $item)];
+            if ($field->isVisibleAmong($content)) {
+                $rules = [...$rules, ...$field->validationRules("{$path}.{$name}", $content[$name] ?? null, $item)];
+            }
         }
 
         return $rules;

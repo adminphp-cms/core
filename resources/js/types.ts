@@ -58,6 +58,14 @@ export interface BaseFieldSchema {
     default: unknown
     /** Shown in the side column of the form instead of the content. */
     sidebar: boolean
+    /** Shown only while another field of the same form has one of `values`, or is filled, or empty. */
+    visibleWhen: FieldVisibility | null
+}
+
+export interface FieldVisibility {
+    field: string
+    operator: 'in' | 'filled' | 'empty'
+    values: unknown[]
 }
 
 export interface TextFieldSchema extends BaseFieldSchema {
@@ -128,6 +136,11 @@ export interface FilesFieldSchema extends BaseFieldSchema {
     max: number | null
 }
 
+export interface FocalPoint {
+    x: number
+    y: number
+}
+
 export interface Media {
     id: string
     url: string
@@ -140,6 +153,8 @@ export interface Media {
     size: number
     width: number | null
     height: number | null
+    /** The point kept in view when the image is cropped, in percent; null for the center. */
+    focalPoint: FocalPoint | null
     createdAt: string
     /** How many contents use the image (listing and details only). */
     usageCount?: number
@@ -246,6 +261,8 @@ export interface ModuleSchema {
     trashable: boolean
     /** The site can show an item with unsaved changes. */
     previewable: boolean
+    /** A single item, edited straight from its form, without a listing. */
+    singleton: boolean
     listing: ListingSchema
     fields: FieldSchema[]
 }
@@ -316,6 +333,9 @@ export interface ModuleSummary {
     count: number
     /** Null when the module is not publishable. */
     counts: { published: number; unpublished: number; pendingChanges: number } | null
+    singleton: boolean
+    /** The item of a singleton module, null until it is first saved. */
+    singletonId: string | null
 }
 
 export interface ActivityEntry {

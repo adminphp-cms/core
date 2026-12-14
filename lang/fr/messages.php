@@ -32,6 +32,7 @@ return [
         'reorder_missing' => 'Un des éléments n’existe plus : rechargez la page.',
         'reorder_parent_first' => 'Un élément doit suivre son parent.',
         'reorder_too_deep' => 'Les éléments ne peuvent pas être imbriqués sur plus de :levels niveaux.',
+        'singleton_exists' => 'Ce contenu existe déjà : rechargez la page pour le modifier.',
     ],
     'media' => [
         'image_in_use' => 'Cette image est utilisée par :count contenu : retirez-la d’abord.|Cette image est utilisée par :count contenus : retirez-la d’abord.',
@@ -39,6 +40,7 @@ return [
         'invalid_file' => 'Un des fichiers de :attribute n’est pas valide.',
         'duplicate_file' => ':attribute contient deux fois le même fichier.',
         'missing_file' => 'Un des fichiers de :attribute n’existe plus dans la médiathèque.',
+        'focal_point_images_only' => 'Seule une image a un point focal.',
     ],
     'blocks' => [
         'missing_view' => 'Bloc « :type » sans vue : créez resources/views/:path.blade.php',

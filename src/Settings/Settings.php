@@ -7,6 +7,7 @@ use AdminPhp\Fields\Blocks;
 use AdminPhp\Fields\Field;
 use AdminPhp\Fields\Slug;
 use AdminPhp\Forms\HasFields;
+use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
@@ -39,6 +40,14 @@ abstract class Settings
      * @return array<int, Field>
      */
     abstract public function form(): array;
+
+    /**
+     * The saved value of a setting, as the form edits it.
+     */
+    protected function storedValue(Field $field, ?Model $item): mixed
+    {
+        return app(SettingsStore::class)->formValues($this)[$field->name] ?? null;
+    }
 
     public function title(): string
     {

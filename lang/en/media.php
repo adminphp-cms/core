@@ -57,4 +57,14 @@ return [
         'deleted_file' => 'File deleted',
         'delete_failed' => 'The deletion failed.',
     ],
+    'focal' => [
+        'label' => 'Focal point at :x% across, :y% down. Click the image or use the arrow keys to move it.',
+        'hint' => 'Click the part of the image to keep in view when the site crops it.',
+        'square' => 'Square crop',
+        'wide' => 'Wide crop',
+        'reset' => 'Back to the center',
+        'saved' => 'Focal point saved',
+        'cleared' => 'Focal point back to the center',
+        'failed' => 'The focal point could not be saved.',
+    ],
 ];

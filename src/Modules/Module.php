@@ -65,6 +65,12 @@ abstract class Module
     protected int $nestingDepth = 0;
 
     /**
+     * A single item, edited straight from its form, without a listing: the home page, the
+     * "about" page. Created the first time it is saved; it cannot be duplicated or deleted.
+     */
+    protected bool $isSingleton = false;
+
+    /**
      * @return array<int, Field>
      */
     abstract public function form(): array;
@@ -269,7 +275,7 @@ abstract class Module
      */
     public function isTrashable(): bool
     {
-        return in_array(SoftDeletes::class, class_uses_recursive($this->model), true);
+        return ! $this->isSingleton && in_array(SoftDeletes::class, class_uses_recursive($this->model), true);
     }
 
     /**
@@ -278,6 +284,27 @@ abstract class Module
     public function isSortable(): bool
     {
         return in_array(HasPosition::class, class_uses_recursive($this->model), true);
+    }
+
+    public function isSingleton(): bool
+    {
+        return $this->isSingleton;
+    }
+
+    /**
+     * The item of a singleton module, null until it is first saved.
+     *
+     * @throws LogicException When the module is not a singleton.
+     */
+    public function singletonItem(): ?Model
+    {
+        if (! $this->isSingleton) {
+            throw new LogicException(sprintf('Module [%s] is not a singleton: set $isSingleton to true.', $this->name()));
+        }
+
+        $model = new ($this->modelClass());
+
+        return $model->newQuery()->orderBy($model->getKeyName())->first();
     }
 
     /**
@@ -307,6 +334,7 @@ abstract class Module
             'sortable' => $this->isSortable(),
             'trashable' => $this->isTrashable(),
             'previewable' => $this->isPreviewable(),
+            'singleton' => $this->isSingleton,
             'nestingDepth' => $this->nestingDepth(),
             'listing' => [
                 'columns' => array_values(array_map(fn (Column $column): array => $column->toSchema($this), $this->listingColumns())),

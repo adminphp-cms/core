@@ -86,12 +86,12 @@ async function logout(): Promise<void> {
                     <RouterLink
                         v-for="module in modulesStore.modules"
                         :key="module.name"
-                        :to="{ name: 'module.index', params: { module: module.name } }"
+                        :to="modulesStore.moduleLocation(module)"
                         :class="navLinkClasses"
                         :aria-current="$route.params.module === module.name ? 'page' : undefined"
                     >
                         <span :class="navLabelClasses"><UiIcon :name="module.icon" :class="navIconClasses" /> {{ module.title }}</span>
-                        <small :class="navCountClasses">{{ module.count }}</small>
+                        <small v-if="!module.singleton" :class="navCountClasses">{{ module.count }}</small>
                     </RouterLink>
                 </div>
 

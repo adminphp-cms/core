@@ -11,6 +11,7 @@ import ModuleForm from './pages/ModuleForm.vue'
 import ModuleIndex from './pages/ModuleIndex.vue'
 import SettingsIndex from './pages/SettingsIndex.vue'
 import UsersIndex from './pages/UsersIndex.vue'
+import { useModulesStore } from './stores/modules'
 import { useSessionStore } from './stores/session'
 
 export const router = createRouter({
@@ -26,7 +27,24 @@ export const router = createRouter({
         { path: '/account', name: 'account', component: Account },
         { path: '/users', name: 'users', component: UsersIndex, meta: { requiresUserManagement: true } },
         { path: '/settings', name: 'settings', component: SettingsIndex, meta: { requiresSettingsManagement: true } },
-        { path: '/:module', name: 'module.index', component: ModuleIndex, props: true },
+        {
+            path: '/:module',
+            name: 'module.index',
+            component: ModuleIndex,
+            props: true,
+            // A singleton has no listing: its form opens instead.
+            beforeEnter: async (to) => {
+                const modulesStore = useModulesStore()
+
+                if (modulesStore.modules.length === 0) {
+                    await modulesStore.loadModules()
+                }
+
+                const module = modulesStore.modules.find((candidate) => candidate.name === to.params.module)
+
+                return module?.singleton ? { ...(modulesStore.moduleLocation(module) as object), replace: true } : true
+            },
+        },
         { path: '/:module/create', name: 'module.create', component: ModuleForm, props: true },
         { path: '/:module/:id', name: 'module.edit', component: ModuleForm, props: true },
     ],

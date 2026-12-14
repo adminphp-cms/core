@@ -47,6 +47,7 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::get('medias', [MediaController::class, 'index'])->name('medias.index');
         Route::post('medias', [MediaController::class, 'store'])->name('medias.store');
         Route::get('medias/{id}', [MediaController::class, 'show'])->name('medias.show');
+        Route::put('medias/{id}', [MediaController::class, 'update'])->name('medias.update');
         Route::delete('medias/{id}', [MediaController::class, 'destroy'])->name('medias.destroy');
 
         Route::get('references', [ReferenceController::class, 'index'])->name('references.index');

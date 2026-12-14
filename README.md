@@ -170,6 +170,46 @@ Text::make('phone')->tel(),
 Text::make('rooms')->number(min: 1, max: 20, step: 1)->default(1), // Stored as a number.
 ```
 
+### Single contents
+
+The home page or the "about" page is one content, not a list. Mark its module as a singleton: the
+navigation then opens its form straight away. The content is created the first time it is saved, and
+it can be neither duplicated nor deleted. It keeps everything else: blocks, drafts, versions, preview.
+
+```php
+class HomePageModule extends Module
+{
+    protected string $model = HomePage::class;
+
+    protected string $title = 'Home page';
+
+    protected bool $isSingleton = true;
+}
+```
+
+On the site, read it with `HomePage::query()->first()` (add `->published()` for a publishable model).
+
+### Conditional fields
+
+A field can show only while another field of the same form, block or repeater row has a given value,
+or is filled, or empty:
+
+```php
+Select::make('kind')->label('Kind')->options(['page' => 'A page', 'external' => 'An address']),
+Browser::make('page')->label('Page')->modules([PageModule::class])->visibleWhen('kind', 'page'),
+Text::make('url')->label('Address')->url()->required()->visibleWhen('kind', ['external']),
+
+Toggle::make('is_event')->label('Event'),
+Date::make('event_on')->label('Date')->required()->visibleWhen('is_event', true),
+
+Text::make('website')->url(),
+Text::make('website_label')->visibleWhenFilled('website'), // or visibleWhenEmpty()
+```
+
+A hidden field is not validated, so `required()` only applies while it shows, and its value is kept as
+it is: showing the field again gives it back. Read the field it depends on before using its value on
+the site.
+
 ### Validation
 
 Fields validate their own value (`->required()`, the kind of a text, a `max()`…). Add Laravel rules with
@@ -220,6 +260,18 @@ $cover = Media::query()->find($project->cover); // An Image field stores the id 
 
 {{ $project->renderBlocks() }}
 ```
+
+An image of the library can have a focal point: in the media library, editors click the part of the
+image to keep in view, and see it in a square and a wide crop. The component sets it as
+`object-position`, so an image cropped with `object-fit: cover` keeps that part, whatever the shape of
+its frame. `$media->objectPosition()` gives it for your own markup (`"30% 75%"`, the center by default):
+
+```blade
+<x-adminphp::image :media="$cover" class="aspect-square w-full object-cover" />
+```
+
+After updating AdminPHP, run `php artisan adminphp:install --migrate` again: it publishes only the new
+migrations, here the one adding the focal point to an existing media library, and keeps your config.
 
 In the admin, editors insert blocks from the "+" between two blocks or by typing in the field under
 them ("/image"), select one to move it (drag handle, Alt+Shift+↑/↓), duplicate it (⌘/Ctrl+Shift+D) or

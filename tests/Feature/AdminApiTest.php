@@ -27,6 +27,8 @@ it('lists the registered modules with their item count', function () {
             'icon' => 'newspaper',
             'count' => 1,
             'counts' => ['published' => 0, 'unpublished' => 1, 'pendingChanges' => 0],
+            'singleton' => false,
+            'singletonId' => null,
         ]]]);
 });
 

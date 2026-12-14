@@ -70,6 +70,8 @@ class ModuleController
     {
         $moduleDefinition = $this->module();
 
+        abort_if($moduleDefinition->isSingleton() && $moduleDefinition->singletonItem() !== null, 409, $this->adminPhp->trans('messages.items.singleton_exists'));
+
         $item = $saveModuleContent->handle($moduleDefinition, $request->all());
 
         return $this->itemResponse($moduleDefinition, $item, 201);
@@ -111,6 +113,8 @@ class ModuleController
     {
         $moduleDefinition = $this->module();
 
+        abort_if($moduleDefinition->isSingleton(), 404);
+
         $copy = $duplicateItem->handle($moduleDefinition, $this->findItem($moduleDefinition, $id));
 
         return $this->itemResponse($moduleDefinition, $copy, 201);
@@ -122,6 +126,8 @@ class ModuleController
     public function bulk(Request $request, RunBulkAction $runBulkAction): JsonResponse
     {
         $moduleDefinition = $this->module();
+
+        abort_if($moduleDefinition->isSingleton(), 404);
 
         $validated = $request->validate([
             'action' => ['required', 'string', Rule::in(RunBulkAction::ACTIONS)],

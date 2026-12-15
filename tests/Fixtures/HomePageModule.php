@@ -21,7 +21,7 @@ class HomePageModule extends Module
     {
         return [
             Text::make('title')->label('Titre')->translatable()->required(),
-            Slug::make('slug')->from('title'),
+            Slug::make('slug')->from('title')->translatable(),
         ];
     }
 }

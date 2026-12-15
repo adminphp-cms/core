@@ -39,7 +39,6 @@ class Column
     {
         $column = new static('status');
         $column->isStatus = true;
-        $column->label = 'Statut';
 
         return $column;
     }
@@ -70,7 +69,15 @@ class Column
 
     public function getLabel(Module $module): string
     {
-        return $this->label ?? $this->field($module)?->getLabel() ?? Str::headline($this->name);
+        if ($this->label !== null) {
+            return $this->label;
+        }
+
+        if ($this->isStatus) {
+            return app(AdminPhp::class)->trans('listing.status');
+        }
+
+        return $this->field($module)?->getLabel() ?? Str::headline($this->name);
     }
 
     /**

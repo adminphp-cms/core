@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Actions;
 
+use AdminPhp\AdminPhp;
 use AdminPhp\Fields\Blocks;
 use AdminPhp\Fields\Slug;
 use AdminPhp\Modules\Module;
@@ -9,13 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Creates a copy of an item, as currently edited (its pending draft included), through the
- * module form like a new item: the copy is unpublished, its title says "(copie)", its slugs
- * are made again from that title and its blocks get new ids.
+ * module form like a new item: the copy is unpublished, its title says "(copy)" in each of its
+ * languages ("(copie)" in French), its slugs are made again from that title and its blocks get new ids.
  */
 class DuplicateItem
 {
-    public const TITLE_SUFFIX = ' (copie)';
-
     public function __construct(
         protected GetFormData $getFormData,
         protected SaveModuleContent $saveModuleContent,
@@ -43,10 +42,18 @@ class DuplicateItem
 
         if (isset($values[$titleField])) {
             $values[$titleField] = is_array($values[$titleField])
-                ? array_map(fn (mixed $title): mixed => filled($title) ? $title.self::TITLE_SUFFIX : $title, $values[$titleField])
-                : $values[$titleField].self::TITLE_SUFFIX;
+                ? collect($values[$titleField])->map(fn (mixed $title, string $locale): mixed => filled($title) ? $title.$this->copySuffix($locale) : $title)->all()
+                : $values[$titleField].$this->copySuffix(app(AdminPhp::class)->interfaceLocale());
         }
 
         return $this->saveModuleContent->handle($module, $values);
+    }
+
+    /**
+     * The words added to a copied title, in the language of that title.
+     */
+    protected function copySuffix(string $locale): string
+    {
+        return __('adminphp::form.copy_suffix', [], $locale);
     }
 }

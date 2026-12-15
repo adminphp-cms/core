@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'status' => 'Status',
     'create' => 'Create',
     'create_first' => 'Create the first one',
     'items_count' => ':count item|:count items',

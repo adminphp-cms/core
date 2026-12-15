@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Modules;
 
+use AdminPhp\AdminPhp;
 use AdminPhp\Fields\Select;
 use AdminPhp\Fields\Toggle;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,7 +38,12 @@ class Filter
         $field = $this->field($module);
 
         if ($field instanceof Toggle) {
-            return [['value' => '1', 'label' => 'Oui'], ['value' => '0', 'label' => 'Non']];
+            $adminPhp = app(AdminPhp::class);
+
+            return [
+                ['value' => '1', 'label' => $adminPhp->trans('fields.toggle.yes')],
+                ['value' => '0', 'label' => $adminPhp->trans('fields.toggle.no')],
+            ];
         }
 
         return collect($field->resolvedOptions())

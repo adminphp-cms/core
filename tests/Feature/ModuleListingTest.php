@@ -37,7 +37,7 @@ it('describes the columns and filters of a module from its fields', function () 
     expect($listing['columns'])->toBe([
         ['name' => 'cover', 'label' => 'Couverture', 'type' => 'image', 'sortable' => false],
         ['name' => 'title', 'label' => 'Titre', 'type' => 'title', 'sortable' => true],
-        ['name' => 'status', 'label' => 'Statut', 'type' => 'status', 'sortable' => false],
+        ['name' => 'status', 'label' => 'Status', 'type' => 'status', 'sortable' => false],
         ['name' => 'category', 'label' => 'Catégorie', 'type' => 'text', 'sortable' => true],
         ['name' => 'tags', 'label' => 'Étiquettes', 'type' => 'text', 'sortable' => false],
         ['name' => 'is_featured', 'label' => 'Une', 'type' => 'boolean', 'sortable' => false],
@@ -50,10 +50,19 @@ it('describes the columns and filters of a module from its fields', function () 
             ['value' => 'new-build', 'label' => 'Neuf'],
         ]])
         ->and($listing['filters'][2])->toBe(['name' => 'is_featured', 'label' => 'À la une', 'options' => [
-            ['value' => '1', 'label' => 'Oui'],
-            ['value' => '0', 'label' => 'Non'],
+            ['value' => '1', 'label' => 'Yes'],
+            ['value' => '0', 'label' => 'No'],
         ]])
         ->and($listing['defaultSort'])->toBe('-updated_at');
+});
+
+it('names the status column and the toggle filter options in the language of the admin', function () {
+    config(['adminphp.locale' => 'fr']);
+
+    $listing = $this->getJson('/admin/api/modules/article')->json('data.listing');
+
+    expect(collect($listing['columns'])->firstWhere('name', 'status')['label'])->toBe('Statut')
+        ->and(array_column($listing['filters'][2]['options'], 'label'))->toBe(['Oui', 'Non']);
 });
 
 it('lists the title and last change of a module that declares no columns', function () {

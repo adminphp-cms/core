@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'copy_suffix' => ' (copie)',
     'new_item' => 'Nouveau',
     'loading' => 'Chargement du contenu',
     'input_locale' => 'Langue de saisie',

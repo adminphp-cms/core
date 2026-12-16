@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Http\Controllers;
 
+use AdminPhp\Actions\ListMedias;
 use AdminPhp\Actions\ListMediaUsages;
 use AdminPhp\Actions\StoreMedia;
 use AdminPhp\AdminPhp;
@@ -16,28 +17,15 @@ use Illuminate\Validation\Rules\File;
  */
 class MediaController
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, ListMedias $listMedias): JsonResponse
     {
-        $search = trim((string) $request->query('search', ''));
         $type = $request->query('type');
 
-        $medias = Media::query()
-            ->withCount('usages')
-            ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%", caseSensitive: false))
-            ->when($type === 'image', fn ($query) => $query->images())
-            ->when($type === 'document', fn ($query) => $query->documents())
-            ->latest()
-            ->latest('id')
-            ->paginate(48);
-
-        return response()->json([
-            'data' => $medias->getCollection()->map(fn (Media $media): array => [...$media->toAdminArray(), 'usageCount' => $media->usages_count])->all(),
-            'meta' => [
-                'currentPage' => $medias->currentPage(),
-                'lastPage' => $medias->lastPage(),
-                'total' => $medias->total(),
-            ],
-        ]);
+        return response()->json($listMedias->handle([
+            'search' => (string) $request->query('search', ''),
+            'type' => is_string($type) ? $type : null,
+            'page' => (int) $request->query('page', 1),
+        ]));
     }
 
     /**

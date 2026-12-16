@@ -2,7 +2,7 @@
 
 namespace AdminPhp\Http\Controllers\Concerns;
 
-use AdminPhp\Actions\GetFormData;
+use AdminPhp\Actions\GetItemData;
 use AdminPhp\Actions\ManageEditLock;
 use AdminPhp\AdminPhp;
 use AdminPhp\Modules\Module;
@@ -67,34 +67,6 @@ trait ResolvesModuleItems
      */
     protected function itemResponse(Module $module, Model $item, int $status = 200): JsonResponse
     {
-        $item = $item->fresh();
-        $values = app(GetFormData::class)->handle($module, $item);
-        $publication = null;
-
-        if ($module->isPublishable()) {
-            $draft = $module->hasRevisions() ? $item->draftRevision()->with('user:id,name')->first() : null;
-
-            $values = [...$values, ...($draft->payload ?? [])];
-
-            $publication = [
-                'status' => $item->status->value,
-                'visibility' => $item->visibility()->value,
-                'publishedAt' => $item->published_at?->toIso8601String(),
-                'publishStartAt' => $item->publish_start_at?->toIso8601String(),
-                'publishEndAt' => $item->publish_end_at?->toIso8601String(),
-                'hasDraft' => $draft !== null,
-                'draftUpdatedAt' => $draft?->updated_at->toIso8601String(),
-                'draftUpdatedBy' => $draft?->user?->name,
-            ];
-        }
-
-        return response()->json([
-            'data' => [
-                'id' => $item->getKey(),
-                'title' => $module->itemTitle($item, app(AdminPhp::class)->defaultLocale()),
-                'values' => $values,
-                'publication' => $publication,
-            ],
-        ], $status);
+        return response()->json(['data' => app(GetItemData::class)->handle($module, $item->fresh())], $status);
     }
 }

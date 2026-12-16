@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -157,6 +158,16 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
             'lastLoginAt' => $this->last_login_at?->toIso8601String(),
             'createdAt' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * The tokens the user gave to tools, like MCP clients, to act with their account.
+     *
+     * @return HasMany<AccessToken, $this>
+     */
+    public function accessTokens(): HasMany
+    {
+        return $this->hasMany(AccessToken::class);
     }
 
     protected static function newFactory(): UserFactory

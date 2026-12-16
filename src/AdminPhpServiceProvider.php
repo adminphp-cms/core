@@ -7,6 +7,7 @@ use AdminPhp\Console\MakeBlockCommand;
 use AdminPhp\Console\MakeModuleCommand;
 use AdminPhp\Console\RegenerateMediaCommand;
 use AdminPhp\Console\SyncMediaUsagesCommand;
+use AdminPhp\Console\TokenCommand;
 use AdminPhp\Console\UserCommand;
 use AdminPhp\Enums\PublicationStatus;
 use AdminPhp\Models\Block;
@@ -21,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Mcp\Server as McpServer;
 
 class AdminPhpServiceProvider extends ServiceProvider
 {
@@ -52,7 +54,7 @@ class AdminPhpServiceProvider extends ServiceProvider
         $this->registerRoutes();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, UserCommand::class, RegenerateMediaCommand::class, SyncMediaUsagesCommand::class, MakeModuleCommand::class, MakeBlockCommand::class]);
+            $this->commands([InstallCommand::class, UserCommand::class, RegenerateMediaCommand::class, SyncMediaUsagesCommand::class, MakeModuleCommand::class, MakeBlockCommand::class, TokenCommand::class]);
 
             $this->publishes([
                 __DIR__.'/../config/adminphp.php' => config_path('adminphp.php'),
@@ -183,5 +185,21 @@ class AdminPhpServiceProvider extends ServiceProvider
             'middleware' => config('adminphp.middleware', ['web']),
             'as' => 'adminphp.',
         ], fn () => $this->loadRoutesFrom(__DIR__.'/../routes/admin.php'));
+
+        if ($this->hasMcpServer()) {
+            // No name prefix: laravel/mcp adds unnamed routes next to the server's, which would share it.
+            Route::group([
+                'domain' => config('adminphp.domain'),
+                'prefix' => config('adminphp.path'),
+            ], fn () => $this->loadRoutesFrom(__DIR__.'/../routes/mcp.php'));
+        }
+    }
+
+    /**
+     * The MCP server is served when laravel/mcp is installed, unless it is turned off.
+     */
+    protected function hasMcpServer(): bool
+    {
+        return (bool) config('adminphp.mcp.enabled', true) && class_exists(McpServer::class);
     }
 }

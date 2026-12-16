@@ -5,6 +5,7 @@ namespace AdminPhp\Tests;
 use AdminPhp\AdminPhp;
 use AdminPhp\AdminPhpServiceProvider;
 use AdminPhp\Tests\Fixtures\ArticleModule;
+use Laravel\Mcp\Server\McpServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra
@@ -18,7 +19,7 @@ abstract class TestCase extends Orchestra
 
     protected function getPackageProviders($app): array
     {
-        return [AdminPhpServiceProvider::class];
+        return [McpServiceProvider::class, AdminPhpServiceProvider::class];
     }
 
     protected function defineEnvironment($app): void

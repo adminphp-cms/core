@@ -171,4 +171,21 @@ return [
         'views' => 'blocks',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | MCP server
+    |--------------------------------------------------------------------------
+    |
+    | With laravel/mcp installed, AI clients (Claude, ChatGPT, Cursor…) reach
+    | the content of the admin at {path}/{mcp.path}, e.g. /admin/mcp. They
+    | act as an admin user, with a token made by `php artisan adminphp:token`.
+    |
+    */
+
+    'mcp' => [
+        'enabled' => env('ADMINPHP_MCP', true),
+        'path' => 'mcp',
+        'middleware' => ['throttle:60,1'],
+    ],
+
 ];

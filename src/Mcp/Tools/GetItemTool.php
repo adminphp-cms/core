@@ -28,11 +28,10 @@ class GetItemTool extends Tool
             return $module;
         }
 
-        $id = $request->get('id');
-        $item = is_scalar($id) ? $module->modelClass()::query()->find($id) : null;
+        $item = $this->resolveItem($module, $request->get('id'));
 
-        if ($item === null) {
-            return Response::error(sprintf('The module [%s] has no item with the id [%s].', $module->name(), is_scalar($id) ? $id : ''));
+        if ($item instanceof Response) {
+            return $item;
         }
 
         return Response::json($getItemData->handle($module, $item));
@@ -45,7 +44,7 @@ class GetItemTool extends Tool
     {
         return [
             'module' => $this->moduleArgument($schema),
-            'id' => $schema->string()->description('Id of the item, as given by list-items.')->required(),
+            'id' => $this->idArgument($schema),
         ];
     }
 }

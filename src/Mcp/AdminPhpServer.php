@@ -2,19 +2,27 @@
 
 namespace AdminPhp\Mcp;
 
+use AdminPhp\Mcp\Tools\CreateItemTool;
 use AdminPhp\Mcp\Tools\DescribeModuleTool;
 use AdminPhp\Mcp\Tools\GetItemTool;
 use AdminPhp\Mcp\Tools\GetMediaTool;
+use AdminPhp\Mcp\Tools\GetSettingsTool;
 use AdminPhp\Mcp\Tools\ListItemsTool;
 use AdminPhp\Mcp\Tools\ListModulesTool;
+use AdminPhp\Mcp\Tools\PublishItemTool;
 use AdminPhp\Mcp\Tools\SearchMediaTool;
+use AdminPhp\Mcp\Tools\TrashItemTool;
+use AdminPhp\Mcp\Tools\UnpublishItemTool;
+use AdminPhp\Mcp\Tools\UpdateItemTool;
+use AdminPhp\Mcp\Tools\UpdateSettingsTool;
+use AdminPhp\Mcp\Tools\UploadMediaTool;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
 /**
- * The content of the admin for AI clients, as the admin user of their access token.
+ * The content of the admin for AI clients, read and written as the admin user of their access token.
  */
 #[Name('AdminPHP')]
 #[Version('1.0.0')]
@@ -29,6 +37,12 @@ use Laravel\Mcp\Server\Attributes\Version;
     The first locale is the default one. Image and file fields hold media ids: get-media and
     search-media describe them. An item of a module with revisions shows its pending draft, when
     there is one, as the admin does: its publication tells whether it has unpublished changes.
+
+    Writing works as in the admin. create-item and update-item save drafts: nothing new reaches
+    the site until publish-item, and a published item keeps what the site shows until then. Only
+    publish, unpublish, trash or change settings when the user asked for it. Write rich text as
+    Markdown. To use an image from the web, add it with upload-media and put its id in the field.
+    Changes are made as the user of the access token and appear in the activity of the admin.
     TEXT)]
 class AdminPhpServer extends Server
 {
@@ -40,7 +54,15 @@ class AdminPhpServer extends Server
         DescribeModuleTool::class,
         ListItemsTool::class,
         GetItemTool::class,
+        CreateItemTool::class,
+        UpdateItemTool::class,
+        PublishItemTool::class,
+        UnpublishItemTool::class,
+        TrashItemTool::class,
         SearchMediaTool::class,
         GetMediaTool::class,
+        UploadMediaTool::class,
+        GetSettingsTool::class,
+        UpdateSettingsTool::class,
     ];
 }

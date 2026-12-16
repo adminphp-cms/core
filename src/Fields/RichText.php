@@ -67,6 +67,16 @@ class RichText extends Field
         return $this;
     }
 
+    /**
+     * The tools of the toolbar, in its order.
+     *
+     * @return array<int, string>
+     */
+    public function getTools(): array
+    {
+        return $this->tools;
+    }
+
     protected function valueRules(?Model $item = null): array
     {
         return ['array', ...$this->customRules($item)];

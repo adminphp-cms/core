@@ -32,7 +32,13 @@ class AuthenticateAccessToken
         }
 
         $accessToken->touchLastUsed();
+        $adminPhp->actingVia($accessToken->name);
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            // The admin is a singleton, kept from one request to the next by Octane.
+            $adminPhp->actingVia(null);
+        }
     }
 }

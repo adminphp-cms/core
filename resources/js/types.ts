@@ -347,6 +347,8 @@ export interface ActivityEntry {
     itemId: string
     itemTitle: string
     userName: string | null
+    /** Name of the access token the change was made with (an AI client through MCP). */
+    via: string | null
     at: string
 }
 

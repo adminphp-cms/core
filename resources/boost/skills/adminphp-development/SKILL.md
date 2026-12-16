@@ -1,0 +1,133 @@
+---
+name: adminphp-development
+description: Build the AdminPHP admin of a Laravel application and the site pages that show its content, including modules, fields, blocks, settings, publication and media.
+---
+
+# AdminPHP development
+
+## When to use this skill
+
+Use it when creating or changing a module of the admin (`app/AdminPhp/Modules`), its model and migration, its fields, blocks (`app/AdminPhp/Blocks`) or the settings class, and when writing the routes, controllers and Blade views that show this content on the site.
+
+## Modules
+
+A module is a class extending `AdminPhp\Modules\Module` that names its Eloquent model and declares its form. It is declared in `routes/adminphp.php` with `AdminPhpRoutes::module(ProjectModule::class)`.
+
+Create one with the generator: it writes the model, the migration and the module, and declares it.
+
+```bash
+php artisan adminphp:make:module Project --publishable --revisions --translatable --trashable --blocks
+```
+
+What each option gives the model:
+
+| Option | Model trait | Migration |
+| --- | --- | --- |
+| `--publishable` (default) | `HasPublication` | `$table->publication()`, a `slug` column |
+| `--revisions` | `HasRevisions` (drafts of published items, history) | none |
+| `--translatable` | `Spatie\Translatable\HasTranslations` | `jsonb` columns |
+| `--trashable` | `SoftDeletes` | `$table->softDeletes()` |
+| `--sortable` | `HasPosition` | `$table->position()` |
+| `--nested` | `HasNesting` | `$table->nesting()` |
+| `--blocks` | `HasBlocks` | none (`adminphp_blocks` table) |
+
+Models use ULIDs (`HasUlids`). Then add the fields to `form()` and their columns to the migration, and run `php artisan migrate`.
+
+```php
+use AdminPhp\Fields\Image;
+use AdminPhp\Fields\RichText;
+use AdminPhp\Fields\Select;
+use AdminPhp\Fields\Slug;
+use AdminPhp\Fields\Text;
+use AdminPhp\Modules\Module;
+use App\Models\Project;
+
+class ProjectModule extends Module
+{
+    protected string $model = Project::class;
+
+    protected string $description = 'The projects of the studio.';
+
+    protected string $icon = 'folder';
+
+    protected ?string $previewView = 'projects.show';
+
+    public function form(): array
+    {
+        return [
+            Text::make('title')->label('Title')->translatable()->required(),
+            Slug::make('slug')->label('Address')->from('title')->prefix('/projects/'),
+            RichText::make('summary')->label('Summary')->translatable(),
+            Select::make('category')->options(Category::class)->inSidebar(),
+            Image::make('cover')->label('Cover')->inSidebar(),
+        ];
+    }
+}
+```
+
+## Fields
+
+Every field has `label()`, `translatable()`, `required()`, `note()`, `placeholder()`, `default()`, `inSidebar()`, `visibleWhen($field, $values)`, `rules()` and `messages()`.
+
+| Field | Stores | Column | Cast |
+| --- | --- | --- | --- |
+| `Text` (`multiline()`, `maxLength()`, `email()`, `url()`, `tel()`, `number()`) | string | `string` / `text` | |
+| `RichText` (`toolbar([...])`) | Tiptap JSON | `jsonb` | `array` |
+| `Select` (`options()`: array, backed enum or closure; `multiple()`) | value or list | `string` / `jsonb` | enum / `array` |
+| `Toggle` | boolean | `boolean()->default(false)` | `boolean` |
+| `Date` (`withTime()`) | date | `date` / `dateTime` | `date` / `datetime` |
+| `Slug` (`from()`, `prefix()`) | unique address | `string()->unique()` | |
+| `Image` | media id | `ulid()->nullable()` | |
+| `Files` (`max()`) | media ids | `jsonb` | `array` |
+| `Repeater` (`fields()`, `min()`, `max()`) | rows | `jsonb` | `array` |
+| `Browser` (`modules()`, `max()`) | links to items of other modules | none | |
+| `Blocks` (`allow()`) | blocks | none | |
+
+- A translatable field is a `jsonb` column listed in the model's `public array $translatable`. It needs no `array` cast.
+- Translate the fields inside a repeater or a block, never the repeater or the Blocks field itself.
+
+## Blocks
+
+```bash
+php artisan adminphp:make:block Gallery
+```
+
+A block extends `AdminPhp\Blocks\Block`, declares its fields in `form()` (no `Blocks` or `Slug`), and is stored with the type `gallery`. Allow it with `Blocks::make('content')->allow([GalleryBlock::class])`. Its view is `resources/views/blocks/gallery.blade.php`, which receives `$block` and `$item`:
+
+```blade
+<figure>
+    <x-adminphp::image :media="$block->media('image')" sizes="100vw" />
+    <figcaption>{{ $block->translated('caption') }}</figcaption>
+</figure>
+```
+
+`$block->translated('field')`, `$block->richText('field')`, `$block->media('field')`, `$block->files('field')` and `$block->related('field')` read its values.
+
+## On the site
+
+```php
+$projects = Project::query()->published()->latest('published_at')->get();
+$project = Project::query()->published()->where('slug->'.app()->getLocale(), $slug)->firstOrFail();
+```
+
+```blade
+<h1>{{ $project->title }}</h1>
+<x-adminphp::rich-text :content="$project->summary" class="prose" />
+{{ $project->renderBlocks() }}
+```
+
+- Images: `AdminPhp\Models\Media::find($project->cover)`, then `->url('md')` or `->srcset()`, or the `<x-adminphp::image>` component.
+- Files: `Media::findInOrder($project->documents)`.
+- Browser fields: `$project->related('related_projects')`.
+- With `$previewView` set, the admin previews unsaved changes with that view.
+
+## Settings
+
+A class extending `AdminPhp\Settings\Settings` declares a `form()` like a module. Register it in `AppServiceProvider::boot()` with `app(AdminPhp\AdminPhp::class)->registerSettings(SiteSettings::class)`, and read a value with `app(AdminPhp\AdminPhp::class)->setting('site_name')`.
+
+## MCP servers
+
+With `laravel/mcp` installed:
+
+- `php artisan mcp:start adminphp` runs the development server, in the local environment. Its tools are `list-modules`, `describe-module`, `list-field-types`, `make-module` and `make-block`, and it offers the `create-module` prompt.
+- The content itself is read and written by AI clients over HTTP at `/admin/mcp`, with a token from `php artisan adminphp:token user@example.com`.

@@ -10,6 +10,7 @@ use AdminPhp\Console\SyncMediaUsagesCommand;
 use AdminPhp\Console\TokenCommand;
 use AdminPhp\Console\UserCommand;
 use AdminPhp\Enums\PublicationStatus;
+use AdminPhp\Mcp\AdminPhpDevServer;
 use AdminPhp\Models\Block;
 use AdminPhp\Models\User;
 use AdminPhp\Routing\ModuleRoutes;
@@ -22,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Mcp\Facades\Mcp;
 use Laravel\Mcp\Server as McpServer;
 
 class AdminPhpServiceProvider extends ServiceProvider
@@ -55,6 +57,10 @@ class AdminPhpServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([InstallCommand::class, UserCommand::class, RegenerateMediaCommand::class, SyncMediaUsagesCommand::class, MakeModuleCommand::class, MakeBlockCommand::class, TokenCommand::class]);
+
+            if ($this->hasMcpServer() && config('adminphp.mcp.dev_server', $this->app->environment('local'))) {
+                Mcp::local('adminphp', AdminPhpDevServer::class);
+            }
 
             $this->publishes([
                 __DIR__.'/../config/adminphp.php' => config_path('adminphp.php'),

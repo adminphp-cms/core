@@ -103,6 +103,15 @@ A block extends `AdminPhp\Blocks\Block`, declares its fields in `form()` (no `Bl
 
 `$block->translated('field')`, `$block->richText('field')`, `$block->media('field')`, `$block->files('field')` and `$block->related('field')` read its values.
 
+Prepare data in PHP rather than in the view (a query, a computed value) with `viewData()` on the block class: its array is added to the variables of the view, in the preview too.
+
+```php
+public function viewData(\AdminPhp\Models\Block $block, \Illuminate\Database\Eloquent\Model $item): array
+{
+    return ['projects' => Project::query()->published()->latest('published_at')->take(3)->get()];
+}
+```
+
 ## On the site
 
 ```php

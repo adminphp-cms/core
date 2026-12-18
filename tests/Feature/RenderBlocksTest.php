@@ -67,3 +67,20 @@ it('renders the unsaved blocks of a preview', function () {
 it('is not escaped in a Blade echo', function () {
     expect(Blade::render('{{ $article->renderBlocks("sidebar") }}', ['article' => articleWithBlocks()]))->toContain('<blockquote');
 });
+
+it('gives the view of a block the data its class prepares, in the preview too', function () {
+    $article = Article::query()->forceCreate(['title' => ['fr' => 'Liens utiles']]);
+    $article->blocks()->create(['editor_name' => 'content', 'type' => 'links', 'position' => 0, 'content' => ['links' => [
+        ['label' => ['fr' => 'Un'], 'url' => 'https://example.com/1'],
+        ['label' => ['fr' => 'Deux'], 'url' => 'https://example.com/2'],
+    ]]]);
+
+    expect((string) $article->fresh()->renderBlocks())->toBe('<nav data-count="2" data-block="links">Liens utiles</nav>'."\n");
+
+    $preview = app(BuildPreview::class)->handle(new ArticleModule, [
+        'title' => ['fr' => 'Aperçu'],
+        'content' => [['type' => 'links', 'content' => ['links' => [['label' => ['fr' => 'Seul'], 'url' => 'https://example.com']]]]],
+    ]);
+
+    expect((string) $preview->renderBlocks('content'))->toBe('<nav data-count="1" data-block="links">Aperçu</nav>'."\n");
+});

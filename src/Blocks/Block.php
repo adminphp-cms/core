@@ -5,6 +5,7 @@ namespace AdminPhp\Blocks;
 use AdminPhp\Fields\Blocks;
 use AdminPhp\Fields\Field;
 use AdminPhp\Fields\Slug;
+use AdminPhp\Models\Block as BlockModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use LogicException;
@@ -39,6 +40,17 @@ abstract class Block
     public static function type(): string
     {
         return Str::kebab(Str::replaceEnd('Block', '', class_basename(static::class)));
+    }
+
+    /**
+     * More variables for the view of the block on the site, next to $block and $item: data to
+     * prepare in PHP rather than in Blade (a query, a formatted value…). Also called in the preview.
+     *
+     * @return array<string, mixed>
+     */
+    public function viewData(BlockModel $block, Model $item): array
+    {
+        return [];
     }
 
     public function title(): string

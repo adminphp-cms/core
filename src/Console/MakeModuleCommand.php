@@ -89,7 +89,7 @@ class MakeModuleCommand extends Command
         $this->components->info("Module [{$model}Module] created.");
         $this->components->bulletList([
             'Add your fields to the migration and to the form of the module, then run: php artisan migrate',
-            ...(in_array('blocks', $features, true) ? ['Allow your blocks in the Blocks field of the form (php artisan adminphp:make:block)'] : []),
+            ...(in_array('blocks', $features, true) ? ['The Blocks field offers a text, an image and a quote: add yours with allow([...Blocks::DEFAULTS, GalleryBlock::class]) (php artisan adminphp:make:block)'] : []),
             ...(in_array('publishable', $features, true) ? ['Show the items on the site with the published() scope, and set $previewView to preview them'] : []),
         ]);
 
@@ -248,7 +248,7 @@ class MakeModuleCommand extends Command
             "Text::make('title')->label({$label('title')})".($isTranslatable ? '->translatable()' : '').'->required(),',
             $has('publishable') ? "Slug::make('slug')->label({$label('slug')})->from('title')->prefix('/".Str::kebab(Str::pluralStudly($model))."/'),"
                 : null,
-            $has('blocks') ? "Blocks::make('content')->label({$label('content')})->allow([]),"
+            $has('blocks') ? "Blocks::make('content')->label({$label('content')}),"
                 : null,
         ]);
 

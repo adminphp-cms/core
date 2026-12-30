@@ -22,4 +22,25 @@ return [
         'add' => 'Add a block',
         'settings' => 'Block: :title',
     ],
+    'types' => [
+        'text' => [
+            'title' => 'Text',
+            'description' => 'Paragraphs, headings and lists',
+            'body' => 'Text',
+        ],
+        'image' => [
+            'title' => 'Image',
+            'description' => 'A photo and its caption',
+            'image' => 'Image',
+            'alt' => 'Alternative text',
+            'alt_note' => 'Describes the image to people who cannot see it.',
+            'caption' => 'Caption',
+        ],
+        'quote' => [
+            'title' => 'Quote',
+            'description' => 'A sentence and who said it',
+            'quote' => 'Quote',
+            'author' => 'Author',
+        ],
+    ],
 ];

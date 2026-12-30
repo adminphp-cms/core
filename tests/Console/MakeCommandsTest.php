@@ -41,7 +41,7 @@ it('creates a working module with its model and migration', function () {
     $this->deleteJson("/admin/api/modules/project/items/{$id}")->assertNoContent();
 
     expect(Project::onlyTrashed()->find($id)?->isPublished())->toBeTrue()
-        ->and(File::get(app_path('AdminPhp/Modules/ProjectModule.php')))->toContain("Blocks::make('content')")
+        ->and(File::get(app_path('AdminPhp/Modules/ProjectModule.php')))->toContain("Blocks::make('content')->label(")->not->toContain('allow(')
         ->and(Route::getRoutes()->getByName('adminphp.api.modules.project.items.index')->getControllerClass())->toBe(ModuleController::class);
 });
 

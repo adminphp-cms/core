@@ -116,7 +116,6 @@ Describe its fields in the module class:
 ```php
 namespace App\AdminPhp\Modules;
 
-use App\AdminPhp\Blocks\TextBlock;
 use App\Models\Project;
 use AdminPhp\Fields\Blocks;
 use AdminPhp\Fields\Image;
@@ -138,7 +137,7 @@ class ProjectModule extends Module
             Text::make('title')->label('Title')->translatable()->required(),
             Slug::make('slug')->label('Address')->from('title')->prefix('/projects/'),
             Image::make('cover')->label('Cover'),
-            Blocks::make('content')->label('Content')->allow([TextBlock::class]),
+            Blocks::make('content')->label('Content'),
         ];
     }
 }
@@ -291,6 +290,14 @@ handle in the margin drags a block and opens its actions: move it (Alt+Shift+↑
 (⌘/Ctrl+Shift+D) or delete it. A block shows in the menu with its `$icon` (a Lucide name, such as `image` or `quote`) and
 its `$description`.
 
+A `Blocks` field offers three blocks out of the box: `TextBlock` (`body`), `ImageBlock` (`image`, `alt`,
+`caption`) and `QuoteBlock` (`quote`, `author`), of `AdminPhp\Blocks`. Make your own with
+`php artisan adminphp:make:block Gallery`, and list the blocks to offer with `allow()`:
+
+```php
+Blocks::make('content')->allow([...Blocks::DEFAULTS, GalleryBlock::class]),
+```
+
 `renderBlocks()` renders each block with the view named after its type, in `resources/views/blocks`
 (see `adminphp.blocks.views`). The view receives the block as `$block` and the content as `$item`:
 
@@ -302,7 +309,10 @@ its `$description`.
 <x-adminphp::image :media="$block->media('image')" :alt="$block->translated('alt')" />
 ```
 
-A block without its view shows the file to create while `APP_DEBUG` is on, and nothing in production.
+The blocks out of the box come with a plain view, without any class. Write your own at the paths above,
+or copy theirs there to change them: `php artisan vendor:publish --tag=adminphp-blocks`.
+
+Any other block without its view shows the file to create while `APP_DEBUG` is on, and nothing in production.
 When a model has several Blocks fields, name the one to render, and give other views by block type
 when a place needs them: `$project->renderBlocks('sidebar', ['quote' => 'blocks.quote-small'])`.
 

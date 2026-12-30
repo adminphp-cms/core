@@ -30,6 +30,11 @@ abstract class Block
     protected int $version = 1;
 
     /**
+     * View of the block on the site when the application has none for its type.
+     */
+    protected ?string $view = null;
+
+    /**
      * @return array<int, Field>
      */
     abstract public function form(): array;
@@ -66,6 +71,11 @@ abstract class Block
     public function icon(): string
     {
         return $this->icon;
+    }
+
+    public function view(): ?string
+    {
+        return $this->view;
     }
 
     public function version(): int

@@ -22,4 +22,25 @@ return [
         'add' => 'Ajouter un bloc',
         'settings' => 'Bloc : :title',
     ],
+    'types' => [
+        'text' => [
+            'title' => 'Texte',
+            'description' => 'Paragraphes, titres et listes',
+            'body' => 'Texte',
+        ],
+        'image' => [
+            'title' => 'Image',
+            'description' => 'Une photo et sa légende',
+            'image' => 'Image',
+            'alt' => 'Texte alternatif',
+            'alt_note' => 'Décrit l’image aux personnes qui ne la voient pas.',
+            'caption' => 'Légende',
+        ],
+        'quote' => [
+            'title' => 'Citation',
+            'description' => 'Une phrase et son auteur',
+            'quote' => 'Citation',
+            'author' => 'Auteur',
+        ],
+    ],
 ];

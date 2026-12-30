@@ -56,7 +56,7 @@ class MakeBlockCommand extends Command
         $this->components->twoColumnDetail($relativePath, '<fg=green;options=bold>CREATED</>');
         $this->components->info("Block [{$class}] created, stored with the type \"{$type}\".");
         $this->components->bulletList([
-            "Allow it in a Blocks field: Blocks::make('content')->allow([{$class}::class])",
+            "Allow it in a Blocks field: Blocks::make('content')->allow([...Blocks::DEFAULTS, {$class}::class])",
             "Render it on the site where \$block->type is \"{$type}\", reading its fields with \$block->translated('text')",
         ]);
 

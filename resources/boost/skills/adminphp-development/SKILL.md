@@ -88,11 +88,13 @@ Every field has `label()`, `translatable()`, `required()`, `note()`, `placeholde
 
 ## Blocks
 
+A `Blocks` field offers `TextBlock` (`body`), `ImageBlock` (`image`, `alt`, `caption`) and `QuoteBlock` (`quote`, `author`) of `AdminPhp\Blocks` by default, each with a plain view. `allow()` replaces the list: keep them with `...Blocks::DEFAULTS`. Copy their views to restyle them: `php artisan vendor:publish --tag=adminphp-blocks`.
+
 ```bash
 php artisan adminphp:make:block Gallery
 ```
 
-A block extends `AdminPhp\Blocks\Block`, declares its fields in `form()` (no `Blocks` or `Slug`), and is stored with the type `gallery`. Allow it with `Blocks::make('content')->allow([GalleryBlock::class])`. Its view is `resources/views/blocks/gallery.blade.php`, which receives `$block` and `$item`:
+A block extends `AdminPhp\Blocks\Block`, declares its fields in `form()` (no `Blocks` or `Slug`), and is stored with the type `gallery`. Allow it with `Blocks::make('content')->allow([...Blocks::DEFAULTS, GalleryBlock::class])`. Its view is `resources/views/blocks/gallery.blade.php`, which receives `$block` and `$item`:
 
 ```blade
 <figure>

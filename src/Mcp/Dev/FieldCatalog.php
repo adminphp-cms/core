@@ -155,13 +155,13 @@ class FieldCatalog
             ],
             'blocks' => [
                 'class' => Blocks::class,
-                'stores' => 'Blocks of content in the adminphp_blocks table (model: HasBlocks; no column). Each block is a class made by adminphp:make:block; on the site: $item->blocks, $block->type, $block->translated(\'field\'), ->richText(), ->media(), ->files(), ->related(). Cannot be translatable: translate the fields of the blocks.',
+                'stores' => 'Blocks of content in the adminphp_blocks table (model: HasBlocks; no column). Offers the text, image and quote blocks of AdminPHP by default; each other block is a class made by adminphp:make:block; on the site: $item->blocks, $block->type, $block->translated(\'field\'), ->richText(), ->media(), ->files(), ->related(). Cannot be translatable: translate the fields of the blocks.',
                 'column' => null,
                 'cast' => null,
                 'methods' => [
-                    'allow(array $blockClasses)' => 'Blocks offered.',
+                    'allow(array $blockClasses)' => 'The only blocks offered; Blocks::DEFAULTS holds those of AdminPHP.',
                 ],
-                'example' => "Blocks::make('content')->allow([TextBlock::class, ImageBlock::class])",
+                'example' => "Blocks::make('content')->allow([...Blocks::DEFAULTS, GalleryBlock::class])",
             ],
         ];
     }

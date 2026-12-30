@@ -12,6 +12,7 @@ import UiField from '../ui/UiField.vue'
 import UiIcon from '../ui/UiIcon.vue'
 import UiInput from '../ui/UiInput.vue'
 import { controlClasses } from '../ui/controlClasses'
+import { assistants, type Assistant } from './assistants'
 
 /**
  * The access keys the user gives to AI clients to reach the MCP server with their account.
@@ -24,7 +25,8 @@ const toast = useToast()
 const tokens = ref<AccessToken[]>([])
 const isLoading = ref(true)
 const hasLoadFailed = ref(false)
-const name = ref('Claude Code')
+const assistant = ref<Assistant>(assistants[0])
+const name = ref(assistant.value.label)
 const days = ref(props.mcp.defaultTokenLifetime)
 const canWrite = ref(false)
 const errors = ref<ValidationErrors>({})
@@ -37,7 +39,22 @@ const copied = ref<string | null>(null)
 /** Named after the site, so the keys of several sites live side by side in the same client. */
 const serverName = new URL(props.mcp.url).hostname.replace(/[^a-z0-9]+/gi, '-')
 
-const command = computed(() => `claude mcp add --transport http ${serverName} ${props.mcp.url} --header "Authorization: Bearer ${plainTextToken.value}"`)
+const snippet = computed(() => assistant.value.snippet(serverName, props.mcp.url, plainTextToken.value ?? ''))
+
+const assistantButtonClass = [
+    'flex h-full items-center rounded-sm border border-transparent px-3 max-sm:flex-1 max-sm:justify-center max-sm:px-1',
+    'text-sm font-medium text-muted transition-[background,color]',
+    'hover:not-aria-pressed:text-ink aria-pressed:border-ring-control aria-pressed:bg-surface aria-pressed:text-strong',
+]
+
+/** The key is named after its assistant, unless the user typed a name. */
+function choose(option: Assistant): void {
+    if (name.value.trim() === '' || name.value === assistant.value.label) {
+        name.value = option.label
+    }
+
+    assistant.value = option
+}
 
 onMounted(async () => {
     try {
@@ -145,15 +162,27 @@ async function copy(text: string): Promise<void> {
                 </li>
             </ul>
 
+            <div class="flex flex-col gap-1.5">
+                <span id="assistant-label" class="text-sm font-medium text-ink">{{ t('account.tokens.assistant') }}</span>
+                <div class="flex h-8.5 w-fit gap-0.5 rounded-md bg-accent-soft p-[3px] max-sm:w-full" role="group" aria-labelledby="assistant-label">
+                    <button v-for="option in assistants" :key="option.name" type="button" :class="assistantButtonClass" :aria-pressed="assistant.name === option.name" @click="choose(option)">
+                        {{ option.label }}
+                    </button>
+                </div>
+                <small class="text-xs text-faint">{{ t(`account.tokens.assistants.${assistant.name}.works_with`) }}</small>
+            </div>
+
             <div v-if="plainTextToken" class="flex flex-col gap-3 rounded-md border border-ring-control bg-sunken p-4" role="status">
                 <div class="flex flex-col gap-0.5">
                     <b class="font-semibold text-strong">{{ t('account.tokens.created') }}</b>
                     <p class="text-sm text-muted">{{ t('account.tokens.created_hint') }}</p>
                 </div>
-                <pre class="rounded-md border border-ring-control bg-surface p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink select-all">{{ command }}</pre>
+                <p class="text-sm text-ink">{{ t(`account.tokens.assistants.${assistant.name}.program`) }}</p>
+                <pre class="rounded-md border border-ring-control bg-surface p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink select-all">{{ snippet }}</pre>
+                <p class="text-sm text-ink">{{ t(`account.tokens.assistants.${assistant.name}.online`) }}</p>
                 <div class="flex flex-wrap gap-2">
-                    <UiButton variant="primary" @click="copy(command)">
-                        <UiIcon :name="copied === command ? 'check' : 'copy'" :size="14" /> {{ copied === command ? t('account.tokens.copied') : t('account.tokens.copy_command') }}
+                    <UiButton variant="primary" @click="copy(snippet)">
+                        <UiIcon :name="copied === snippet ? 'check' : 'copy'" :size="14" /> {{ copied === snippet ? t('account.tokens.copied') : t('account.tokens.copy_snippet') }}
                     </UiButton>
                     <UiButton @click="copy(plainTextToken)">
                         <UiIcon :name="copied === plainTextToken ? 'check' : 'copy'" :size="14" /> {{ copied === plainTextToken ? t('account.tokens.copied') : t('account.tokens.copy_token') }}

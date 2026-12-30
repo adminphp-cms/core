@@ -3,6 +3,7 @@
 namespace AdminPhp\Http\Controllers;
 
 use AdminPhp\AdminPhp;
+use AdminPhp\Auth\PasswordMark;
 use AdminPhp\Http\Controllers\Concerns\ChecksCurrentPassword;
 use AdminPhp\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -42,7 +43,7 @@ class AccountController
         return response()->json(['data' => $user->toAdminArray()]);
     }
 
-    public function updatePassword(Request $request): JsonResponse
+    public function updatePassword(Request $request, PasswordMark $passwordMark): JsonResponse
     {
         $user = $this->currentUser();
 
@@ -62,7 +63,9 @@ class AccountController
             $user->accessTokens()->delete();
         }
 
+        // The sessions open elsewhere keep the mark of the former password, which closes them.
         $request->session()->regenerate();
+        $passwordMark->put($request, $user);
 
         return response()->json([
             'data' => $user->toAdminArray(),

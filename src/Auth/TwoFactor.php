@@ -41,7 +41,7 @@ class TwoFactor
 
     protected const PASSED_KEY = 'adminphp.two_factor_passed';
 
-    public function __construct(protected AdminPhp $adminPhp, protected Totp $totp) {}
+    public function __construct(protected AdminPhp $adminPhp, protected Totp $totp, protected PasswordMark $passwordMark) {}
 
     /**
      * Keeps the password step in the session and asks for the code: nobody is logged in yet.
@@ -52,7 +52,7 @@ class TwoFactor
         $request->session()->put(self::CHALLENGE_KEY, [
             'user_id' => $user->getKey(),
             // The step is worth nothing once the password has changed.
-            'password' => hash('sha256', (string) $user->password),
+            'password' => $this->passwordMark->of($user),
             'remember' => $remember,
             'expires_at' => now()->addMinutes(self::CHALLENGE_LIFETIME)->getTimestamp(),
         ]);
@@ -70,7 +70,7 @@ class TwoFactor
         $challenge = $request->session()->get(self::CHALLENGE_KEY);
         $user = is_array($challenge) && $challenge['expires_at'] > now()->getTimestamp() ? User::query()->find($challenge['user_id']) : null;
 
-        if ($user === null || ! $user->isActive() || ! $user->hasTwoFactor() || ! hash_equals($challenge['password'], hash('sha256', (string) $user->password))) {
+        if ($user === null || ! $user->isActive() || ! $user->hasTwoFactor() || ! hash_equals($challenge['password'], $this->passwordMark->of($user))) {
             $request->session()->forget(self::CHALLENGE_KEY);
 
             throw ValidationException::withMessages(['expired' => $this->adminPhp->trans('messages.two_factor.expired')]);

@@ -13,7 +13,7 @@ class ListMedias
 
     /**
      * @param  array{search?: string, type?: string|null, page?: int}  $options
-     * @return array{data: array<int, array<string, mixed>>, meta: array{currentPage: int, lastPage: int, total: int}}
+     * @return array{data: array<int, array<string, mixed>>, meta: array{currentPage: int, lastPage: int, perPage: int, total: int}}
      */
     public function handle(array $options = []): array
     {
@@ -34,6 +34,7 @@ class ListMedias
             'meta' => [
                 'currentPage' => $medias->currentPage(),
                 'lastPage' => $medias->lastPage(),
+                'perPage' => $medias->perPage(),
                 'total' => $medias->total(),
             ],
         ];

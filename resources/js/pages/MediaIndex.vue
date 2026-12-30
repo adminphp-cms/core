@@ -6,11 +6,13 @@ import FocalPointPicker from '../components/media/FocalPointPicker.vue'
 import MediaPreview from '../components/media/MediaPreview.vue'
 import UploadDropzone from '../components/media/UploadDropzone.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import LoadMore from '../components/ui/LoadMore.vue'
 import PageIntro from '../components/ui/PageIntro.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
+import { usePagedList } from '../composables/usePagedList'
 import { useToast } from '../composables/useToast'
 import { formatBytes, formatDateTime } from '../format'
 import { t, tc } from '../i18n'
@@ -19,10 +21,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { Media, MediaUsage } from '../types'
 
 const mediasStore = useMediasStore()
-const medias = ref<Media[]>([])
-const total = ref(0)
 const search = ref('')
-const isLoaded = ref(false)
 const selected = ref<Media | null>(null)
 const copied = ref(false)
 const isDeleting = ref(false)
@@ -33,13 +32,12 @@ const toast = useToast()
  */
 const detailLayoutClasses = 'grid grid-cols-[minmax(0,1fr)_300px] items-start gap-4 max-lg:flex max-lg:flex-col-reverse'
 
-async function load(): Promise<void> {
-    const response = await api.medias(search.value.trim())
+const { items: medias, total, isLoaded, isLoadingMore, hasMore, load, loadMore } = usePagedList<Media>(async (page) => {
+    const response = await api.medias(search.value.trim(), undefined, page)
     response.data.forEach(mediasStore.remember)
-    medias.value = response.data
-    total.value = response.meta.total
-    isLoaded.value = true
-}
+
+    return response
+})
 
 /**
  * Loads the contents using the selected image; the listing only knows how many there are.
@@ -158,6 +156,7 @@ onMounted(load)
                         :title="search ? t('media.library.no_files_for', { search }) : t('media.library.empty')"
                         :description="t('media.library.empty_hint')"
                     />
+                    <LoadMore v-if="hasMore" :shown="medias.length" :total="total" :is-loading="isLoadingMore" @more="loadMore" />
                 </UiCard>
 
                 <UiCard

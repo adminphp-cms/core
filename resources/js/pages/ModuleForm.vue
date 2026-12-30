@@ -14,6 +14,7 @@ import UiButton from '../components/ui/UiButton.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import FieldRenderer from '../fields/FieldRenderer.vue'
+import { keepNewerEdits, snapshot } from '../fields/keepNewerEdits'
 import { isFieldVisible } from '../fields/visibility'
 import { initialValue } from '../fields/initialValues'
 import { formatDuration } from '../format'
@@ -33,6 +34,8 @@ const values = ref<FormValues>({})
 const itemTitle = ref('')
 const isDirty = ref(false)
 const isSaving = ref(false)
+/** The page is about to be left for another one: the form is frozen, as edits would be lost. */
+const isLeaving = ref(false)
 /** The editor only shows once the schema and the item are there, so nothing empty can be saved. */
 const isLoaded = ref(false)
 
@@ -176,18 +179,31 @@ const localesWithGaps = computed(() =>
         : config.locales.filter((locale) => locale !== config.defaultLocale && hasMissingTranslation(schema.value!.fields, values.value, locale)),
 )
 
-async function applyItem(item: Item): Promise<void> {
-    values.value = item.values
+/** What the form holds, publication window included. */
+function currentForm() {
+    return { values: snapshot(values.value), publishStartAt: publishStartAt.value, publishEndAt: publishEndAt.value }
+}
+
+/** Shows the saved item, keeping what was edited since the form was `sent`. */
+async function applyItem(item: Item, sent = currentForm()): Promise<void> {
+    const { values: newValues, hasNewerEdits } = keepNewerEdits(item.values, values.value, sent.values)
+
+    values.value = newValues
     itemTitle.value = item.title
     publication.value = item.publication
 
     if (item.publication !== null) {
-        publishStartAt.value = toLocalInput(item.publication.publishStartAt)
-        publishEndAt.value = toLocalInput(item.publication.publishEndAt)
+        if (publishStartAt.value === sent.publishStartAt) {
+            publishStartAt.value = toLocalInput(item.publication.publishStartAt)
+        }
+
+        if (publishEndAt.value === sent.publishEndAt) {
+            publishEndAt.value = toLocalInput(item.publication.publishEndAt)
+        }
     }
 
     await nextTick()
-    isDirty.value = false
+    isDirty.value = hasNewerEdits
 }
 
 async function loadRevisions(id: string): Promise<void> {
@@ -199,11 +215,15 @@ async function loadRevisions(id: string): Promise<void> {
  */
 async function run(action: () => Promise<Item>, successMessage: string): Promise<Item | null> {
     isSaving.value = true
+    // A new item opens on its own page once saved: nothing can be typed until then.
+    isLeaving.value = !props.id
     editor.errors = {}
+
+    const sent = currentForm()
 
     try {
         const item = await action()
-        await applyItem(item)
+        await applyItem(item, sent)
         toast.success(successMessage)
         modulesStore.loadModules()
 
@@ -229,6 +249,7 @@ async function run(action: () => Promise<Item>, successMessage: string): Promise
         return null
     } finally {
         isSaving.value = false
+        isLeaving.value = false
     }
 }
 
@@ -293,6 +314,7 @@ async function duplicate(): Promise<void> {
     }
 
     isSaving.value = true
+    isLeaving.value = true
 
     try {
         const copy = await api.duplicateItem(props.module, props.id)
@@ -305,6 +327,7 @@ async function duplicate(): Promise<void> {
         toast.error(t('form.errors.duplicate_failed'))
     } finally {
         isSaving.value = false
+        isLeaving.value = false
     }
 }
 
@@ -314,6 +337,7 @@ async function trash(): Promise<void> {
     }
 
     isSaving.value = true
+    isLeaving.value = true
 
     try {
         await api.trashItem(props.module, props.id)
@@ -326,6 +350,7 @@ async function trash(): Promise<void> {
         toast.error(t('form.errors.trash_failed'))
     } finally {
         isSaving.value = false
+        isLeaving.value = false
     }
 }
 
@@ -483,7 +508,7 @@ onMounted(async () => {
 
         <div v-else-if="schema" :class="{ [inspectorLayoutClass]: hasSideColumn }">
             <div :class="canvasClass">
-                <div :class="[docClass, { 'opacity-70': isReadOnly }]" :inert="isReadOnly || undefined">
+                <div :class="[docClass, { 'opacity-70': isReadOnly }]" :inert="isReadOnly || isLeaving || undefined">
                     <FieldRenderer
                         v-for="(field, index) in contentFields"
                         v-show="isFieldVisible(field, values)"
@@ -518,7 +543,7 @@ onMounted(async () => {
                         :path="field.name"
                         layout="stacked"
                         :class="{ 'opacity-70': isReadOnly }"
-                        :inert="isReadOnly || undefined"
+                        :inert="isReadOnly || isLeaving || undefined"
                     />
                 </template>
             </PublicationPanel>

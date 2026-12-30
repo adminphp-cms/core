@@ -10,6 +10,26 @@ export const useSessionStore = defineStore('session', () => {
     const user = ref<AdminUser | null>(null)
     const isLoaded = ref(false)
 
+    /** Whether the password is asked again over the current page, its session having expired. */
+    const isExpired = ref(false)
+    let resolveExpired: (isLoggedIn: boolean) => void = () => {}
+    let expired: Promise<boolean> | null = null
+
+    /** Asks the user to log in again; every request refused meanwhile waits for the same answer. */
+    function askToLogInAgain(): Promise<boolean> {
+        isExpired.value = true
+        expired ??= new Promise((resolve) => (resolveExpired = resolve))
+
+        return expired
+    }
+
+    /** Ends that question: the user logged in again, or gave up. */
+    function resume(isLoggedIn: boolean): void {
+        isExpired.value = false
+        expired = null
+        resolveExpired(isLoggedIn)
+    }
+
     async function load(): Promise<void> {
         user.value = await api.currentUser()
         isLoaded.value = true
@@ -38,5 +58,5 @@ export const useSessionStore = defineStore('session', () => {
         user.value = null
     }
 
-    return { user, isLoaded, load, login, logout, set, forget }
+    return { user, isLoaded, isExpired, askToLogInAgain, resume, load, login, logout, set, forget }
 })

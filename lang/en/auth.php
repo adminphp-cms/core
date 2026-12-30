@@ -11,6 +11,11 @@ return [
         'submitting' => 'Logging in…',
         'failed' => 'Login failed. Try again.',
     ],
+    'expired' => [
+        'title' => 'Log in again',
+        'lead' => 'Your session has expired. What you wrote is still on this page: enter your password to carry on.',
+        'leave' => 'Go to the login page',
+    ],
     'forgot' => [
         'title' => 'Forgot password',
         'lead' => 'Enter your email: we will send you a link to choose a new password.',

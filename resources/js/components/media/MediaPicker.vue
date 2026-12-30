@@ -2,9 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
 import { t } from '../../i18n'
+import { usePagedList } from '../../composables/usePagedList'
 import { useMediasStore } from '../../stores/medias'
 import type { Media } from '../../types'
 import EmptyState from '../ui/EmptyState.vue'
+import LoadMore from '../ui/LoadMore.vue'
 import UiIcon from '../ui/UiIcon.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
 import MediaGrid from './MediaGrid.vue'
@@ -19,16 +21,14 @@ const emit = defineEmits<{ pick: [media: Media]; close: [] }>()
 
 const mediasStore = useMediasStore()
 const dialog = ref<HTMLDialogElement | null>(null)
-const medias = ref<Media[]>([])
 const search = ref('')
-const isLoaded = ref(false)
 
-async function load(): Promise<void> {
-    const response = await api.medias(search.value.trim(), props.kind === 'image' ? 'image' : undefined)
+const { items: medias, total, isLoaded, isLoadingMore, hasMore, load, loadMore } = usePagedList<Media>(async (page) => {
+    const response = await api.medias(search.value.trim(), props.kind === 'image' ? 'image' : undefined, page)
     response.data.forEach(mediasStore.remember)
-    medias.value = response.data
-    isLoaded.value = true
-}
+
+    return response
+})
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -76,6 +76,7 @@ onMounted(() => {
                 :title="search ? t('media.picker.no_results_for', { search }) : t('media.picker.empty')"
                 :description="kind === 'image' ? t('media.picker.empty_image_hint') : t('media.picker.empty_file_hint')"
             />
+            <LoadMore v-if="hasMore" :shown="medias.length" :total="total" :is-loading="isLoadingMore" @more="loadMore" />
         </div>
     </dialog>
 </template>

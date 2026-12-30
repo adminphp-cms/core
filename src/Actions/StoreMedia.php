@@ -15,14 +15,17 @@ use Illuminate\Support\Str;
  */
 class StoreMedia
 {
-    public function __construct(protected AdminPhp $adminPhp) {}
+    public function __construct(
+        protected AdminPhp $adminPhp,
+        protected ReadImageDimensions $readImageDimensions,
+    ) {}
 
     public function handle(UploadedFile $file): Media
     {
         $disk = (string) config('adminphp.media.disk', 'public');
         $path = $file->storeAs((string) config('adminphp.media.directory', 'adminphp'), $this->fileName($file), $disk);
 
-        [$width, $height] = $this->dimensions($file);
+        [$width, $height] = $this->readImageDimensions->handle($file->getRealPath());
 
         $media = Media::query()->create([
             'disk' => $disk,
@@ -54,15 +57,5 @@ class StoreMedia
         }
 
         return Str::random(40).'.'.$extension;
-    }
-
-    /**
-     * @return array{0: int|null, 1: int|null}
-     */
-    protected function dimensions(UploadedFile $file): array
-    {
-        $size = @getimagesize($file->getRealPath());
-
-        return $size === false ? [null, null] : [$size[0], $size[1]];
     }
 }

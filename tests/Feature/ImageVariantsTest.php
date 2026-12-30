@@ -101,3 +101,52 @@ it('renders a responsive image with the blade component', function () {
 it('renders nothing for a missing image', function () {
     expect(trim(Blade::render('<x-adminphp::image :media="null" />')))->toBe('');
 });
+
+/**
+ * A photo taken upright by a phone: stored lying on its side, its left half (red) being the top.
+ */
+function uprightPhoto(): UploadedFile
+{
+    $image = imagecreatetruecolor(1200, 800);
+    imagefilledrectangle($image, 0, 0, 599, 799, imagecolorallocate($image, 255, 0, 0));
+    imagefilledrectangle($image, 600, 0, 1199, 799, imagecolorallocate($image, 0, 0, 255));
+
+    ob_start();
+    imagejpeg($image);
+    $jpeg = (string) ob_get_clean();
+
+    // An Exif block holding only the orientation 6: "turn by a quarter clockwise".
+    $exif = "Exif\0\0II*\0".pack('V', 8).pack('v', 1).pack('vvVvv', 0x0112, 3, 1, 6, 0).pack('V', 0);
+
+    return UploadedFile::fake()->createWithContent('photo.jpg', substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2));
+}
+
+it('keeps an upright phone photo upright', function (string $driver) {
+    if (! extension_loaded($driver)) {
+        $this->markTestSkipped("The {$driver} extension is not installed.");
+    }
+
+    config(['adminphp.media.driver' => $driver]);
+
+    $id = $this->post('/admin/api/medias', ['file' => uprightPhoto()], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+    $media = Media::query()->findOrFail($id);
+
+    $copy = imagecreatefromstring(Storage::disk('public')->get($media->variants['sm']['path']));
+    $top = imagecolorsforindex($copy, imagecolorat($copy, 240, 20));
+    $bottom = imagecolorsforindex($copy, imagecolorat($copy, 240, 700));
+
+    expect([$media->width, $media->height])->toBe([800, 1200])
+        ->and($media->variants['sm'])->toMatchArray(['width' => 480, 'height' => 720])
+        ->and($top['red'])->toBeGreaterThan(200)
+        ->and($bottom['blue'])->toBeGreaterThan(200);
+})->with(['gd', 'imagick']);
+
+it('corrects the dimensions of a phone photo already in the library when its copies are made again', function () {
+    $id = $this->post('/admin/api/medias', ['file' => uprightPhoto()], ['Accept' => 'application/json'])->json('data.id');
+    $media = Media::query()->findOrFail($id);
+    $media->update(['width' => 1200, 'height' => 800]);
+
+    $this->artisan('adminphp:media:regenerate')->assertSuccessful();
+
+    expect([$media->fresh()->width, $media->fresh()->height])->toBe([800, 1200]);
+});

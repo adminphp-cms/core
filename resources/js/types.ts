@@ -301,10 +301,14 @@ export interface ListingQuery {
     page: number
 }
 
-export interface ListingMeta {
+export interface PageMeta {
     currentPage: number
     lastPage: number
+    perPage: number
     total: number
+}
+
+export interface ListingMeta extends PageMeta {
     sort: string | null
     view: ListingView | null
     filters: Record<string, string>

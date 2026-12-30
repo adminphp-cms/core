@@ -2,7 +2,10 @@
 
 use AdminPhp\AdminPhp;
 use AdminPhp\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     RateLimiter::clear('adminphp-login|claire@example.com|127.0.0.1');
@@ -66,4 +69,30 @@ it('lets the application restrict logged in admin users further', function () {
     app(AdminPhp::class)->auth(fn ($request) => $request->ip() === '10.0.0.1');
 
     $this->getJson('/admin/api/modules')->assertForbidden();
+});
+
+it('keeps the id of the admin user out of the sessions table, made for the users of the site', function () {
+    Schema::create('sessions', function (Blueprint $table) {
+        $table->string('id')->primary();
+        $table->foreignId('user_id')->nullable();
+        $table->string('ip_address', 45)->nullable();
+        $table->text('user_agent')->nullable();
+        $table->longText('payload');
+        $table->integer('last_activity');
+    });
+    config(['session.driver' => 'database']);
+    User::factory()->create(['email' => 'claire@example.com', 'password' => 'secret-password']);
+
+    $this->postJson('/admin/api/session', ['email' => 'claire@example.com', 'password' => 'secret-password'])->assertOk();
+    $this->getJson('/admin/api/modules')->assertOk();
+
+    expect(DB::table('sessions')->count())->toBeGreaterThan(0)
+        ->and(DB::table('sessions')->whereNotNull('user_id')->count())->toBe(0)
+        ->and(auth()->getDefaultDriver())->toBe('web');
+});
+
+it('gives guests a CSRF token, for a page open longer than its session', function () {
+    $token = $this->getJson('/admin/api/session/token')->assertOk()->json('csrfToken');
+
+    expect($token)->toBeString()->toBe(session()->token());
 });

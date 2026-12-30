@@ -50,6 +50,8 @@ return [
         'leave_confirm' => 'Vos modifications ne sont pas enregistrées. Quitter quand même ?',
     ],
     'nav' => [
+        'open_menu' => 'Ouvrir le menu',
+        'close_menu' => 'Fermer le menu',
         'main' => 'Navigation principale',
         'home_label' => 'AdminPHP, tableau de bord',
         'view_site' => 'Voir le site',

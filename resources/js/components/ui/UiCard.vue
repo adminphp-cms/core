@@ -23,7 +23,7 @@ provide(cardContextKey, true)
                 <h2 v-if="title" class="whitespace-nowrap text-md font-semibold tracking-[-0.01em] text-strong">{{ title }}</h2>
                 <p v-if="description" class="text-sm text-muted">{{ description }}</p>
             </div>
-            <div v-if="$slots.actions" class="flex flex-none items-center gap-2"><slot name="actions" /></div>
+            <div v-if="$slots.actions" class="flex flex-none items-center gap-2 max-md:w-full"><slot name="actions" /></div>
         </header>
 
         <!-- `ui-card-body` stays as a hook for page rules such as `.inspector .ui-card-body`. -->

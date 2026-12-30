@@ -7,6 +7,7 @@ import { config } from '../config'
 import PreviewPanel from '../components/PreviewPanel.vue'
 import PublicationPanel from '../components/PublicationPanel.vue'
 import { provideFormContext } from '../composables/useFormContext'
+import { useMediaQuery } from '../composables/useMediaQuery'
 import { useToast } from '../composables/useToast'
 import { useAutosave } from '../composables/useAutosave'
 import { useEditLock } from '../composables/useEditLock'
@@ -50,18 +51,12 @@ const revisions = ref<RevisionSummary[]>([])
 const isPreviewOpen = ref(false)
 const isPreviewFullScreen = ref(false)
 /** Wide enough for the text and the page side by side. */
-const wideScreen = window.matchMedia('(min-width: 1100px)')
-const isWide = ref(wideScreen.matches)
-const onWidthChange = (event: MediaQueryListEvent): void => {
-    isWide.value = event.matches
-}
-wideScreen.addEventListener('change', onWidthChange)
+const isWide = useMediaQuery('(min-width: 1100px)')
 
 const isPreviewBeside = computed(() => isPreviewOpen.value && isWide.value && !isPreviewFullScreen.value)
 watch(isPreviewBeside, (isBeside) => (editor.isPreviewBeside = isBeside))
 
 onBeforeUnmount(() => {
-    wideScreen.removeEventListener('change', onWidthChange)
     editor.isPreviewBeside = false
 })
 

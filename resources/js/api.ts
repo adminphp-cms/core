@@ -1,5 +1,5 @@
 import { config } from './config'
-import type { ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, PageMeta, ModuleSchema, ModuleSummary, PublishOptions, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
+import type { ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, PageMeta, ModuleSchema, ModuleSummary, PublishOptions, ResumeEntry, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
 
 export class ApiError extends Error {
     constructor(
@@ -165,6 +165,7 @@ export const api = {
         return request<{ data: Media }>('POST', 'medias', body).then((response) => response.data)
     },
 
+    resume: () => request<{ data: ResumeEntry[] }>('GET', 'resume').then((response) => response.data),
     activity: () => request<{ data: ActivityEntry[] }>('GET', 'activity').then((response) => response.data),
 
     modules: () => request<{ data: ModuleSummary[] }>('GET', 'modules').then((response) => response.data),

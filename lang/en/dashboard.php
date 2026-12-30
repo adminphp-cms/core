@@ -13,6 +13,12 @@ return [
         'title' => 'No modules yet',
         'description' => 'Declare your modules in the application with AdminPhp::registerModules().',
     ],
+    'resume' => [
+        'title' => 'Pick up where you left off',
+        'description' => 'Your changes to publish, and the contents the team has not put online yet.',
+        'pending' => 'Changes to publish',
+        'unpublished' => 'Not published yet',
+    ],
     'modules' => [
         'create_in' => 'Create in :module',
         'published' => ':count live',

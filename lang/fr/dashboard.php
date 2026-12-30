@@ -13,6 +13,12 @@ return [
         'title' => 'Aucun module pour l’instant',
         'description' => 'Déclarez vos modules dans l’application avec AdminPhp::registerModules().',
     ],
+    'resume' => [
+        'title' => 'Reprendre où vous en étiez',
+        'description' => 'Vos modifications à publier et les contenus que l’équipe n’a pas encore mis en ligne.',
+        'pending' => 'À publier',
+        'unpublished' => 'Jamais publié',
+    ],
     'modules' => [
         'create_in' => 'Créer dans :module',
         'published' => ':count en ligne',

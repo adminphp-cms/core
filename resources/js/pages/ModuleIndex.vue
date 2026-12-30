@@ -2,16 +2,17 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQuery } from 'vue-router'
 import { api } from '../api'
+import ItemCards from '../components/listing/ItemCards.vue'
+import ListingCell from '../components/listing/ListingCell.vue'
 import SortableTree from '../components/listing/SortableTree.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import PageIntro from '../components/ui/PageIntro.vue'
-import UiBadge from '../components/ui/UiBadge.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { controlClasses } from '../components/ui/controlClasses'
+import { NARROW_SCREEN, useMediaQuery } from '../composables/useMediaQuery'
 import { useToast } from '../composables/useToast'
-import { formatDate, formatDateTime, visibilityBadges } from '../format'
 import { t, tc } from '../i18n'
 import { useModulesStore } from '../stores/modules'
 import type { BulkAction, ItemPlacement, ItemSummary, ListingColumn, ListingMeta, ListingQuery, ListingView, ModuleSchema } from '../types'
@@ -209,7 +210,18 @@ watch(
 
 const hasCriteria = computed(() => query.value.search !== '' || query.value.view !== 'all' || Object.keys(query.value.filters).length > 0)
 const isModuleEmpty = computed(() => !hasCriteria.value && meta.value?.total === 0)
-const columns = computed(() => schema.value?.listing.columns ?? [])
+/** A column with nothing in any row of the page takes room for nothing, unless it orders the list. */
+const columns = computed(() =>
+    (schema.value?.listing.columns ?? []).filter(
+        (column) =>
+            ['title', 'status'].includes(column.type) ||
+            items.value.length === 0 ||
+            activeSort.value?.replace(/^-/, '') === column.name ||
+            items.value.some((item) => ![null, undefined, '', false].includes(item.cells[column.name] as null)),
+    ),
+)
+const sortableColumns = computed(() => (schema.value?.listing.columns ?? []).filter((column) => column.sortable))
+const isNarrow = useMediaQuery(NARROW_SCREEN)
 
 /** Current sort: the requested one, else the one the server applied. */
 const activeSort = computed(() => query.value.sort ?? meta.value?.sort ?? null)
@@ -301,7 +313,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
 
                 <UiCard :title="cardTitle" :padded="false">
                     <template #actions>
-                        <div v-if="selectedIds.length" class="flex flex-wrap items-center justify-end gap-2">
+                        <div v-if="selectedIds.length" class="flex flex-wrap items-center justify-end gap-2 max-md:w-full max-md:justify-start">
                             <span class="text-sm text-muted tabular-nums">{{ tc('listing.bulk.selected', selectedIds.length) }}</span>
                             <UiButton
                                 v-for="bulk in bulkActions"
@@ -314,11 +326,11 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                             </UiButton>
                             <UiButton :disabled="isRunningBulk" @click="selectedIds = []">{{ t('common.actions.cancel') }}</UiButton>
                         </div>
-                        <div v-else class="flex flex-wrap items-center justify-end gap-2">
+                        <div v-else class="flex flex-wrap items-center justify-end gap-2 max-md:w-full max-md:justify-start">
                             <select
                                 v-for="filter in schema.listing.filters"
                                 :key="filter.name"
-                                :class="[controlClasses, 'h-8 w-auto max-w-44 pr-7', query.filters[filter.name] ? 'border-brand-ring text-ink' : 'text-muted']"
+                                :class="[controlClasses, 'h-8 w-auto max-w-44 pr-7 max-md:max-w-none max-md:flex-[1_1_40%]', query.filters[filter.name] ? 'border-brand-ring text-ink' : 'text-muted']"
                                 :value="query.filters[filter.name] ?? ''"
                                 :aria-label="filter.label"
                                 @change="setFilter(filter.name, ($event.target as HTMLSelectElement).value)"
@@ -342,6 +354,29 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                         @reorder="reorder"
                     />
 
+                    <template v-else-if="isNarrow && items.length > 0">
+                        <div v-if="isSelectable || sortableColumns.length > 0" class="flex items-center gap-3 border-b border-line bg-sunken px-4 py-2 text-sm text-muted">
+                            <label v-if="isSelectable" class="flex flex-none items-center gap-2 py-1.5">
+                                <input type="checkbox" class="size-4.5 accent-[var(--brand)]" :checked="isAllSelected" @change="toggleAll" />
+                                {{ t('listing.select_all') }}
+                            </label>
+                            <select
+                                v-if="sortableColumns.length > 0"
+                                :class="[controlClasses, 'ml-auto h-8 w-auto min-w-0 pr-7']"
+                                :value="query.sort ?? ''"
+                                :aria-label="t('listing.sort.label')"
+                                @change="update({ sort: ($event.target as HTMLSelectElement).value || null })"
+                            >
+                                <option value="">{{ t('listing.sort.default') }}</option>
+                                <template v-for="column in sortableColumns" :key="column.name">
+                                    <option :value="column.name">{{ t('listing.sort.ascending', { column: column.label }) }}</option>
+                                    <option :value="`-${column.name}`">{{ t('listing.sort.descending', { column: column.label }) }}</option>
+                                </template>
+                            </select>
+                        </div>
+                        <ItemCards v-model:selected-ids="selectedIds" :items="items" :columns="columns" :module="module" :is-trash="isTrashView" :is-selectable="isSelectable" />
+                    </template>
+
                     <div v-else class="table-scroll">
                         <table class="listing">
                             <thead>
@@ -353,7 +388,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                                         v-for="column in columns"
                                         :key="column.name"
                                         class="whitespace-nowrap"
-                                        :class="{ 'listing-date': column.type === 'date' || column.type === 'datetime', 'w-14': column.type === 'image' }"
+                                        :class="{ 'listing-date': column.type === 'date' || column.type === 'datetime', 'listing-image': column.type === 'image' }"
                                         :aria-sort="sortIcon(column) === 'arrow-up' ? 'ascending' : sortIcon(column) === 'arrow-down' ? 'descending' : undefined"
                                     >
                                         <button v-if="column.sortable" type="button" :class="headerButtonClass" @click="sortBy(column)">
@@ -379,33 +414,9 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                                     <td
                                         v-for="column in columns"
                                         :key="column.name"
-                                        :class="{ 'listing-status': column.type === 'status', 'listing-date': column.type === 'date' || column.type === 'datetime' }"
+                                        :class="{ 'listing-status': column.type === 'status', 'listing-image': column.type === 'image', 'listing-date': column.type === 'date' || column.type === 'datetime' }"
                                     >
-                                        <span v-if="column.type === 'title' && isTrashView" class="text-muted">{{ item.title }}</span>
-                                        <template v-else-if="column.type === 'title'">
-                                            <RouterLink :to="{ name: 'module.edit', params: { module, id: item.id } }" class="stretched-link">{{ item.title }}</RouterLink>
-                                            <span v-if="column.type === 'title' && item.lockedBy" class="relative ml-2 inline-flex items-center gap-1 text-xs whitespace-nowrap text-warning" :title="t('listing.locked_by', { name: item.lockedBy })">
-                                                <UiIcon name="lock" :size="12" /> {{ item.lockedBy }}
-                                            </span>
-                                        </template>
-
-                                        <UiBadge v-else-if="column.type === 'status' && isTrashView">{{ t('listing.badges.trashed') }}</UiBadge>
-                                        <template v-else-if="column.type === 'status'">
-                                            <UiBadge v-if="item.visibility" :tone="visibilityBadges[item.visibility].tone" dot>{{ visibilityBadges[item.visibility].label }}</UiBadge>
-                                            <UiBadge v-if="item.hasDraft" tone="warning">{{ t('listing.badges.pending') }}</UiBadge>
-                                        </template>
-
-                                        <template v-else-if="column.type === 'image'">
-                                            <img v-if="item.cells[column.name]" :src="String(item.cells[column.name])" alt="" class="h-8 w-11 rounded-xs bg-accent-soft object-cover" />
-                                            <span v-else class="block h-8 w-11 rounded-xs bg-accent-soft" aria-hidden="true" />
-                                        </template>
-
-                                        <UiIcon v-else-if="column.type === 'boolean'" :name="item.cells[column.name] ? 'check' : 'minus'" :size="14" :class="item.cells[column.name] ? 'text-ink' : 'text-faint'" />
-
-                                        <template v-else-if="item.cells[column.name] === null || item.cells[column.name] === ''"><span class="text-faint">—</span></template>
-                                        <template v-else-if="column.type === 'date'">{{ formatDate(String(item.cells[column.name])) }}</template>
-                                        <template v-else-if="column.type === 'datetime'">{{ formatDateTime(String(item.cells[column.name])) }}</template>
-                                        <template v-else>{{ item.cells[column.name] }}</template>
+                                        <ListingCell :item="item" :column="column" :module="module" :is-trash="isTrashView" />
                                     </td>
                                 </tr>
                                 <tr v-if="items.length === 0">

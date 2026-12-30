@@ -7,6 +7,8 @@ return [
     'input_locale' => 'Langue de saisie',
     'incomplete_translation' => 'Traduction incomplète',
     'status' => [
+        'saving' => 'Enregistrement…',
+        'to_correct' => 'Non enregistré : un champ est à corriger',
         'not_saved' => 'Pas encore enregistré',
         'unsaved_changes' => 'Modifications non enregistrées',
         'saved_not_published' => 'Enregistré, non publié',

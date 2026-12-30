@@ -27,6 +27,7 @@
     --color-ring-hover: var(--ring-hover);
 
     --color-brand: var(--brand);
+    --color-brand-solid: var(--brand-solid);
     --color-brand-soft: var(--brand-soft);
     --color-brand-ring: var(--brand-ring);
     --color-focus: var(--focus);

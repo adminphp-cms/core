@@ -7,6 +7,8 @@ return [
     'input_locale' => 'Input language',
     'incomplete_translation' => 'Incomplete translation',
     'status' => [
+        'saving' => 'Saving…',
+        'to_correct' => 'Not saved: a field needs correcting',
         'not_saved' => 'Not saved yet',
         'unsaved_changes' => 'Unsaved changes',
         'saved_not_published' => 'Saved, not published',

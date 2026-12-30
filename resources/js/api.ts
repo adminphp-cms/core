@@ -234,8 +234,8 @@ export const api = {
     createItem: (module: string, values: FormValues) =>
         request<{ data: Item }>('POST', `modules/${module}/items`, values).then((response) => response.data),
 
-    updateItem: (module: string, id: string, values: FormValues) =>
-        request<{ data: Item }>('PUT', `modules/${module}/items/${id}`, values).then((response) => response.data),
+    updateItem: (module: string, id: string, values: FormValues, options: RequestOptions = {}) =>
+        request<{ data: Item }>('PUT', `modules/${module}/items/${id}`, values, options).then((response) => response.data),
 
     publishItem: (module: string, id: string, options: PublishOptions) =>
         request<{ data: Item }>('POST', `modules/${module}/items/${id}/publish`, options).then((response) => response.data),

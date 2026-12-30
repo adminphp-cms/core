@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, provide, ref } from 'vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { t } from '../i18n'
@@ -9,6 +9,7 @@ import { ulid } from '../ulid'
 import FieldRenderer from './FieldRenderer.vue'
 import { isFieldVisible } from './visibility'
 import { defaultValues } from './initialValues'
+import { slashMenuKey } from './textBlocks'
 
 const props = defineProps<{
     field: RepeaterFieldSchema
@@ -17,6 +18,9 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: RepeaterItem[]] }>()
+
+/** A text in a row is not a block of its own: "/" does not insert one there. */
+provide(slashMenuKey, null)
 
 const editor = useEditorStore()
 

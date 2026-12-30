@@ -21,6 +21,18 @@
 
 /* Page shell */
 
+/* Dark in both themes: the tokens used inside take their dark value, warmed by its red. */
+.sidebar {
+    color-scheme: dark;
+    background: var(--sidebar);
+    --surface: rgba(255, 255, 255, 0.07);
+    --accent-soft: rgba(255, 255, 255, 0.1);
+    --muted: #d2c6ca;
+    --faint: #a8979d;
+    --icon: #ab9ba1;
+    --ring-control: rgba(255, 255, 255, 0.12);
+}
+
 .avatar {
     display: grid;
     place-items: center;

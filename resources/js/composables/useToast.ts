@@ -1,15 +1,31 @@
-import { readonly, ref } from 'vue'
+import { readonly, shallowRef } from 'vue'
 
 export type ToastTone = 'success' | 'error'
 
-const state = ref<{ message: string; tone: ToastTone; isVisible: boolean }>({ message: '', tone: 'success', isVisible: false })
+/** A button in the message, to undo what was just done. */
+export interface ToastAction {
+    label: string
+    run: () => void
+}
+
+const state = shallowRef<{ message: string; tone: ToastTone; isVisible: boolean; action: ToastAction | null }>({
+    message: '',
+    tone: 'success',
+    isVisible: false,
+    action: null,
+})
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 
-function show(message: string, tone: ToastTone): void {
+function hide(): void {
     clearTimeout(hideTimer)
-    state.value = { message, tone, isVisible: true }
-    // Errors stay longer: they usually ask the user to do something.
-    hideTimer = setTimeout(() => (state.value = { ...state.value, isVisible: false }), tone === 'error' ? 5000 : 2500)
+    state.value = { ...state.value, isVisible: false, action: null }
+}
+
+function show(message: string, tone: ToastTone, action: ToastAction | null = null): void {
+    clearTimeout(hideTimer)
+    state.value = { message, tone, isVisible: true, action }
+    // Errors and actions stay longer: they ask the user to do something.
+    hideTimer = setTimeout(hide, action ? 8000 : tone === 'error' ? 5000 : 2500)
 }
 
 /**
@@ -19,7 +35,8 @@ function show(message: string, tone: ToastTone): void {
 export function useToast() {
     return {
         state: readonly(state),
-        success: (message: string) => show(message, 'success'),
+        success: (message: string, action?: ToastAction) => show(message, 'success', action),
         error: (message: string) => show(message, 'error'),
+        hide,
     }
 }

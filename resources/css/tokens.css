@@ -1,10 +1,10 @@
 /*
  * AdminPHP design tokens, exposed to Tailwind by theme.css.
  *
- * White cards on a very light grey canvas, outlined with a plain 1px border and no drop
- * shadow; only popovers and toasts float. Figtree in light weights keeps the interface
- * friendly without weight.
- * One accent, the red of the logo, marks where you are; controls stay neutral.
+ * White cards on a mauve grey canvas, outlined with a plain 1px border; only the page being
+ * written has a light shadow, and popovers and toasts float. The sidebar is a very dark tint
+ * of the red of the logo. Figtree in light weights keeps the interface friendly without weight.
+ * One accent, that red, marks where you are; controls stay neutral.
  * Motion is short, colour-only, and never bounces.
  *
  * Colours give their light and dark value with light-dark(): the system setting decides,
@@ -12,28 +12,30 @@
  */
 :root {
     /* Surfaces */
-    --canvas: light-dark(#f7f7f8, #0b0b0d);
+    --canvas: light-dark(#eae8ed, #0b0b0d);
     --surface: light-dark(#ffffff, #131316);
-    --sunken: light-dark(#fafafa, #101013);
-    --hover: light-dark(#f6f6f7, #18181c);
-    --pressed: light-dark(#efeff1, #1e1e23);
+    --sidebar: #2b171c;
+    --sunken: light-dark(#f7f6f8, #101013);
+    --hover: light-dark(#f5f4f7, #18181c);
+    --pressed: light-dark(#ebe9ee, #1e1e23);
     --nav-hover: light-dark(rgba(9, 9, 11, 0.045), rgba(255, 255, 255, 0.05));
 
     /* Text */
     --strong: light-dark(#0b0b0f, #fafafa);
     --ink: light-dark(#27272a, #e4e4e7);
-    --muted: light-dark(#6b6b73, #9d9da8);
-    --faint: light-dark(#9a9aa2, #6e6e78);
-    --icon: light-dark(#a1a1aa, #74747e);
+    --muted: light-dark(#5e5c68, #9d9da8);
+    --faint: light-dark(#807e8a, #6e6e78);
+    --icon: light-dark(#8e8b98, #74747e);
 
     /* Lines and rings */
-    --line: light-dark(#ececee, #24242a);
-    --ring-card: light-dark(#e4e4e7, #24242a);
-    --ring-control: light-dark(#dcdce0, #2e2e35);
-    --ring-hover: light-dark(#d1d1d6, #3a3a42);
+    --line: light-dark(#e7e5ea, #24242a);
+    --ring-card: light-dark(#dbd8e0, #24242a);
+    --ring-control: light-dark(#d3d0d9, #2e2e35);
+    --ring-hover: light-dark(#c3bfca, #3a3a42);
 
     /* Accent: the brand red, for "you are here" */
     --brand: light-dark(#e5342b, #ff5d53);
+    --brand-solid: #d42c24;
     --brand-soft: light-dark(rgba(229, 52, 43, 0.08), rgba(255, 93, 83, 0.13));
     --brand-ring: light-dark(rgba(229, 52, 43, 0.28), rgba(255, 93, 83, 0.35));
     --focus: light-dark(rgba(229, 52, 43, 0.45), rgba(255, 93, 83, 0.55));
@@ -41,7 +43,7 @@
     /* Neutral solid, for primary actions */
     --accent: light-dark(#18181b, #fafafa);
     --accent-ink: light-dark(#ffffff, #09090b);
-    --accent-soft: light-dark(#f2f2f4, #1d1d22);
+    --accent-soft: light-dark(#f0eef3, #1d1d22);
 
     /* Tones */
     --success: light-dark(#0f8a5f, #34c38f);
@@ -54,6 +56,8 @@
     --border-card: 1px solid var(--ring-card);
     --border-control: 1px solid var(--ring-control);
     --border-line: 1px solid var(--line);
+    /* The page being written, above the canvas */
+    --page-shadow: 0 1px 2px light-dark(rgba(42, 23, 27, 0.05), transparent), 0 16px 32px -20px light-dark(rgba(42, 23, 27, 0.22), transparent);
     --popover-shadow: 0 12px 28px -6px light-dark(rgba(9, 9, 11, 0.14), rgba(0, 0, 0, 0.6)), 0 2px 4px light-dark(rgba(9, 9, 11, 0.05), transparent);
 
     --round: 10px;

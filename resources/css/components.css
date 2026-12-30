@@ -33,29 +33,6 @@
     --ring-control: rgba(255, 255, 255, 0.12);
 }
 
-/* The page is set into the frame: these two pieces round its corners along the sidebar. */
-@media (min-width: 760px) {
-    .sidebar.is-frame::before,
-    .sidebar.is-frame::after {
-        content: '';
-        position: absolute;
-        left: 100%;
-        width: var(--round-card);
-        height: var(--round-card);
-        pointer-events: none;
-    }
-
-    .sidebar.is-frame::before {
-        top: 0;
-        background: radial-gradient(circle at 100% 100%, transparent calc(var(--round-card) - 0.5px), var(--sidebar) var(--round-card));
-    }
-
-    .sidebar.is-frame::after {
-        bottom: 0;
-        background: radial-gradient(circle at 100% 0, transparent calc(var(--round-card) - 0.5px), var(--sidebar) var(--round-card));
-    }
-}
-
 /* The mark of the current page. Named, so it slides from one link to the next. */
 .nav-link[aria-current='page']::before {
     content: '';

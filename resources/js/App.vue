@@ -104,7 +104,7 @@ async function logout(): Promise<void> {
             id="main-navigation"
             ref="sidebar"
             v-show="!editor.isPreviewBeside"
-            class="sidebar is-frame sticky top-0 z-10 flex h-screen flex-col text-ink max-md:fixed max-md:left-0 max-md:z-50 max-md:h-dvh max-md:w-[min(300px,85vw)] max-md:duration-200 max-md:ease-out motion-reduce:transition-none"
+            class="sidebar sticky top-0 flex h-screen flex-col text-ink max-md:fixed max-md:left-0 max-md:z-50 max-md:h-dvh max-md:w-[min(300px,85vw)] max-md:duration-200 max-md:ease-out motion-reduce:transition-none"
             :class="isDrawerOpen ? 'max-md:transition-[translate]' : 'max-md:invisible max-md:-translate-x-full max-md:transition-[translate,visibility]'"
             @keydown.esc="isDrawerShown && closeDrawer()"
         >

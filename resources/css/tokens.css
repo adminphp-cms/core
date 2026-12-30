@@ -2,7 +2,8 @@
  * AdminPHP design tokens, exposed to Tailwind by theme.css.
  *
  * The content is the object on the desk, the rest steps back: neutral greys around it, and one
- * accent, the red of the logo, that marks where you are. The sidebar is a graphite frame.
+ * accent, the red of the logo, that marks where you are. The sidebar is graphite, with a
+ * straight edge.
  *
  * Corners follow what a thing is, never its screen: 8px for what sits inside a control or a row
  * (thumbnail, tool button), 10px for a control or a field, 16px for a container (card, page, cover, dialog),

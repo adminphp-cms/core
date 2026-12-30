@@ -127,9 +127,11 @@ $project = Project::query()->published()->where('slug->'.app()->getLocale(), $sl
 {{ $project->renderBlocks() }}
 ```
 
-- Images: `AdminPhp\Models\Media::find($project->cover)`, then `->url('md')` or `->srcset()`, or the `<x-adminphp::image>` component.
+- Images: `AdminPhp\Models\Media::find($project->cover)`, then `->url('md')` or `->srcset()`, or the `<x-adminphp::image>` component. In a list, eager load it with a relationship named apart from the column: `coverMedia()` returning `$this->belongsTo(Media::class, 'cover')`.
 - Files: `Media::findInOrder($project->documents)`.
-- Browser fields: `$project->related('related_projects')`.
+- Browser fields: `$project->related('related_projects')` with the `HasRelated` trait. To use `with()` and `whereHas()`, declare a relationship: `public function relatedProjects(): MorphToMany { return $this->relatedTo(Project::class, 'related_projects'); }`. Both keep the chosen order and leave out what is not online, unless `onlyPublished: false`; the relationship is read only.
+- A Browser field of several modules has no single relationship: eager load `relatedItems.related`, and `related()` makes no query.
+- Previews fill both kinds of relationships with the unsaved choices: do not override `previewData()` for that.
 - With `$previewView` set, the admin previews unsaved changes with that view.
 
 ## Settings

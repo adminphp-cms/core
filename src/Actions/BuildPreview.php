@@ -23,6 +23,9 @@ class BuildPreview
 
         if ($item !== null) {
             $preview->setRawAttributes($item->getAttributes(), true);
+        } elseif ($preview->usesUniqueIds()) {
+            // Without a key, its relationships would be empty.
+            $preview->setUniqueIds();
         }
 
         foreach ($module->fields() as $name => $field) {

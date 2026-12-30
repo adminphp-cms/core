@@ -45,7 +45,7 @@ class SessionController
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
             throw ValidationException::withMessages([
-                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]),
+                'email' => $this->adminPhp->transChoice('messages.session.throttled', RateLimiter::availableIn($throttleKey)),
             ])->status(429);
         }
 
@@ -58,7 +58,7 @@ class SessionController
         if (! $isAuthenticated) {
             RateLimiter::hit($throttleKey);
 
-            throw ValidationException::withMessages(['email' => __('auth.failed')]);
+            throw ValidationException::withMessages(['email' => $this->adminPhp->trans('messages.session.failed')]);
         }
 
         RateLimiter::clear($throttleKey);

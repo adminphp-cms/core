@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api'
 import BrandLogo from '../components/BrandLogo.vue'
+import TwoFactorForm from '../components/TwoFactorForm.vue'
 import { t } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import UiButton from '../components/ui/UiButton.vue'
@@ -16,16 +17,30 @@ const password = ref('')
 const remember = ref(false)
 const error = ref<string | null>(null)
 const isSubmitting = ref(false)
+const needsCode = ref(false)
+
+async function enter(): Promise<void> {
+    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/'
+    await router.replace(redirect)
+}
+
+/** Back to the password, with the reason when there is one. */
+function askForPassword(message: string | null = null): void {
+    needsCode.value = false
+    password.value = ''
+    error.value = message
+}
 
 async function submit(): Promise<void> {
     isSubmitting.value = true
     error.value = null
 
     try {
-        await session.login(email.value, password.value, remember.value)
-
-        const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/'
-        await router.replace(redirect)
+        if (await session.login(email.value, password.value, remember.value)) {
+            await enter()
+        } else {
+            needsCode.value = true
+        }
     } catch (exception) {
         if (exception instanceof ApiError && (exception.status === 422 || exception.status === 429)) {
             error.value = exception.errors.email?.[0] ?? exception.message
@@ -42,7 +57,8 @@ async function submit(): Promise<void> {
 
 <template>
     <main class="login">
-        <form class="login-card" @submit.prevent="submit">
+        <TwoFactorForm v-if="needsCode" @logged-in="enter" @expired="askForPassword" @back="askForPassword()" />
+        <form v-else class="login-card" @submit.prevent="submit">
             <div class="brand" role="img" aria-label="AdminPHP">
                 <BrandLogo />
             </div>

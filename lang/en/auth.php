@@ -11,6 +11,13 @@ return [
         'submitting' => 'Logging in…',
         'failed' => 'Login failed. Try again.',
     ],
+    'two_factor' => [
+        'title' => 'Two-factor authentication',
+        'lead' => 'Enter the code shown by your application.',
+        'code' => 'Code',
+        'code_hint' => '6 digits, or one of your recovery codes.',
+        'back' => 'Back to the password',
+    ],
     'expired' => [
         'title' => 'Log in again',
         'lead' => 'Your session has expired. What you wrote is still on this page: enter your password to carry on.',

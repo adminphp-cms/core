@@ -29,7 +29,8 @@ compile in your project.
 - **Media library**: images and documents (PDF, office files…), responsive WebP copies of the images,
   an `<x-adminphp::image>` component for `srcset`, and usage tracking so a file in use cannot be deleted.
 - **Settings**: a form for site-wide values (name, logo, social links…), read anywhere in your code.
-- **Users**: admin and editor roles, email invitations, password reset, deactivation.
+- **Users**: admin and editor roles, email invitations, password reset, deactivation, two-factor
+  authentication with recovery codes.
 - **Edit locks**: while someone edits a content, others see it read-only and can take over.
 - **Generators**: `adminphp:make:module` and `adminphp:make:block` scaffold your content in seconds.
 
@@ -64,6 +65,26 @@ The password takes 8 characters or more, except in the local environment (`APP_E
 password will do.
 
 The admin is now available at `/admin` (see `ADMINPHP_PATH` in `config/adminphp.php`).
+
+## Two-factor authentication
+
+Each user can turn it on under "My account", with an application such as 1Password or Google
+Authenticator. A code is then asked after the password, also after a password reset. "Stay logged in"
+saves typing it again on the same browser.
+
+- Turning it on gives 8 recovery codes, shown once. Each replaces a code of the application once.
+- A user who lost both asks an admin, who resets it from the Users page. When no admin can log in:
+
+  ```bash
+  php artisan adminphp:two-factor:reset user@example.com
+  ```
+
+- The access tokens of AI clients work without a code, so making one under "My account" takes a code.
+- The secret is encrypted with `APP_KEY`. If the key changes, keep the old one in
+  `APP_PREVIOUS_KEYS`, or the users have to be reset with the command above.
+
+A site installed before this feature gets the columns by running `php artisan adminphp:install --migrate`
+again. Until then, everybody logs in with their password only.
 
 ## Language of the admin
 
@@ -449,6 +470,7 @@ Changing the disk applies to new files: the ones already in the library stay on 
 | --- | --- |
 | `adminphp:install` | Publish the config, migrations and admin assets, then migrate |
 | `adminphp:user` | Create an admin user |
+| `adminphp:two-factor:reset` | Turn off the two-factor authentication of a user who lost their phone and recovery codes |
 | `adminphp:make:module` | Create a module with its model and migration, declared in `routes/adminphp.php` |
 | `adminphp:make:block` | Create a block with its view |
 | `adminphp:media:regenerate` | Make the responsive copies of the images again |

@@ -20,4 +20,23 @@ return [
         'expires' => 'Ce lien est valable :minutes minutes.',
         'ignore' => 'Si vous n’êtes pas à l’origine de cette demande, ignorez cet email : votre mot de passe ne change pas.',
     ],
+    'two_factor' => [
+        'not_you' => 'Si ce n’était pas vous, changez votre mot de passe et prévenez un administrateur.',
+        'enabled' => [
+            'subject' => 'Double authentification activée',
+            'intro' => 'Votre compte d’administration de :app demande maintenant un code après le mot de passe. Gardez vos codes de secours en lieu sûr.',
+        ],
+        'disabled' => [
+            'subject' => 'Double authentification désactivée',
+            'intro' => 'Votre compte d’administration de :app ne demande plus de code après le mot de passe.',
+        ],
+        'reset' => [
+            'subject' => 'Votre double authentification a été réinitialisée',
+            'intro' => 'Votre compte d’administration de :app ne demande plus de code : une personne qui gère le site l’a désactivé pour vous. Réactivez-le dans « Mon compte ».',
+        ],
+        'recovery_code_used' => [
+            'subject' => 'Double authentification : un code de secours a servi',
+            'intro' => 'Un code de secours de votre compte d’administration de :app vient de servir. Il ne fonctionnera plus.',
+        ],
+    ],
 ];

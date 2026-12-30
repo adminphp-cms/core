@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError } from '../api'
 import BrandLogo from '../components/BrandLogo.vue'
+import TwoFactorForm from '../components/TwoFactorForm.vue'
 import { t } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import UiButton from '../components/ui/UiButton.vue'
@@ -21,6 +22,12 @@ const password = ref('')
 const passwordConfirmation = ref('')
 const errors = ref<{ token?: string; password?: string }>({})
 const isSubmitting = ref(false)
+const needsCode = ref(false)
+
+const enter = () => router.replace({ name: 'home' })
+
+/** The link was used, but the new password is saved: it is asked on the login page. */
+const goToLogin = () => router.replace({ name: 'login' })
 
 async function submit(): Promise<void> {
     errors.value = {}
@@ -34,7 +41,7 @@ async function submit(): Promise<void> {
     isSubmitting.value = true
 
     try {
-        const user = await api.resetPassword({
+        const response = await api.resetPassword({
             token: String(route.params.token),
             email: email.value,
             password: password.value,
@@ -42,8 +49,12 @@ async function submit(): Promise<void> {
             invitation: props.isInvitation,
         })
 
-        session.set(user)
-        await router.replace({ name: 'home' })
+        if (response.twoFactor) {
+            needsCode.value = true
+        } else {
+            session.set(response.data)
+            await enter()
+        }
     } catch (exception) {
         if (exception instanceof ApiError && exception.status === 422) {
             errors.value = { token: exception.errors.token?.[0], password: exception.errors.password?.[0] ?? exception.errors.email?.[0] }
@@ -61,7 +72,8 @@ async function submit(): Promise<void> {
 
 <template>
     <main class="login">
-        <form class="login-card" @submit.prevent="submit">
+        <TwoFactorForm v-if="needsCode" @logged-in="enter" @expired="goToLogin" @back="goToLogin" />
+        <form v-else class="login-card" @submit.prevent="submit">
             <div class="brand" role="img" aria-label="AdminPHP">
                 <BrandLogo />
             </div>

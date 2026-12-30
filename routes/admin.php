@@ -12,6 +12,7 @@ use AdminPhp\Http\Controllers\ResumeController;
 use AdminPhp\Http\Controllers\SessionController;
 use AdminPhp\Http\Controllers\SettingsController;
 use AdminPhp\Http\Controllers\SpaController;
+use AdminPhp\Http\Controllers\TwoFactorController;
 use AdminPhp\Http\Controllers\UserController;
 use AdminPhp\Http\Middleware\Authenticate;
 use AdminPhp\Http\Middleware\Authorize;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('api')->name('api.')->group(function () {
     Route::get('session/token', [SessionController::class, 'token'])->name('session.token');
     Route::post('session', [SessionController::class, 'store'])->name('session.store');
+    Route::post('session/two-factor', [SessionController::class, 'storeTwoFactor'])->name('session.two-factor');
     Route::post('password/forgot', [PasswordController::class, 'forgot'])->middleware('throttle:5,1')->name('password.forgot');
     Route::post('password/reset', [PasswordController::class, 'reset'])->middleware('throttle:10,1')->name('password.reset');
 
@@ -33,6 +35,14 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::get('account/tokens', [AccessTokenController::class, 'index'])->name('account.tokens.index');
         Route::post('account/tokens', [AccessTokenController::class, 'store'])->middleware('throttle:10,1')->name('account.tokens.store');
         Route::delete('account/tokens/{id}', [AccessTokenController::class, 'destroy'])->name('account.tokens.destroy');
+
+        Route::prefix('account/two-factor')->name('account.two-factor.')->group(function () {
+            Route::get('/', [TwoFactorController::class, 'show'])->name('show');
+            Route::post('/', [TwoFactorController::class, 'store'])->middleware('throttle:10,1')->name('store');
+            Route::put('/', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1')->name('confirm');
+            Route::delete('/', [TwoFactorController::class, 'destroy'])->middleware('throttle:10,1')->name('destroy');
+            Route::post('recovery-codes', [TwoFactorController::class, 'renewRecoveryCodes'])->middleware('throttle:10,1')->name('recovery-codes');
+        });
 
         Route::get('activity', ActivityController::class)->name('activity');
         Route::get('resume', ResumeController::class)->name('resume');
@@ -49,6 +59,7 @@ Route::prefix('api')->name('api.')->group(function () {
             Route::post('users/{id}/invitation', [UserController::class, 'resendInvitation'])->name('users.invitation');
             Route::post('users/{id}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
             Route::post('users/{id}/activate', [UserController::class, 'activate'])->name('users.activate');
+            Route::delete('users/{id}/two-factor', [UserController::class, 'resetTwoFactor'])->middleware('throttle:10,1')->name('users.two-factor');
         });
 
         Route::get('medias', [MediaController::class, 'index'])->name('medias.index');

@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { useToast } from '../../composables/useToast'
 import { formatDate, formatRelative } from '../../format'
 import { t, tc } from '../../i18n'
+import { useSessionStore } from '../../stores/session'
 import type { AccessToken, McpConfig, ValidationErrors } from '../../types'
 import UiBadge from '../ui/UiBadge.vue'
 import UiButton from '../ui/UiButton.vue'
@@ -20,6 +21,7 @@ import { assistants, type Assistant } from './assistants'
  */
 const props = defineProps<{ mcp: McpConfig }>()
 
+const session = useSessionStore()
 const toast = useToast()
 
 const tokens = ref<AccessToken[]>([])
@@ -29,6 +31,7 @@ const assistant = ref<Assistant>(assistants[0])
 const name = ref(assistant.value.label)
 const days = ref(props.mcp.defaultTokenLifetime)
 const canWrite = ref(false)
+const code = ref('')
 const errors = ref<ValidationErrors>({})
 const isCreating = ref(false)
 const revokingId = ref<string | null>(null)
@@ -72,7 +75,7 @@ async function create(): Promise<void> {
     errors.value = {}
 
     try {
-        const created = await api.createAccessToken({ name: name.value, days: days.value, canWrite: canWrite.value })
+        const created = await api.createAccessToken({ name: name.value, days: days.value, canWrite: canWrite.value, ...(session.user?.hasTwoFactor ? { code: code.value } : {}) })
 
         tokens.value = [created.accessToken, ...tokens.value]
         plainTextToken.value = created.plainTextToken
@@ -82,12 +85,13 @@ async function create(): Promise<void> {
         if (exception instanceof ApiError && exception.status === 422) {
             errors.value = exception.errors
         } else if (exception instanceof ApiError && exception.status === 429) {
-            errors.value = { form: [t('common.errors.too_many_attempts')] }
+            errors.value = exception.errors.code ? exception.errors : { form: [t('common.errors.too_many_attempts')] }
         } else {
             errors.value = { form: [t('common.errors.unexpected')] }
             console.error(exception)
         }
     } finally {
+        code.value = ''
         isCreating.value = false
     }
 }
@@ -209,6 +213,10 @@ async function copy(text: string): Promise<void> {
                         <small class="text-xs text-faint">{{ t('account.tokens.can_write_hint') }}</small>
                     </span>
                 </label>
+
+                <UiField v-if="session.user?.hasTwoFactor" :label="t('auth.two_factor.code')" :hint="t('account.tokens.code_hint')" :error="errors.code?.[0]">
+                    <UiInput v-model="code" type="text" autocomplete="one-time-code" autocapitalize="characters" required />
+                </UiField>
 
                 <p v-if="errors.form" class="field-error" role="alert">{{ errors.form[0] }}</p>
 

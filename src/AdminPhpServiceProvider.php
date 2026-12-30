@@ -2,10 +2,12 @@
 
 namespace AdminPhp;
 
+use AdminPhp\Auth\TwoFactor;
 use AdminPhp\Console\InstallCommand;
 use AdminPhp\Console\MakeBlockCommand;
 use AdminPhp\Console\MakeModuleCommand;
 use AdminPhp\Console\RegenerateMediaCommand;
+use AdminPhp\Console\ResetTwoFactorCommand;
 use AdminPhp\Console\SyncMediaUsagesCommand;
 use AdminPhp\Console\TokenCommand;
 use AdminPhp\Console\UserCommand;
@@ -15,11 +17,13 @@ use AdminPhp\Models\Block;
 use AdminPhp\Models\User;
 use AdminPhp\Routing\ModuleRoutes;
 use AdminPhp\Settings\SettingsStore;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -45,6 +49,8 @@ class AdminPhpServiceProvider extends ServiceProvider
 
         $this->registerGates();
 
+        $this->trustRememberedBrowsers();
+
         $this->registerBlueprintMacros();
 
         $this->keepAdminInputUntouched();
@@ -56,7 +62,7 @@ class AdminPhpServiceProvider extends ServiceProvider
         $this->registerRoutes();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, UserCommand::class, RegenerateMediaCommand::class, SyncMediaUsagesCommand::class, MakeModuleCommand::class, MakeBlockCommand::class, TokenCommand::class]);
+            $this->commands([InstallCommand::class, UserCommand::class, RegenerateMediaCommand::class, SyncMediaUsagesCommand::class, MakeModuleCommand::class, MakeBlockCommand::class, TokenCommand::class, ResetTwoFactorCommand::class]);
 
             if ($this->hasMcpServer() && config('adminphp.mcp.dev_server', $this->app->environment('local'))) {
                 Mcp::local('adminphp', AdminPhpDevServer::class);
@@ -140,6 +146,22 @@ class AdminPhpServiceProvider extends ServiceProvider
     {
         Gate::define(AdminPhp::MANAGE_USERS, fn (mixed $user): bool => $user instanceof User && $user->isAdmin() && $user->isActive());
         Gate::define(AdminPhp::MANAGE_SETTINGS, fn (mixed $user): bool => $user instanceof User && $user->isAdmin() && $user->isActive());
+    }
+
+    /**
+     * A "stay logged in" cookie is only given after the code of the two-factor authentication, and
+     * dies when it is turned on: the session it opens again, on the admin or on the site, needs no
+     * new code.
+     */
+    protected function trustRememberedBrowsers(): void
+    {
+        Event::listen(function (Login $event): void {
+            $adminPhp = $this->app->make(AdminPhp::class);
+
+            if ($event->guard === $adminPhp->guardName() && $event->user instanceof User && $adminPhp->guard()->viaRemember()) {
+                $this->app->make(TwoFactor::class)->markPassed($this->app->make('request'), $event->user);
+            }
+        });
     }
 
     /**

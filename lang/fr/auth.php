@@ -11,6 +11,13 @@ return [
         'submitting' => 'Connexion…',
         'failed' => 'La connexion a échoué. Réessayez.',
     ],
+    'two_factor' => [
+        'title' => 'Double authentification',
+        'lead' => 'Entrez le code affiché par votre application.',
+        'code' => 'Code',
+        'code_hint' => '6 chiffres, ou un de vos codes de secours.',
+        'back' => 'Revenir au mot de passe',
+    ],
     'expired' => [
         'title' => 'Reconnectez-vous',
         'lead' => 'Votre session a expiré. Votre texte est toujours sur cette page : entrez votre mot de passe pour continuer.',

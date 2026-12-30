@@ -29,6 +29,10 @@ use Illuminate\Support\Str;
  * @property string $email
  * @property string|null $password
  * @property UserRole $role
+ * @property string|null $two_factor_secret
+ * @property array<int, string>|null $two_factor_recovery_codes Hashes of the recovery codes left.
+ * @property int|null $two_factor_last_step Period of 30 seconds of the last code accepted.
+ * @property Carbon|null $two_factor_enabled_at
  * @property Carbon|null $last_login_at
  * @property Carbon|null $deactivated_at
  * @property Carbon|null $created_at
@@ -53,6 +57,8 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -75,6 +81,10 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
         return [
             'password' => 'hashed',
             'role' => UserRole::class,
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_last_step' => 'integer',
+            'two_factor_enabled_at' => 'datetime',
             'last_login_at' => 'datetime',
             'deactivated_at' => 'datetime',
         ];
@@ -93,6 +103,15 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
     public function hasPendingInvitation(): bool
     {
         return $this->password === null;
+    }
+
+    /**
+     * Whether a code is asked after the password. Also answers while the migration adding the
+     * columns has not run yet, so an update of the package does not lock anyone out.
+     */
+    public function hasTwoFactor(): bool
+    {
+        return ($this->getAttributes()['two_factor_enabled_at'] ?? null) !== null;
     }
 
     public function deactivate(): void
@@ -123,7 +142,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
     /**
      * The logged in user, as the admin front knows it.
      *
-     * @return array{id: string, name: string, email: string, role: string, canManageUsers: bool, canManageSettings: bool, version: string|null}
+     * @return array{id: string, name: string, email: string, role: string, canManageUsers: bool, canManageSettings: bool, hasTwoFactor: bool, version: string|null}
      */
     public function toAdminArray(): array
     {
@@ -134,6 +153,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
             'role' => $this->role->value,
             'canManageUsers' => $this->isAdmin(),
             'canManageSettings' => $this->isAdmin(),
+            'hasTwoFactor' => $this->hasTwoFactor(),
             'version' => AdminPhp::version(),
         ];
     }
@@ -141,7 +161,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
     /**
      * A row of the users page.
      *
-     * @return array{id: string, name: string, email: string, role: string, roleLabel: string, status: 'active'|'invited'|'deactivated', lastLoginAt: string|null, createdAt: string|null}
+     * @return array{id: string, name: string, email: string, role: string, roleLabel: string, status: 'active'|'invited'|'deactivated', hasTwoFactor: bool, lastLoginAt: string|null, createdAt: string|null}
      */
     public function toManagementArray(): array
     {
@@ -156,6 +176,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
                 $this->hasPendingInvitation() => 'invited',
                 default => 'active',
             },
+            'hasTwoFactor' => $this->hasTwoFactor(),
             'lastLoginAt' => $this->last_login_at?->toIso8601String(),
             'createdAt' => $this->created_at?->toIso8601String(),
         ];

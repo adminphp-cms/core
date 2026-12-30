@@ -17,9 +17,10 @@ import { useToast } from '../composables/useToast'
 import { formatBytes, formatDateTime } from '../format'
 import { t, tc } from '../i18n'
 import { useMediasStore } from '../stores/medias'
-import type { RouteLocationRaw } from 'vue-router'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 import type { Media, MediaUsage } from '../types'
 
+const route = useRoute()
 const mediasStore = useMediasStore()
 const search = ref('')
 const selected = ref<Media | null>(null)
@@ -126,7 +127,11 @@ async function copyUrl(): Promise<void> {
     }
 }
 
-onMounted(load)
+/** A link to one file (`?file=`, from the dashboard) opens its details. */
+onMounted(async () => {
+    await load()
+    selected.value = medias.value.find((media) => media.id === route.query.file) ?? null
+})
 </script>
 
 <template>

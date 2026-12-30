@@ -43,4 +43,12 @@ return [
         'empty_title' => 'Pas encore d’activité',
         'empty_description' => 'Les enregistrements et publications de l’équipe apparaîtront ici.',
     ],
+    'files' => [
+        'title' => 'Derniers fichiers',
+        'all' => 'Voir le fichier|Voir les :count fichiers',
+        'add' => 'Ajouter un fichier',
+    ],
+    'users' => [
+        'manage' => 'Gérer les utilisateurs',
+    ],
 ];

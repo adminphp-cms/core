@@ -43,4 +43,12 @@ return [
         'empty_title' => 'No activity yet',
         'empty_description' => 'Your team’s saves and publications will show up here.',
     ],
+    'files' => [
+        'title' => 'Latest files',
+        'all' => 'See the file|See all :count files',
+        'add' => 'Add a file',
+    ],
+    'users' => [
+        'manage' => 'Manage users',
+    ],
 ];

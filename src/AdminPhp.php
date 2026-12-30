@@ -11,6 +11,7 @@ use Closure;
 use Composer\InstalledVersions;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -84,6 +85,17 @@ class AdminPhp
     public function check(Request $request): bool
     {
         return $this->authUsing === null || (bool) ($this->authUsing)($request);
+    }
+
+    /**
+     * Whether the request is made by an admin user the admin would let in: logged in with
+     * its guard, not deactivated, accepted by the auth() callback. For the pages of the site.
+     */
+    public function canAccess(Request $request): bool
+    {
+        return $this->guard()->check()
+            && $this->user()?->isActive() !== false
+            && $this->check($request);
     }
 
     /**
@@ -262,6 +274,36 @@ class AdminPhp
     {
         return $this->modules[$name]
             ?? throw new InvalidArgumentException("AdminPhp module [{$name}] is not registered.");
+    }
+
+    /**
+     * Address of the form of an item in the admin, null when no module edits its model or it is
+     * not saved yet. A singleton has an address before it is first saved: the form creating it.
+     */
+    public function editUrl(Model $item): ?string
+    {
+        $module = $this->moduleEditing($item);
+
+        if ($module === null || (! $item->exists && ! $module->isSingleton())) {
+            return null;
+        }
+
+        return route('adminphp.spa', $item->exists ? $module->name().'/'.$item->getKey() : $module->name());
+    }
+
+    /**
+     * The module of the item's model. Its morph class only settles between several modules: the
+     * application may use another alias, or refuse to give one to a model outside its morph map.
+     */
+    protected function moduleEditing(Model $item): ?Module
+    {
+        $modules = array_filter($this->modules, fn (Module $module): bool => $module->modelClass() === $item::class);
+
+        if ($modules === []) {
+            return null;
+        }
+
+        return $modules[$item->getMorphClass()] ?? reset($modules);
     }
 
     /**

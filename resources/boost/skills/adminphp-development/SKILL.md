@@ -133,6 +133,7 @@ $project = Project::query()->published()->where('slug->'.app()->getLocale(), $sl
 - A Browser field of several modules has no single relationship: eager load `relatedItems.related`, and `related()` makes no query.
 - Previews fill both kinds of relationships with the unsaved choices: do not override `previewData()` for that.
 - With `$previewView` set, the admin previews unsaved changes with that view.
+- Edit link: `<x-adminphp::edit-link :item="$project" class="…" />` shows only to users logged in to the admin, and nothing for a model without a module. For other markup, use `app(AdminPhp\AdminPhp::class)->editUrl($project)` (null without a module) with `canAccess(request())`; never build the address of the admin by hand.
 
 ## Settings
 

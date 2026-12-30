@@ -15,6 +15,7 @@ import { useSaveShortcut, useUnsavedChanges } from '../composables/useUnsavedCha
 import UiButton from '../components/ui/UiButton.vue'
 import UiIconButton from '../components/ui/UiIconButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
+import { leaveWithArrows } from '../fields/caret'
 import FieldRenderer from '../fields/FieldRenderer.vue'
 import { keepNewerEdits, snapshot } from '../fields/keepNewerEdits'
 import { isFieldVisible } from '../fields/visibility'
@@ -467,8 +468,11 @@ async function restoreRevision(revisionId: string): Promise<void> {
 }
 
 /** Utility sets of the editor layout, shared by the loading skeleton and the loaded editor. */
-const canvasClass = 'px-7 pt-8 pb-30 max-md:px-3 max-md:pt-4 max-md:pb-15'
-const docClass = 'mx-auto max-w-[800px] rounded-lg border border-ring-card bg-surface shadow-(--page-shadow) px-[min(10%,80px)] pt-14 pb-12 max-md:px-4 max-md:py-6'
+const canvasClass = 'px-7 pt-8 pb-16 max-md:px-3 max-md:pt-4 max-md:pb-8'
+/** The margin is measured on the sheet, so an image can cross it to the edges. */
+const sheetMarginClass = '[--sheet-margin:clamp(20px,10cqi,80px)] px-(--sheet-margin) max-md:[--sheet-margin:18px]'
+const docClass = '@container relative z-1 mx-auto max-w-[800px] rounded-lg border border-ring-card bg-surface shadow-(--page-shadow)'
+const docBodyClass = [sheetMarginClass, 'pt-14 pb-6 max-md:pt-6']
 const skeletonClass =
     'block rounded-sm bg-[linear-gradient(90deg,var(--accent-soft)_0%,var(--hover)_50%,var(--accent-soft)_100%)] bg-[length:200%_100%] animate-[shimmer_1.4s_linear_infinite]'
 const inspectorLayoutClass = 'grid grid-cols-[minmax(0,1fr)_320px] items-start max-xl:block'
@@ -511,6 +515,9 @@ onBeforeUnmount(() => {
     document.removeEventListener('keydown', closeMoreMenuOnEscape)
 })
 
+/** What is saved by itself needs no button, unless a field was refused; ⌘/Ctrl+S and the menu still save. */
+const isSaveShown = computed(() => !canAutosave.value || isAutosaveInvalid.value || schema.value?.singleton === true)
+
 const saveStatusClass = computed(() => (saveStatus.value.isSaved ? 'text-muted before:bg-success' : 'text-warning before:bg-current'))
 
 onMounted(async () => {
@@ -545,9 +552,11 @@ onMounted(async () => {
             <div class="crumbs">
                 <strong v-if="schema?.singleton">{{ schema.title }}</strong>
                 <template v-else>
-                    <RouterLink :to="{ name: 'module.index', params: { module } }">{{ schema?.title }}</RouterLink>
-                    /
-                    <strong>{{ itemTitle }}</strong>
+                    <RouterLink :to="{ name: 'module.index', params: { module } }" class="max-md:inline-grid max-md:size-8 max-md:place-items-center" :aria-label="schema?.title">
+                        <UiIcon name="chevron-left" :size="18" class="md:hidden" /><span class="max-md:hidden">{{ schema?.title }}</span>
+                    </RouterLink>
+                    <!-- On a phone the title right below says it already. -->
+                    <span class="max-md:hidden"> / <strong>{{ itemTitle }}</strong></span>
                 </template>
             </div>
 
@@ -566,13 +575,14 @@ onMounted(async () => {
             </div>
 
             <template v-if="isLoaded">
-                <span class="flex items-center gap-1.5 px-2 text-sm before:size-1.5 before:rounded-full" :class="saveStatusClass">{{ saveStatus.label }}</span>
+                <span class="flex items-center gap-1.5 px-2 text-sm before:size-1.5 before:rounded-full max-md:px-1" :class="saveStatusClass" :title="saveStatus.label"><span class="max-md:sr-only">{{ saveStatus.label }}</span></span>
 
-                <UiButton v-if="schema?.previewable" :aria-pressed="isPreviewOpen" @click="isPreviewOpen = !isPreviewOpen"><UiIcon name="eye" :size="14" /> {{ t('form.actions.preview') }}</UiButton>
+                <UiButton v-if="schema?.previewable" :aria-pressed="isPreviewOpen" :title="t('form.actions.preview')" @click="isPreviewOpen = !isPreviewOpen"><UiIcon name="eye" :size="14" /> <span class="max-md:sr-only">{{ t('form.actions.preview') }}</span></UiButton>
 
                 <div v-if="id && !schema?.singleton" class="more-actions relative">
                     <UiIconButton :label="t('form.actions.more')" aria-haspopup="menu" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen"><UiIcon name="ellipsis" :size="16" /></UiIconButton>
                     <div v-if="isMoreOpen" :class="moreMenuClass" role="menu">
+                        <button v-if="!isSaveShown" type="button" role="menuitem" :class="moreItemClass" :disabled="isSaving || isReadOnly" @click="runMoreAction(save)"><UiIcon name="check" :size="14" /> {{ t('common.actions.save') }}</button>
                         <button type="button" role="menuitem" :class="moreItemClass" :disabled="isSaving" @click="runMoreAction(duplicate)"><UiIcon name="copy" :size="14" /> {{ t('common.actions.duplicate') }}</button>
                         <button v-if="schema?.trashable" type="button" role="menuitem" :class="[moreItemClass, 'text-danger hover:text-danger']" :disabled="isSaving || isReadOnly" @click="runMoreAction(trash)">
                             <UiIcon name="trash" :size="14" /> {{ t('form.actions.trash') }}
@@ -581,9 +591,9 @@ onMounted(async () => {
                 </div>
 
                 <template v-if="isPublishable">
-                    <UiButton :disabled="isSaving || isReadOnly" @click="save">{{ t('common.actions.save') }}</UiButton>
+                    <UiButton v-if="isSaveShown" :disabled="isSaving || isReadOnly" @click="save">{{ t('common.actions.save') }}</UiButton>
                     <UiButton variant="primary" :disabled="isSaving || isReadOnly || !hasSomethingToPublish" @click="publish">
-                        <UiIcon name="send" :size="14" /> {{ publishLabel }}
+                        <UiIcon name="send" :size="14" /> <span class="max-md:sr-only">{{ publishLabel }}</span><span class="md:hidden" aria-hidden="true">{{ hasSomethingToPublish ? t('form.actions.publish') : publishLabel }}</span>
                     </UiButton>
                 </template>
                 <UiButton v-else variant="primary" :disabled="isSaving || isReadOnly" @click="save">
@@ -607,17 +617,18 @@ onMounted(async () => {
         </div>
 
         <div v-if="!isLoaded" :class="canvasClass" aria-busy="true">
-            <div :class="[docClass, 'flex flex-col gap-3.5']" :aria-label="t('form.loading')">
+            <div :class="docClass" :aria-label="t('form.loading')"><div :class="[docBodyClass, 'flex min-h-80 flex-col gap-3.5']">
                 <span :class="[skeletonClass, 'mb-1.5 h-8.5 w-[60%]']" />
                 <span :class="[skeletonClass, 'mb-3.5 h-4.5 w-[78%]']" />
                 <span :class="[skeletonClass, 'h-3.5 w-[92%]']" />
                 <span :class="[skeletonClass, 'h-3.5 w-[55%]']" />
-            </div>
+            </div></div>
         </div>
 
         <div v-else-if="schema" :class="isPreviewBeside ? 'grid grid-cols-2 items-start' : { [inspectorLayoutClass]: hasSideColumn }">
             <div :class="canvasClass">
                 <div :class="[docClass, { 'opacity-70': isReadOnly }]" :inert="isReadOnly || isLeaving || undefined">
+                    <div :class="docBodyClass" data-page @keydown="leaveWithArrows">
                     <FieldRenderer
                         v-for="(field, index) in pageFields"
                         v-show="isFieldVisible(field, values)"
@@ -627,19 +638,21 @@ onMounted(async () => {
                         :path="field.name"
                         :variant="index === 0 && field.type === 'text' ? 'title' : index === 1 && field.type === 'text' ? 'lead' : 'default'"
                         :autofocus="!id && index === 0 && field.type === 'text'"
+                        layout="page"
                     />
+                    </div>
                 </div>
 
                 <section
                     v-if="detailFields.length > 0"
                     v-show="hasVisibleDetails"
-                    class="@container mx-auto mt-5 max-w-[800px] rounded-lg border border-ring-card bg-surface px-[min(10%,80px)] pt-7 pb-4 max-md:px-4"
+                    class="@container mx-auto mt-5 max-w-[800px] rounded-lg border border-ring-card bg-surface pt-7 pb-4"
                     :class="{ 'opacity-70': isReadOnly }"
                     :inert="isReadOnly || isLeaving || undefined"
                     aria-labelledby="item-details"
                 >
-                    <h2 id="item-details" class="mb-5 font-semibold text-strong">{{ t('form.details') }}</h2>
-                    <div class="grid grid-cols-1 gap-x-8 @lg:grid-cols-2">
+                    <h2 id="item-details" class="mb-5 px-[clamp(18px,10cqi,80px)] font-semibold text-strong">{{ t('form.details') }}</h2>
+                    <div class="grid grid-cols-1 gap-x-8 px-[clamp(18px,10cqi,80px)] @lg:grid-cols-2">
                         <FieldRenderer
                             v-for="field in detailFields"
                             v-show="isFieldVisible(field, values)"

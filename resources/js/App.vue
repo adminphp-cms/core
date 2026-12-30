@@ -53,6 +53,9 @@ watch(
     { immediate: true },
 )
 
+/** The editor takes the whole width, the other pages are centered: the footer follows. */
+const isEditing = computed(() => ['module.create', 'module.edit'].includes(String(route.name)))
+
 const canManageSettings = computed(() => config.hasSettings && session.user?.canManageSettings === true)
 
 const initials = computed(() => initialsOf(session.user?.name ?? ''))
@@ -202,7 +205,13 @@ async function logout(): Promise<void> {
         </aside>
 
         <!-- Keyed by path, not full path: a listing keeps its search and filters in the query and must not remount on each change. -->
-        <div class="min-w-0" :inert="isDrawerShown || undefined"><RouterView :key="$route.path" /></div>
+        <div class="flex min-h-screen min-w-0 flex-col max-md:min-h-[calc(100dvh-52px)]" :inert="isDrawerShown || undefined">
+            <RouterView :key="$route.path" class="flex-auto" />
+            <footer v-if="!editor.isPreviewBeside" class="mx-auto flex w-full flex-none justify-between gap-4 pt-4 pb-6 text-xs text-muted max-md:px-4" :class="isEditing ? 'px-7' : 'max-w-[1560px] px-9'">
+                <span>{{ t('common.footer.made_with') }}</span>
+                <span v-if="session.user.version">{{ t('common.footer.version', { version: session.user.version }) }}</span>
+            </footer>
+        </div>
     </div>
 
     <!-- Only public pages render without a user, so a page never loads data while logged out. -->

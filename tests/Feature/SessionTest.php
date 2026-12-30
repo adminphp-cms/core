@@ -27,7 +27,9 @@ it('logs an admin user in and out', function () {
     $this->assertAuthenticatedAs($user, 'adminphp');
     expect($user->fresh()->last_login_at)->not->toBeNull();
 
-    $this->getJson('/admin/api/session')->assertOk()->assertJsonPath('data.id', $user->id);
+    $this->getJson('/admin/api/session')->assertOk()
+        ->assertJsonPath('data.id', $user->id)
+        ->assertJsonPath('data.version', AdminPhp::version());
 
     $this->deleteJson('/admin/api/session')->assertOk();
 

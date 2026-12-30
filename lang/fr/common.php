@@ -49,6 +49,10 @@ return [
         'badge' => 'Modifications non enregistrées',
         'leave_confirm' => 'Vos modifications ne sont pas enregistrées. Quitter quand même ?',
     ],
+    'footer' => [
+        'made_with' => 'Créé avec AdminPHP',
+        'version' => 'Version :version',
+    ],
     'nav' => [
         'open_menu' => 'Ouvrir le menu',
         'close_menu' => 'Fermer le menu',

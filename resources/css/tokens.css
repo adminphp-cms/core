@@ -87,3 +87,10 @@
 :root[data-theme='dark'] {
     color-scheme: dark;
 }
+
+/* Measured where it is set, on the sheet of the editor, so what is inside can cross it to the edges. */
+@property --sheet-margin {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}

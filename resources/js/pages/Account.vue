@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { api, ApiError } from '../api'
 import AccessTokensCard from '../components/account/AccessTokensCard.vue'
+import TwoFactorCard from '../components/account/TwoFactorCard.vue'
 import PageIntro from '../components/ui/PageIntro.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiCard from '../components/ui/UiCard.vue'
@@ -179,6 +180,8 @@ async function savePassword(): Promise<void> {
                     </div>
                 </form>
             </UiCard>
+
+            <TwoFactorCard />
 
             <AccessTokensCard v-if="config.mcp" :mcp="config.mcp" />
         </div>

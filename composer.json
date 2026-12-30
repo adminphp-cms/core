@@ -12,6 +12,7 @@
     ],
     "require": {
         "php": "^8.3",
+        "bacon/bacon-qr-code": "^3.0",
         "illuminate/auth": "^12.0|^13.0",
         "illuminate/database": "^12.0|^13.0",
         "illuminate/http": "^12.0|^13.0",
@@ -20,6 +21,7 @@
         "illuminate/validation": "^12.0|^13.0",
         "illuminate/view": "^12.0|^13.0",
         "league/commonmark": "^2.7",
+        "pragmarx/google2fa-qrcode": "^4.0",
         "spatie/image": "^3.9",
         "spatie/laravel-translatable": "^6.0"
     },

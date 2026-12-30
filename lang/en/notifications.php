@@ -20,4 +20,23 @@ return [
         'expires' => 'This link is valid for :minutes minutes.',
         'ignore' => 'If you did not ask for this, ignore this email: your password stays the same.',
     ],
+    'two_factor' => [
+        'not_you' => 'If it was not you, change your password and tell an administrator.',
+        'enabled' => [
+            'subject' => 'Two-factor authentication is on',
+            'intro' => 'Your :app admin account now asks for a code after the password. Keep your recovery codes in a safe place.',
+        ],
+        'disabled' => [
+            'subject' => 'Two-factor authentication is off',
+            'intro' => 'Your :app admin account no longer asks for a code after the password.',
+        ],
+        'reset' => [
+            'subject' => 'Your two-factor authentication was reset',
+            'intro' => 'Your :app admin account no longer asks for a code: somebody who manages the site turned it off for you. Turn it on again under “My account”.',
+        ],
+        'recovery_code_used' => [
+            'subject' => 'Two-factor authentication: a recovery code was used',
+            'intro' => 'A recovery code of your :app admin account was just used. It will not work again.',
+        ],
+    ],
 ];

@@ -48,6 +48,18 @@ export interface AdminUser {
     /** Installed version of AdminPHP, when Composer knows it. */
     version?: string | null
     canManageSettings: boolean
+    hasTwoFactor: boolean
+}
+
+/** Answer to a password: the user, or a code to give first. */
+export type LoginResponse = { data: AdminUser; twoFactor?: undefined } | { data?: undefined; twoFactor: true }
+
+/** What to add to an application to make codes, shown once. */
+export interface TwoFactorSetup {
+    secret: string
+    uri: string
+    /** Address of the image (a data: URL). */
+    qrCode: string
 }
 
 /** A row of the users page. */
@@ -58,6 +70,7 @@ export interface ManagedUser {
     role: UserRole
     roleLabel: string
     status: 'active' | 'invited' | 'deactivated'
+    hasTwoFactor: boolean
     lastLoginAt: string | null
     createdAt: string | null
 }

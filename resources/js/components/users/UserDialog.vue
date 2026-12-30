@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, type VNode } from 'vue'
 import { api, ApiError } from '../../api'
 import { t } from '../../i18n'
 import type { ManagedUser, UserRole, ValidationErrors } from '../../types'
@@ -31,6 +31,8 @@ const email = ref(props.user?.email ?? '')
 const role = ref<UserRole>(props.user?.role ?? 'editor')
 const errors = ref<ValidationErrors>({})
 const busyAction = ref<string | null>(null)
+const isResettingTwoFactor = ref(false)
+const password = ref('')
 
 const isInvite = computed(() => props.user === null)
 
@@ -45,6 +47,8 @@ async function run(action: string, call: () => Promise<ManagedUser>, message: st
     } catch (exception) {
         if (exception instanceof ApiError && exception.status === 422) {
             errors.value = exception.errors
+        } else if (exception instanceof ApiError && exception.status === 429) {
+            errors.value = { user: [t('common.errors.too_many_attempts')] }
         } else {
             errors.value = { user: [t('users.dialog.save_failed')] }
             throw exception
@@ -54,7 +58,16 @@ async function run(action: string, call: () => Promise<ManagedUser>, message: st
     }
 }
 
+function resetTwoFactor(): Promise<void> {
+    return run('two-factor', () => api.resetUserTwoFactor(props.user!.id, password.value), t('users.dialog.two_factor_reset', { name: props.user!.name }))
+}
+
 function submit(): Promise<void> {
+    // Enter in the password field resets, it does not save the rest of the form.
+    if (isResettingTwoFactor.value) {
+        return resetTwoFactor()
+    }
+
     const values = { name: name.value, email: email.value, role: role.value }
 
     return props.user === null
@@ -73,6 +86,8 @@ function toggleActivation(): Promise<void> {
         ? run('activation', () => api.activateUser(user.id), t('users.dialog.activated', { name: user.name }))
         : run('activation', () => api.deactivateUser(user.id), t('users.dialog.deactivated', { name: user.name }))
 }
+
+const focusField = (field: VNode): void => (field.el as HTMLInputElement | null)?.focus()
 </script>
 
 <template>
@@ -114,6 +129,25 @@ function toggleActivation(): Promise<void> {
             </div>
         </UiField>
 
+        <div v-if="user?.hasTwoFactor && !isCurrentUser" class="flex flex-col gap-3 rounded-md border border-ring-control bg-sunken p-3">
+            <div class="flex items-center justify-between gap-3">
+                <span class="flex flex-col gap-0.5">
+                    <b class="text-sm font-medium text-ink">{{ t('users.dialog.two_factor') }}</b>
+                    <small class="text-xs text-muted">{{ t('users.dialog.two_factor_hint') }}</small>
+                </span>
+                <UiButton v-if="!isResettingTwoFactor" variant="danger" @click="isResettingTwoFactor = true">{{ t('users.dialog.reset_two_factor') }}</UiButton>
+            </div>
+            <template v-if="isResettingTwoFactor">
+                <UiField :label="t('users.dialog.own_password')" :error="errors.current_password?.[0]">
+                    <UiInput v-model="password" type="password" autocomplete="current-password" required @vue:mounted="focusField" />
+                </UiField>
+                <div class="flex gap-2">
+                    <UiButton type="submit" variant="danger" :disabled="busyAction !== null">{{ t('users.dialog.reset_two_factor') }}</UiButton>
+                    <UiButton @click="isResettingTwoFactor = false">{{ t('common.actions.cancel') }}</UiButton>
+                </div>
+            </template>
+        </div>
+
         <p v-if="errors.user" class="field-error" role="alert">{{ errors.user[0] }}</p>
 
         <template v-if="user && !isCurrentUser" #footer-start>
@@ -127,7 +161,7 @@ function toggleActivation(): Promise<void> {
 
         <template #footer>
             <UiButton @click="dialog?.close()">{{ t('common.actions.cancel') }}</UiButton>
-            <UiButton type="submit" variant="primary" :disabled="busyAction !== null">
+            <UiButton v-if="!isResettingTwoFactor" type="submit" variant="primary" :disabled="busyAction !== null">
                 <template v-if="isInvite"><UiIcon name="send" :size="14" /> {{ busyAction === 'save' ? t('common.actions.sending') : t('users.dialog.send_invitation') }}</template>
                 <template v-else>{{ busyAction === 'save' ? t('common.actions.saving') : t('common.actions.save') }}</template>
             </UiButton>

@@ -3,6 +3,7 @@
 namespace AdminPhp\Http\Controllers;
 
 use AdminPhp\AdminPhp;
+use AdminPhp\Auth\TwoFactor;
 use AdminPhp\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Auth\PasswordBroker;
@@ -14,11 +15,12 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * "Forgotten password" links and the page where a user chooses their password,
- * from such a link or from an invitation. Choosing it logs the user in.
+ * from such a link or from an invitation. Choosing it logs the user in, after a code when they
+ * have two-factor authentication: reading their emails is not enough.
  */
 class PasswordController
 {
-    public function __construct(protected AdminPhp $adminPhp) {}
+    public function __construct(protected AdminPhp $adminPhp, protected TwoFactor $twoFactor) {}
 
     /**
      * Always answers the same way, so the form does not reveal which emails have an account.
@@ -68,6 +70,13 @@ class PasswordController
 
         if ($status !== PasswordBroker::PASSWORD_RESET) {
             throw ValidationException::withMessages(['token' => $this->invalidLinkMessage()]);
+        }
+
+        // The password was changed on another instance of the user.
+        $user->refresh();
+
+        if ($user->hasTwoFactor()) {
+            return $this->twoFactor->challenge($request, $user);
         }
 
         $this->adminPhp->guard()->login($user);

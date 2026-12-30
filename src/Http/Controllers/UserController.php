@@ -5,7 +5,9 @@ namespace AdminPhp\Http\Controllers;
 use AdminPhp\Actions\InviteUser;
 use AdminPhp\Actions\SendInvitation;
 use AdminPhp\AdminPhp;
+use AdminPhp\Auth\TwoFactor;
 use AdminPhp\Enums\UserRole;
+use AdminPhp\Http\Controllers\Concerns\ChecksCurrentPassword;
 use AdminPhp\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 class UserController
 {
+    use ChecksCurrentPassword;
+
     public function __construct(protected AdminPhp $adminPhp) {}
 
     public function index(): JsonResponse
@@ -105,6 +109,27 @@ class UserController
     {
         $user = User::query()->findOrFail($id);
         $user->activate();
+
+        return response()->json(['data' => $user->toManagementArray()]);
+    }
+
+    /**
+     * Turns off the two-factor authentication of a user who lost their phone and their recovery codes.
+     */
+    public function resetTwoFactor(Request $request, string $id, TwoFactor $twoFactor): JsonResponse
+    {
+        $user = User::query()->findOrFail($id);
+
+        if ($this->isCurrentUser($user)) {
+            throw ValidationException::withMessages(['user' => $this->adminPhp->trans('messages.users.own_two_factor')]);
+        }
+
+        $validated = $request->validate(['current_password' => ['required', 'string']]);
+        $this->ensureCurrentPassword($this->adminPhp->user() ?? abort(401), $validated['current_password']);
+
+        if ($user->hasTwoFactor()) {
+            $twoFactor->disable($user, 'reset');
+        }
 
         return response()->json(['data' => $user->toManagementArray()]);
     }

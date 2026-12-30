@@ -35,8 +35,21 @@ export const useSessionStore = defineStore('session', () => {
         isLoaded.value = true
     }
 
-    async function login(email: string, password: string, remember: boolean): Promise<void> {
-        user.value = await api.login({ email, password, remember })
+    /** Tells whether the user is logged in; if not, the code of their two-factor authentication comes next. */
+    async function login(email: string, password: string, remember: boolean): Promise<boolean> {
+        const response = await api.login({ email, password, remember })
+
+        if (response.twoFactor) {
+            return false
+        }
+
+        user.value = response.data
+
+        return true
+    }
+
+    async function giveCode(code: string): Promise<void> {
+        user.value = await api.giveCode(code)
     }
 
     async function logout(): Promise<void> {
@@ -58,5 +71,5 @@ export const useSessionStore = defineStore('session', () => {
         user.value = null
     }
 
-    return { user, isLoaded, isExpired, askToLogInAgain, resume, load, login, logout, set, forget }
+    return { user, isLoaded, isExpired, askToLogInAgain, resume, load, login, giveCode, logout, set, forget }
 })

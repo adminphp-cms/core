@@ -1,5 +1,5 @@
 import { config } from './config'
-import type { AccessToken, ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, PageMeta, ModuleSchema, ModuleSummary, PublishOptions, ResumeEntry, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
+import type { AccessToken, ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, LoginResponse, ContentReference, ReferencedContent, ManagedUser, PageMeta, ModuleSchema, ModuleSummary, PublishOptions, ResumeEntry, RevisionSummary, SettingsData, TwoFactorSetup, UserValues, ValidationErrors } from './types'
 
 export class ApiError extends Error {
     constructor(
@@ -111,15 +111,18 @@ export const api = {
             }),
 
     login: (credentials: { email: string; password: string; remember: boolean }) =>
-        request<{ data: AdminUser }>('POST', 'session', credentials).then((response) => response.data),
+        request<LoginResponse>('POST', 'session', credentials),
+
+    /** The code asked after the password, from the application or a recovery code. */
+    giveCode: (code: string) => request<{ data: AdminUser }>('POST', 'session/two-factor', { code }).then((response) => response.data),
 
     logout: () => request<unknown>('DELETE', 'session'),
 
     forgotPassword: (email: string) => request<{ message: string }>('POST', 'password/forgot', { email }).then((response) => response.message),
 
-    /** Sets the password from a reset or invitation link, which also logs the user in. */
+    /** Sets the password from a reset or invitation link, which also logs the user in, or asks for a code. */
     resetPassword: (values: { token: string; email: string; password: string; password_confirmation: string; invitation: boolean }) =>
-        request<{ data: AdminUser }>('POST', 'password/reset', values).then((response) => response.data),
+        request<LoginResponse>('POST', 'password/reset', values),
 
     updateAccount: (values: { name: string; email: string; current_password?: string }) =>
         request<{ data: AdminUser }>('PUT', 'account', values).then((response) => response.data),
@@ -127,10 +130,25 @@ export const api = {
     updatePassword: (values: { current_password: string; password: string; password_confirmation: string }) =>
         request<{ data: AdminUser }>('PUT', 'account/password', values).then((response) => response.data),
 
+    twoFactor: () => request<{ data: { enabled: boolean; recoveryCodesLeft: number } }>('GET', 'account/two-factor').then((response) => response.data),
+
+    /** Makes a secret for the application; nothing is on until confirmTwoFactor(). */
+    setUpTwoFactor: (password: string) => request<{ data: TwoFactorSetup }>('POST', 'account/two-factor', { current_password: password }).then((response) => response.data),
+
+    /** Turns it on with a first code. The only responses holding the recovery codes are this one and the next. */
+    confirmTwoFactor: (code: string, revokeTokens: boolean) =>
+        request<{ data: { user: AdminUser; recoveryCodes: string[] } }>('PUT', 'account/two-factor', { code, revokeTokens }).then((response) => response.data),
+
+    renewRecoveryCodes: (code: string) =>
+        request<{ data: { recoveryCodes: string[] } }>('POST', 'account/two-factor/recovery-codes', { code }).then((response) => response.data.recoveryCodes),
+
+    disableTwoFactor: (password: string, code: string) =>
+        request<{ data: AdminUser }>('DELETE', 'account/two-factor', { current_password: password, code }).then((response) => response.data),
+
     accessTokens: () => request<{ data: AccessToken[] }>('GET', 'account/tokens').then((response) => response.data),
 
     /** The only response holding the token itself. */
-    createAccessToken: (values: { name: string; days: number; canWrite: boolean }) =>
+    createAccessToken: (values: { name: string; days: number; canWrite: boolean; code?: string }) =>
         request<{ data: { accessToken: AccessToken; plainTextToken: string } }>('POST', 'account/tokens', values).then((response) => response.data),
 
     revokeAccessToken: (id: string) => request<unknown>('DELETE', `account/tokens/${id}`),
@@ -148,6 +166,10 @@ export const api = {
     resendInvitation: (id: string) => request<{ data: ManagedUser }>('POST', `users/${id}/invitation`).then((response) => response.data),
 
     deactivateUser: (id: string) => request<{ data: ManagedUser }>('POST', `users/${id}/deactivate`).then((response) => response.data),
+
+    /** Turns off the two-factor authentication of a user who lost their phone, with the password of the logged in admin. */
+    resetUserTwoFactor: (id: string, password: string) =>
+        request<{ data: ManagedUser }>('DELETE', `users/${id}/two-factor`, { current_password: password }).then((response) => response.data),
 
     activateUser: (id: string) => request<{ data: ManagedUser }>('POST', `users/${id}/activate`).then((response) => response.data),
 

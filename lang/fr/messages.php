@@ -17,6 +17,12 @@ return [
         'failed' => 'Cet email et ce mot de passe ne correspondent à aucun compte.',
         'throttled' => 'Trop de tentatives de connexion. Réessayez dans :count seconde.|Trop de tentatives de connexion. Réessayez dans :count secondes.',
     ],
+    'two_factor' => [
+        'wrong_code' => 'Ce code n’est pas valable. S’il vient de servir, attendez le suivant.',
+        'throttled' => 'Trop de codes faux. Réessayez dans :count minute.|Trop de codes faux. Réessayez dans :count minutes.',
+        'expired' => 'Trop de temps a passé. Recommencez avec votre mot de passe.',
+        'changed' => 'Votre double authentification a changé entre-temps : rechargez la page.',
+    ],
     'account' => [
         'wrong_current_password' => 'Le mot de passe actuel est incorrect.',
     ],
@@ -27,6 +33,7 @@ return [
     'users' => [
         'own_role' => 'Vous ne pouvez pas changer votre propre rôle.',
         'no_pending_invitation' => 'Cette personne n’a pas d’invitation en attente.',
+        'own_two_factor' => 'Gérez votre propre double authentification dans « Mon compte ».',
         'own_deactivation' => 'Vous ne pouvez pas désactiver votre propre compte.',
     ],
     'items' => [

@@ -18,6 +18,12 @@ return new class extends Migration
             $table->string('password')->nullable();
             $table->string('role', 20)->default(UserRole::Editor->value);
             $table->rememberToken();
+            // Encrypted. Two-factor authentication is on once two_factor_enabled_at is set.
+            $table->text('two_factor_secret')->nullable();
+            $table->text('two_factor_recovery_codes')->nullable();
+            // Period of the last code accepted: a code only works once.
+            $table->unsignedBigInteger('two_factor_last_step')->nullable();
+            $table->timestamp('two_factor_enabled_at')->nullable();
             $table->timestamp('last_login_at')->nullable();
             $table->timestamp('deactivated_at')->nullable();
             $table->timestamps();

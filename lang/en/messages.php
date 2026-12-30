@@ -17,6 +17,12 @@ return [
         'failed' => 'This email and password do not match any account.',
         'throttled' => 'Too many login attempts. Try again in :count second.|Too many login attempts. Try again in :count seconds.',
     ],
+    'two_factor' => [
+        'wrong_code' => 'This code is not valid. If it was just used, wait for the next one.',
+        'throttled' => 'Too many wrong codes. Try again in :count minute.|Too many wrong codes. Try again in :count minutes.',
+        'expired' => 'Too much time has passed. Start again with your password.',
+        'changed' => 'Your two-factor authentication changed in the meantime: reload the page.',
+    ],
     'account' => [
         'wrong_current_password' => 'The current password is incorrect.',
     ],
@@ -27,6 +33,7 @@ return [
     'users' => [
         'own_role' => 'You cannot change your own role.',
         'no_pending_invitation' => 'This person has no pending invitation.',
+        'own_two_factor' => 'Manage your own two-factor authentication under “My account”.',
         'own_deactivation' => 'You cannot deactivate your own account.',
     ],
     'items' => [

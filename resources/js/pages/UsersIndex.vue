@@ -94,6 +94,7 @@ function saved(user: ManagedUser, message: string): void {
                                             <small class="text-xs text-muted md:hidden">{{ user.roleLabel }}</small>
                                         </span>
                                         <UiBadge v-if="user.id === session.user?.id" tone="brand">{{ t('users.index.you') }}</UiBadge>
+                                        <UiBadge v-if="user.hasTwoFactor" tone="neutral" :title="t('users.dialog.two_factor')">{{ t('users.index.two_factor') }}</UiBadge>
                                     </span>
                                 </td>
                                 <td class="max-md:hidden">{{ user.roleLabel }}</td>

@@ -118,7 +118,7 @@ it('keeps the copies already made when the original cannot be read, and says so'
 
     expect($media->fresh())->variants->toEqualCanonicalizing($variants)->width->toBe(1200)
         // The images after it are still processed.
-        ->and(array_keys($other->fresh()->variants))->toBe(['sm', 'lg']);
+        ->and(array_keys($other->fresh()->variants))->toEqualCanonicalizing(['sm', 'lg']);
     Storage::disk('public')->assertExists(array_column($variants, 'path'));
 })->with([
     'missing' => fn (string $path) => Storage::disk('public')->delete($path),

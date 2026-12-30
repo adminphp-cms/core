@@ -11,12 +11,13 @@ use AdminPhp\Http\Controllers\SessionController;
 use AdminPhp\Http\Controllers\SettingsController;
 use AdminPhp\Http\Controllers\SpaController;
 use AdminPhp\Http\Controllers\UserController;
+use AdminPhp\Http\Middleware\Authenticate;
 use AdminPhp\Http\Middleware\Authorize;
 use AdminPhp\Routing\ModuleRoutes;
-use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->name('api.')->group(function () {
+    Route::get('session/token', [SessionController::class, 'token'])->name('session.token');
     Route::post('session', [SessionController::class, 'store'])->name('session.store');
     Route::post('password/forgot', [PasswordController::class, 'forgot'])->middleware('throttle:5,1')->name('password.forgot');
     Route::post('password/reset', [PasswordController::class, 'reset'])->middleware('throttle:10,1')->name('password.reset');

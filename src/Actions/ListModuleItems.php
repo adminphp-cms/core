@@ -64,6 +64,7 @@ class ListModuleItems
             'meta' => [
                 'currentPage' => $paginator->currentPage(),
                 'lastPage' => $paginator->lastPage(),
+                'perPage' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'sort' => $sort,
                 'view' => $counts !== null ? $view : null,

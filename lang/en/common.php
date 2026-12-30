@@ -29,6 +29,10 @@ return [
     ],
     'loading' => 'Loading…',
     'no_results' => 'No results',
+    'load_more' => [
+        'action' => 'Show more',
+        'shown' => ':shown of :total',
+    ],
     'errors' => [
         'forbidden' => 'You are not allowed to do this.',
         'unexpected' => 'Something went wrong. Try again in a moment.',

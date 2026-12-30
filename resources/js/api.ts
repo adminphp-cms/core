@@ -1,5 +1,5 @@
 import { config } from './config'
-import type { ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, ModuleSchema, ModuleSummary, PublishOptions, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
+import type { ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, PageMeta, ModuleSchema, ModuleSummary, PublishOptions, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
 
 export class ApiError extends Error {
     constructor(
@@ -13,22 +13,27 @@ export class ApiError extends Error {
 
 let csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ''
 
-let onUnauthorized: () => void = () => {}
+let onUnauthorized: () => Promise<boolean> = async () => false
 
 /**
- * Called when the session has expired, so the admin can send the user back to the login page.
+ * Called when the session has expired, to ask the user to log in again. Tells whether they did:
+ * the refused request is then sent again.
  */
-export function handleUnauthorized(callback: () => void): void {
+export function handleUnauthorized(callback: () => Promise<boolean>): void {
     onUnauthorized = callback
 }
 
-/**
- * `keepalive` lets a request finish while the page is closing (releasing an edit lock).
- */
-async function request<T>(method: string, path: string, body?: unknown, options: { keepalive?: boolean } = {}): Promise<T> {
+interface RequestOptions {
+    /** Lets the request finish while the page is closing (releasing an edit lock). */
+    keepalive?: boolean
+    /** A request made without the user asking: it fails at once instead of waiting for a new login. */
+    isBackground?: boolean
+}
+
+function send(method: string, path: string, body: unknown, options: RequestOptions): Promise<Response> {
     const isForm = body instanceof FormData
 
-    const response = await fetch(`${config.apiUrl}/${path}`, {
+    return fetch(`${config.apiUrl}/${path}`, {
         method,
         headers: {
             Accept: 'application/json',
@@ -40,16 +45,50 @@ async function request<T>(method: string, path: string, body?: unknown, options:
         keepalive: options.keepalive,
         body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
+}
+
+/** Asks for the CSRF token of the current session: the one of the page expires with its session. */
+async function renewCsrfToken(): Promise<void> {
+    const response = await send('GET', 'session/token', undefined, {})
+    const payload = await response.json().catch(() => ({}))
+
+    if (typeof payload.csrfToken === 'string') {
+        csrfToken = payload.csrfToken
+    }
+}
+
+async function request<T>(method: string, path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+    // Read now: the form may change while the user logs in again.
+    const content = body === undefined || body instanceof FormData ? body : JSON.parse(JSON.stringify(body))
+
+    /** Sends the request, once more with a new token when its own has expired (419). */
+    const attempt = async (): Promise<Response> => {
+        const response = await send(method, path, content, options)
+
+        if (response.status !== 419 || options.keepalive) {
+            return response
+        }
+
+        await renewCsrfToken()
+
+        return send(method, path, content, options)
+    }
+
+    let response = await attempt()
+
+    if (response.status === 401 && path !== 'session' && !options.keepalive) {
+        const login = onUnauthorized()
+
+        if (!options.isBackground && (await login)) {
+            response = await attempt()
+        }
+    }
 
     const payload = await response.json().catch(() => ({}))
 
     if (typeof payload.csrfToken === 'string') {
         // The session is regenerated on login and logout, which renews the token.
         csrfToken = payload.csrfToken
-    }
-
-    if (response.status === 401 && path !== 'session') {
-        onUnauthorized()
     }
 
     if (!response.ok) {
@@ -104,11 +143,11 @@ export const api = {
 
     activateUser: (id: string) => request<{ data: ManagedUser }>('POST', `users/${id}/activate`).then((response) => response.data),
 
-    /** Medias of the library, newest first; `type` keeps only the images or the documents. */
-    medias: (search = '', type?: 'image' | 'document') => {
-        const query = new URLSearchParams({ ...(search ? { search } : {}), ...(type ? { type } : {}) }).toString()
+    /** A page of the library, newest first; `type` keeps only the images or the documents. */
+    medias: (search = '', type?: 'image' | 'document', page = 1) => {
+        const query = new URLSearchParams({ ...(search ? { search } : {}), ...(type ? { type } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()
 
-        return request<{ data: Media[]; meta: { total: number } }>('GET', `medias${query ? `?${query}` : ''}`)
+        return request<{ data: Media[]; meta: PageMeta }>('GET', `medias${query ? `?${query}` : ''}`)
     },
 
     media: (id: string) => request<{ data: Media }>('GET', `medias/${id}`).then((response) => response.data),
@@ -132,8 +171,12 @@ export const api = {
 
     module: (name: string) => request<{ data: ModuleSchema }>('GET', `modules/${name}`).then((response) => response.data),
 
-    items: (module: string, search = '') =>
-        request<{ data: ItemSummary[] }>('GET', `modules/${module}/items${search ? `?search=${encodeURIComponent(search)}` : ''}`).then((response) => response.data),
+    /** A page of the items of a module, for the picker of the Browser fields. */
+    items: (module: string, search = '', page = 1) => {
+        const query = new URLSearchParams({ ...(search ? { search } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()
+
+        return request<{ data: ItemSummary[]; meta: PageMeta }>('GET', `modules/${module}/items${query ? `?${query}` : ''}`)
+    },
 
     /** Names the contents chosen in Browser fields, leaving out the ones that no longer exist. */
     references: (references: ContentReference[]) =>
@@ -168,7 +211,7 @@ export const api = {
 
     /** Takes or renews the edit lock of an item; with `takeOver`, takes it from whoever holds it. */
     lockItem: (module: string, id: string, takeOver = false) =>
-        request<{ data: EditLock }>('POST', `modules/${module}/items/${id}/lock`, { takeOver }).then((response) => response.data),
+        request<{ data: EditLock }>('POST', `modules/${module}/items/${id}/lock`, { takeOver }, { isBackground: !takeOver }).then((response) => response.data),
 
     /** Releases the edit lock, even while the page is closing. */
     unlockItem: (module: string, id: string) => request<unknown>('DELETE', `modules/${module}/items/${id}/lock`, undefined, { keepalive: true }),

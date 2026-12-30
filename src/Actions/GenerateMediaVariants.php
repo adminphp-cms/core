@@ -16,6 +16,8 @@ use Throwable;
  */
 class GenerateMediaVariants
 {
+    public function __construct(protected ReadImageDimensions $readImageDimensions) {}
+
     public function handle(Media $media): Media
     {
         $disk = Storage::disk($media->disk);
@@ -28,6 +30,10 @@ class GenerateMediaVariants
             try {
                 $source = $workDirectory->path('source.'.pathinfo($media->path, PATHINFO_EXTENSION));
                 file_put_contents($source, $disk->get($media->path));
+
+                // Also corrects the dimensions of the photos added before their orientation was read.
+                [$width, $height] = $this->readImageDimensions->handle($source);
+                $media->forceFill(['width' => $width ?? $media->width, 'height' => $height ?? $media->height]);
 
                 $variants = $this->resize($media, $source, $workDirectory);
             } catch (Throwable $exception) {
@@ -67,7 +73,6 @@ class GenerateMediaVariants
 
             Image::useImageDriver((string) config('adminphp.media.driver', 'gd'))
                 ->loadFile($source)
-                ->orientation()
                 ->width($width)
                 ->format($format)
                 ->quality((int) config('adminphp.media.variant_quality', 80))

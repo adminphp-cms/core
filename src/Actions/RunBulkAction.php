@@ -5,6 +5,7 @@ namespace AdminPhp\Actions;
 use AdminPhp\AdminPhp;
 use AdminPhp\Models\Lock;
 use AdminPhp\Modules\Module;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -55,7 +56,7 @@ class RunBulkAction
 
         foreach ($query->whereKey($ids)->get() as $item) {
             try {
-                $action === 'publish' ? $this->publishItem->handle($module, $item) : $this->unpublishItem->handle($module, $item);
+                $action === 'publish' ? $this->publish($module, $item) : $this->unpublishItem->handle($module, $item);
                 $done++;
             } catch (ValidationException) {
                 $failed[] = (string) $item->getKey();
@@ -63,6 +64,22 @@ class RunBulkAction
         }
 
         return ['done' => $done, 'failed' => $failed];
+    }
+
+    /**
+     * Publishes the item within the window it already has: one scheduled for later stays scheduled.
+     * An end already past is dropped, as the item would not show.
+     */
+    protected function publish(Module $module, Model $item): void
+    {
+        $endAt = $item->getAttribute('publish_end_at');
+
+        $this->publishItem->handle(
+            $module,
+            $item,
+            publishStartAt: $item->getAttribute('publish_start_at'),
+            publishEndAt: $endAt?->isFuture() ? $endAt : null,
+        );
     }
 
     /**

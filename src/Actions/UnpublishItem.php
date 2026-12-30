@@ -5,10 +5,13 @@ namespace AdminPhp\Actions;
 use AdminPhp\Enums\PublicationStatus;
 use AdminPhp\Modules\Module;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Removes a content from the site. A pending draft is applied right away:
- * once the content is offline its changes no longer need to be kept apart.
+ * once the content is offline its changes no longer need to be kept apart. A draft that is
+ * no longer valid (it uses a content deleted since) never keeps the content online: it stays
+ * pending, and is applied by the next save that corrects it.
  */
 class UnpublishItem
 {
@@ -22,8 +25,12 @@ class UnpublishItem
             $draft = $module->hasRevisions() ? $model->draftRevision()->first() : null;
 
             if ($draft !== null) {
-                $this->saveModuleContent->handle($module, $draft->payload, $model);
-                $draft->delete();
+                try {
+                    $this->saveModuleContent->handle($module, $draft->payload, $model);
+                    $draft->delete();
+                } catch (ValidationException) {
+                    // The draft is kept as it is.
+                }
             }
 
             return $model;

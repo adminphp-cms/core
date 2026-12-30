@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BrandLogo from './components/BrandLogo.vue'
+import SessionExpiredDialog from './components/SessionExpiredDialog.vue'
 import UiIcon from './components/ui/UiIcon.vue'
 import UiToaster from './components/ui/UiToaster.vue'
 import UiIconButton from './components/ui/UiIconButton.vue'
@@ -150,6 +151,8 @@ async function logout(): Promise<void> {
 
     <!-- Only public pages render without a user, so a page never loads data while logged out. -->
     <RouterView v-else-if="$route.meta.isPublic" />
+
+    <SessionExpiredDialog v-if="session.isExpired" />
 
     <UiToaster />
 </template>

@@ -25,6 +25,14 @@ class SessionController
         return response()->json(['data' => $this->adminPhp->user()?->toAdminArray()]);
     }
 
+    /**
+     * A new CSRF token for a page open longer than its session, so the login that follows is accepted.
+     */
+    public function token(Request $request): JsonResponse
+    {
+        return response()->json(['csrfToken' => $request->session()->token()])->header('Cache-Control', 'no-store');
+    }
+
     public function store(Request $request): JsonResponse
     {
         $credentials = $request->validate([

@@ -8,6 +8,7 @@ import { useToast } from '../composables/useToast'
 import { useSaveShortcut, useUnsavedChanges } from '../composables/useUnsavedChanges'
 import { config } from '../config'
 import FieldRenderer from '../fields/FieldRenderer.vue'
+import { keepNewerEdits, snapshot } from '../fields/keepNewerEdits'
 import { isFieldVisible } from '../fields/visibility'
 import { t } from '../i18n'
 import { useEditorStore } from '../stores/editor'
@@ -40,19 +41,23 @@ const localeButtonClass = [
     'aria-pressed:border-ring-control aria-pressed:bg-surface aria-pressed:text-strong',
 ]
 
-async function apply(data: { schema: SettingsSchema; values: FormValues }): Promise<void> {
+async function apply(data: { schema: SettingsSchema; values: FormValues }, sent = snapshot(values.value)): Promise<void> {
+    const { values: newValues, hasNewerEdits } = keepNewerEdits(data.values, values.value, sent)
+
     schema.value = data.schema
-    values.value = data.values
+    values.value = newValues
     await nextTick()
-    isDirty.value = false
+    isDirty.value = hasNewerEdits
 }
 
 async function save(): Promise<void> {
     isSaving.value = true
     editor.errors = {}
 
+    const sent = snapshot(values.value)
+
     try {
-        await apply(await api.updateSettings(values.value))
+        await apply(await api.updateSettings(values.value), sent)
         toast.success(t('settings.saved'))
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {

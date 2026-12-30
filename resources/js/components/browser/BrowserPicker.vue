@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
+import { usePagedList } from '../../composables/usePagedList'
 import { formatRelative, visibilityBadges } from '../../format'
 import { t, tc } from '../../i18n'
 import { referenceKey } from '../../stores/references'
 import type { BrowserModule, ItemSummary, ReferencedContent } from '../../types'
 import EmptyState from '../ui/EmptyState.vue'
+import LoadMore from '../ui/LoadMore.vue'
 import UiBadge from '../ui/UiBadge.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIcon from '../ui/UiIcon.vue'
@@ -23,22 +25,9 @@ const emit = defineEmits<{ toggle: [content: ReferencedContent]; close: [] }>()
 
 const dialog = ref<HTMLDialogElement | null>(null)
 const activeModule = ref<BrowserModule>(props.modules[0])
-const items = ref<ItemSummary[]>([])
 const search = ref('')
-const isLoaded = ref(false)
 
-let requestNumber = 0
-
-async function load(): Promise<void> {
-    const currentRequest = ++requestNumber
-    const loadedItems = await api.items(activeModule.value.name, search.value.trim())
-
-    // An older search answering late must not replace the newer one.
-    if (currentRequest === requestNumber) {
-        items.value = loadedItems
-        isLoaded.value = true
-    }
-}
+const { items, total, isLoaded, isLoadingMore, hasMore, load, loadMore } = usePagedList<ItemSummary>((page) => api.items(activeModule.value.name, search.value.trim(), page))
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -135,6 +124,7 @@ const tabClass = 'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-m
                 :icon="activeModule.icon"
                 :title="search ? t('fields.browser_picker.no_results_for', { search }) : t('fields.browser_picker.empty', { module: activeModule.title })"
             />
+            <LoadMore v-if="hasMore" :shown="items.length" :total="total" :is-loading="isLoadingMore" @more="loadMore" />
         </div>
 
         <footer class="flex items-center justify-between gap-3 border-t border-line px-5 py-3">

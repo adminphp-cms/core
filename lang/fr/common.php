@@ -29,6 +29,10 @@ return [
     ],
     'loading' => 'Chargement…',
     'no_results' => 'Aucun résultat',
+    'load_more' => [
+        'action' => 'Afficher plus',
+        'shown' => ':shown sur :total',
+    ],
     'errors' => [
         'forbidden' => 'Vous n’avez pas les droits pour cette action.',
         'unexpected' => 'Une erreur est survenue. Réessayez dans un instant.',

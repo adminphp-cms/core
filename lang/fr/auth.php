@@ -11,6 +11,11 @@ return [
         'submitting' => 'Connexion…',
         'failed' => 'La connexion a échoué. Réessayez.',
     ],
+    'expired' => [
+        'title' => 'Reconnectez-vous',
+        'lead' => 'Votre session a expiré. Votre texte est toujours sur cette page : entrez votre mot de passe pour continuer.',
+        'leave' => 'Aller à la page de connexion',
+    ],
     'forgot' => [
         'title' => 'Mot de passe oublié',
         'lead' => 'Indiquez votre email : nous vous envoyons un lien pour choisir un nouveau mot de passe.',

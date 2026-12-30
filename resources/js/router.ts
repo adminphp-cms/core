@@ -77,12 +77,22 @@ router.beforeEach(async (to) => {
     return to.meta.requiresSettingsManagement && !(session.user.canManageSettings && config.hasSettings) ? { name: 'home' } : true
 })
 
-handleUnauthorized(() => {
-    useSessionStore().forget()
-
+handleUnauthorized(async () => {
+    const session = useSessionStore()
     const current = router.currentRoute.value
 
-    if (!current.meta.isPublic) {
-        router.replace({ name: 'login', query: { redirect: current.fullPath } })
+    if (current.meta.isPublic || session.user === null) {
+        session.forget()
+
+        return false
     }
+
+    if (await session.askToLogInAgain()) {
+        return true
+    }
+
+    // A page with unsaved changes asks before it is left: the user goes only once it is.
+    window.location.assign(router.resolve({ name: 'login', query: { redirect: current.fullPath } }).href)
+
+    return false
 })

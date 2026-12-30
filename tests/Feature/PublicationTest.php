@@ -2,6 +2,7 @@
 
 use AdminPhp\Enums\PublicationStatus;
 use AdminPhp\Enums\RevisionStatus;
+use AdminPhp\Enums\Visibility;
 use AdminPhp\Models\Revision;
 use AdminPhp\Tests\Fixtures\Article;
 use Illuminate\Support\Str;
@@ -201,4 +202,47 @@ it('records who saved the draft and who published each version', function () {
     $editor = actingAsAdmin();
     $this->putJson("/admin/api/modules/article/items/{$id}", ['title' => ['fr' => 'Version 2']])
         ->assertJsonPath('data.publication.draftUpdatedBy', $editor->name);
+});
+
+it('unpublishes an item whose draft is no longer valid, and keeps the draft until it is corrected', function () {
+    $related = createArticleItem(['title' => ['fr' => 'Autre']]);
+    $id = createArticleItem();
+    publishArticleItem($id);
+    $this->putJson("/admin/api/modules/article/items/{$id}", [
+        'title' => ['fr' => 'Version 2'],
+        'related_articles' => [['type' => 'article', 'id' => $related]],
+    ])->assertOk();
+    Article::query()->findOrFail($related)->forceDelete();
+
+    $this->postJson("/admin/api/modules/article/items/{$id}/unpublish")
+        ->assertOk()
+        ->assertJsonPath('data.publication.status', 'draft')
+        ->assertJsonPath('data.publication.hasDraft', true)
+        ->assertJsonPath('data.values.title.fr', 'Version 2');
+
+    expect(Article::query()->published()->count())->toBe(0);
+
+    $this->putJson("/admin/api/modules/article/items/{$id}", ['lead' => ['fr' => 'Chapeau']])
+        ->assertJsonValidationErrors(['related_articles.0.id']);
+
+    $this->putJson("/admin/api/modules/article/items/{$id}", ['related_articles' => []])
+        ->assertOk()
+        ->assertJsonPath('data.publication.hasDraft', false);
+
+    expect(Article::query()->findOrFail($id)->getTranslation('title', 'fr'))->toBe('Version 2');
+});
+
+it('keeps the publication window when publishing several items at once', function () {
+    $scheduled = createArticleItem();
+    publishArticleItem($scheduled, ['publishStartAt' => now()->addMonth()->toIso8601String()]);
+    $expired = createArticleItem();
+    publishArticleItem($expired, ['publishEndAt' => now()->addDay()->toIso8601String()]);
+
+    $this->travel(2)->days();
+    $this->postJson('/admin/api/modules/article/items/bulk', ['action' => 'publish', 'ids' => [$scheduled, $expired]])
+        ->assertOk()
+        ->assertJsonPath('data.done', 2);
+
+    expect(Article::query()->findOrFail($scheduled)->visibility())->toBe(Visibility::Scheduled)
+        ->and(Article::query()->findOrFail($expired)->visibility())->toBe(Visibility::Live);
 });

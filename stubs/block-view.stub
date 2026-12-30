@@ -1,0 +1,2 @@
+{{-- $block is the block, $item the content that holds it. --}}
+<div>{{ $block->translated('text') }}</div>

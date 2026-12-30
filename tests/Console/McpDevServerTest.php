@@ -66,9 +66,12 @@ it('makes a module with the chosen features', function () {
 it('makes a block', function () {
     AdminPhpDevServer::tool(MakeBlockTool::class, ['name' => 'Banner'])
         ->assertOk()
-        ->assertSee('stored with the type "banner"');
+        ->assertSee('stored with the type "banner"')
+        ->assertSee(app_path('AdminPhp/Blocks/BannerBlock.php'))
+        ->assertSee(config('view.paths')[0].'/blocks/banner.blade.php');
 
-    expect(File::exists(app_path('AdminPhp/Blocks/BannerBlock.php')))->toBeTrue();
+    expect(File::exists(app_path('AdminPhp/Blocks/BannerBlock.php')))->toBeTrue()
+        ->and(File::exists(config('view.paths')[0].'/blocks/banner.blade.php'))->toBeTrue();
 });
 
 it('guides the creation of a module', function () {

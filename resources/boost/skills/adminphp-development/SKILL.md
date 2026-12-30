@@ -94,7 +94,7 @@ A `Blocks` field offers `TextBlock` (`body`), `ImageBlock` (`image`, `alt`, `cap
 php artisan adminphp:make:block Gallery
 ```
 
-A block extends `AdminPhp\Blocks\Block`, declares its fields in `form()` (no `Blocks` or `Slug`), and is stored with the type `gallery`. Allow it with `Blocks::make('content')->allow([...Blocks::DEFAULTS, GalleryBlock::class])`. Its view is `resources/views/blocks/gallery.blade.php`, which receives `$block` and `$item`:
+A block extends `AdminPhp\Blocks\Block`, declares its fields in `form()` (no `Blocks` or `Slug`), and is stored with the type `gallery`. Allow it with `Blocks::make('content')->allow([...Blocks::DEFAULTS, GalleryBlock::class])`. The command also creates its view, `resources/views/blocks/gallery.blade.php` (folder set by `adminphp.blocks.views`), and keeps an existing one unless `--force`, which overwrites both files. Update the view when you change the fields; `renderBlocks()` picks it by type. It receives `$block` and `$item`:
 
 ```blade
 <figure>

@@ -1,7 +1,10 @@
 <?php
 
+use AdminPhp\BlockRenderer;
 use AdminPhp\Facades\AdminPhpRoutes;
 use AdminPhp\Http\Controllers\ModuleController;
+use AdminPhp\Models\Block;
+use AdminPhp\Tests\Fixtures\Article;
 use App\AdminPhp\Blocks\PhotoGalleryBlock;
 use App\AdminPhp\Modules\MenuEntryModule;
 use App\AdminPhp\Modules\ProjectModule;
@@ -154,4 +157,62 @@ it('creates a block', function () {
         ->and($block->title())->toBe('Photo Gallery')
         ->and(array_keys($block->fields()))->toBe(['text'])
         ->and($block->fields()['text']->isTranslatable())->toBeTrue();
+});
+
+it('creates the view of the block, which shows its field on the site', function () {
+    $view = config('view.paths')[0].'/blocks/photo-gallery.blade.php';
+
+    $this->artisan('adminphp:make:block', ['name' => 'PhotoGallery'])
+        ->expectsOutputToContain(app_path('AdminPhp/Blocks/PhotoGalleryBlock.php'))
+        ->expectsOutputToContain($view)
+        ->expectsOutputToContain("Blocks::make('content')->allow([...Blocks::DEFAULTS, PhotoGalleryBlock::class])")
+        ->doesntExpectOutputToContain('$block->type')
+        ->assertSuccessful();
+
+    $block = new Block(['type' => 'photo-gallery', 'content' => ['text' => ['fr' => 'Été & hiver']]]);
+
+    expect(File::exists($view))->toBeTrue()
+        ->and((string) app(BlockRenderer::class)->render(collect([$block]), new Article))->toContain('<div>Été &amp; hiver</div>');
+});
+
+it('creates the view of the block in the folder of the config', function () {
+    config(['adminphp.blocks.views' => 'site.blocks']);
+
+    $this->artisan('adminphp:make:block', ['name' => 'Gallery'])->assertSuccessful();
+
+    expect(File::exists(config('view.paths')[0].'/site/blocks/gallery.blade.php'))->toBeTrue()
+        ->and(File::exists(config('view.paths')[0].'/blocks/gallery.blade.php'))->toBeFalse();
+});
+
+it('creates the class but keeps an existing view unless forced', function () {
+    $class = app_path('AdminPhp/Blocks/GalleryBlock.php');
+    $view = config('view.paths')[0].'/blocks/gallery.blade.php';
+    File::ensureDirectoryExists(dirname($view));
+    File::put($view, 'mine');
+
+    $this->artisan('adminphp:make:block', ['name' => 'Gallery'])
+        ->expectsOutputToContain('already exists and was kept: use --force to overwrite it.')
+        ->assertSuccessful();
+
+    expect(File::exists($class))->toBeTrue()
+        ->and(File::get($view))->toBe('mine');
+
+    $this->artisan('adminphp:make:block', ['name' => 'Gallery', '--force' => true])
+        ->doesntExpectOutputToContain('was kept')
+        ->assertSuccessful();
+
+    expect(File::get($view))->toContain("\$block->translated('text')");
+});
+
+it('writes nothing when the class of the block exists, unless forced', function () {
+    $class = app_path('AdminPhp/Blocks/GalleryBlock.php');
+    File::ensureDirectoryExists(dirname($class));
+    File::put($class, '<?php // mine');
+
+    $this->artisan('adminphp:make:block', ['name' => 'Gallery'])
+        ->expectsOutputToContain('already exists: use --force to overwrite it.')
+        ->assertFailed();
+
+    expect(File::get($class))->toBe('<?php // mine')
+        ->and(File::exists(config('view.paths')[0].'/blocks/gallery.blade.php'))->toBeFalse();
 });

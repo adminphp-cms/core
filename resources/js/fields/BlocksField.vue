@@ -12,16 +12,17 @@ import BlockInserter from './BlockInserter.vue'
 import FieldRenderer from './FieldRenderer.vue'
 import { isFieldVisible } from './visibility'
 import { defaultValues } from './initialValues'
-import { bodyFields, slashMenuKey, textFieldOf, textToDocument, type SplitText } from './textBlocks'
+import { moveCaret } from './caret'
+import { bodyFields, formattedDocument, slashMenuKey, textFieldOf, textFormats, textToDocument, type SplitText, type TextFormat } from './textBlocks'
 
 /**
- * Block editor, after Gutenberg: a block is selected by clicking or typing in it and gets a
- * toolbar (drag handle, move, duplicate, delete). Blocks are inserted from the "+" between
- * two blocks, from the appender at the end or in a text, by typing "/" and its name ("/image").
- * Any other text typed in the appender starts a paragraph.
+ * The text of the page, made of blocks. Nothing frames them: a handle in the margin, shown on hover
+ * and in the block being edited, drags it and opens its actions. Blocks are inserted from the "+"
+ * between two blocks, from the last line or in a text, by typing "/" and a name ("/image").
+ * Any other text typed on the last line starts a paragraph.
  *
  * Shortcuts in a block: ⌘/Ctrl+Shift+D duplicates, Alt+Shift+↑/↓ moves, ⌘/Ctrl+Shift+⌫ deletes,
- * Escape leaves the block.
+ * Escape leaves the block. The arrows go from one block to the next.
  */
 const props = defineProps<{
     field: BlocksFieldSchema
@@ -47,9 +48,12 @@ const insertedBlockId = ref<string | null>(null)
 const insertingAfter = ref<number | null>(null)
 
 const appenderText = ref('')
-const isAppenderOpen = ref(false)
+/** Opened with its "+"; typing "/" opens it too. */
+const isAppenderPressed = ref(false)
+const appenderInput = ref<HTMLInputElement | null>(null)
 const appenderMenu = ref<InstanceType<typeof BlockInserter> | null>(null)
 const appenderQuery = computed(() => appenderText.value.replace(/^\//, ''))
+const isAppenderOpen = computed(() => isAppenderPressed.value || appenderText.value !== '')
 
 /** Side column card where the selected block shows its settings, found once a block is selected. */
 const settingsTarget = ref<HTMLElement | null>(null)
@@ -95,26 +99,32 @@ function withText(schema: BlockSchema, content: Record<string, unknown>, text: u
     return { ...content, [textField.name]: textField.translatable ? { ...((content[textField.name] ?? {}) as object), [editor.locale]: text } : text }
 }
 
-/** Starts a paragraph with what was typed or pasted in the appender. */
-function writeInAppender(text: string): void {
-    const schema = textBlock.value
+/** Formats of the text started on the last line. */
+const appenderFormats = computed(() => (textBlock.value ? textFormats(textFieldOf(textBlock.value)!.tools) : []))
 
-    if (schema === null || text.trim() === '' || text.startsWith('/')) {
-        return
-    }
-
-    const block: BlockValue = { id: ulid(), type: schema.type, content: withText(schema, defaultValues(schema.fields), textToDocument(text)) }
+function appendText(document: unknown): void {
+    const schema = textBlock.value!
+    const block: BlockValue = { id: ulid(), type: schema.type, content: withText(schema, defaultValues(schema.fields), document) }
     closeAppender()
     insertedBlockId.value = block.id
     selectedId.value = block.id
     update([...blocks.value, block])
 }
 
-function onAppenderInput(event: Event): void {
-    isAppenderOpen.value = true
+/** Starts a paragraph with what was typed or pasted in the appender. */
+function writeInAppender(text: string): void {
+    if (textBlock.value !== null && text.trim() !== '' && !text.startsWith('/')) {
+        appendText(textToDocument(text))
+    }
+}
 
-    // An accent being composed ("^" then "e") is waited for.
-    if (!(event as InputEvent).isComposing) {
+function appendFormat(name: TextFormat['name']): void {
+    appendText(formattedDocument(name))
+}
+
+function onAppenderInput(event: Event): void {
+    // An accent being composed ("^" then "e") is waited for; in the menu opened with "+", typing filters.
+    if (!(event as InputEvent).isComposing && !isAppenderPressed.value) {
         writeInAppender(appenderText.value)
     }
 }
@@ -168,7 +178,19 @@ function isTextBlock(blockId: string): boolean {
     return schema !== undefined && textFieldOf(schema) !== null
 }
 
-provide(slashMenuKey, { blocks: () => props.field.blocks, isTextBlock, insertFromText })
+/** The empty text goes, and the caret is back at the end of what precedes it. */
+async function removeEmpty(blockId: string): Promise<void> {
+    const text = list.value?.querySelector<HTMLElement>(`[data-block-id="${blockId}"] .ProseMirror`)
+
+    if (text && !moveCaret(text, -1)) {
+        appenderInput.value?.focus()
+    }
+
+    update(blocks.value.filter((block) => block.id !== blockId))
+}
+
+/** In a text, "/" offers the other blocks: a text in a text is a paragraph. */
+provide(slashMenuKey, { blocks: () => props.field.blocks.filter((schema) => schema !== textBlock.value), isTextBlock, removeEmpty, insertFromText })
 
 /** Moves a block, keeping the focus where it was: the browser drops it from moved nodes. */
 async function move(index: number, offset: -1 | 1): Promise<void> {
@@ -299,17 +321,38 @@ function onBlockKeydown(event: KeyboardEvent, index: number): void {
     } else if (hasModifier && event.shiftKey && event.key === 'Backspace') {
         event.preventDefault()
         remove(index)
+    } else if (event.key === 'Escape' && openActionsId.value !== null) {
+        openActionsId.value = null
     } else if (event.key === 'Escape' && insertingAfter.value === null) {
         selectedId.value = null
         ;(event.target as HTMLElement).blur()
     }
 }
 
-/** The text keeps the focus while a tool is pressed: its formatting tools would go, and the button move away. */
-function keepFocus(event: MouseEvent): void {
-    if ((event.target as HTMLElement).closest('button')) {
-        event.preventDefault()
-    }
+/** Block whose actions are open, from its handle. */
+const openActionsId = ref<string | null>(null)
+
+interface BlockAction {
+    label: string
+    icon: string
+    keys: string
+    isDisabled?: boolean
+    isDanger?: boolean
+    run: () => void
+}
+
+function actionsOf(index: number): BlockAction[] {
+    return [
+        { label: t('fields.actions.move_up'), icon: 'arrow-up', keys: 'Alt+Shift+↑', isDisabled: index === 0, run: () => move(index, -1) },
+        { label: t('fields.actions.move_down'), icon: 'arrow-down', keys: 'Alt+Shift+↓', isDisabled: index === blocks.value.length - 1, run: () => move(index, 1) },
+        { label: t('common.actions.duplicate'), icon: 'copy', keys: `${modifierKey}Shift+D`, run: () => duplicate(index) },
+        { label: t('common.actions.delete'), icon: 'trash', keys: `${modifierKey}Shift+⌫`, isDanger: true, run: () => remove(index) },
+    ]
+}
+
+function runAction(action: BlockAction): void {
+    openActionsId.value = null
+    action.run()
 }
 
 /** Clicking or typing in a block selects it; its insertion point ("+" above it) does not. */
@@ -324,17 +367,24 @@ function toggleInserter(afterIndex: number): void {
 }
 
 function onAppenderKeydown(event: KeyboardEvent): void {
-    if (!isAppenderOpen.value) {
-        isAppenderOpen.value = true
-
-        return
+    if (isAppenderOpen.value && event.key !== 'Backspace') {
+        appenderMenu.value?.onKeydown(event)
+    } else if (event.key === 'Backspace' && appenderText.value === '' && blocks.value.length > 0) {
+        event.preventDefault()
+        closeAppender()
+        moveCaret(event.target as HTMLElement, -1)
     }
+}
 
-    appenderMenu.value?.onKeydown(event)
+async function toggleAppender(): Promise<void> {
+    isAppenderPressed.value = !isAppenderPressed.value
+    appenderText.value = ''
+    await nextTick()
+    appenderInput.value?.focus()
 }
 
 function closeAppender(): void {
-    isAppenderOpen.value = false
+    isAppenderPressed.value = false
     appenderText.value = ''
 }
 
@@ -352,7 +402,11 @@ function onDocumentPointerDown(event: PointerEvent): void {
     }
 
     if (!target.closest('[data-appender]')) {
-        isAppenderOpen.value = false
+        closeAppender()
+    }
+
+    if (!target.closest('[data-block-actions]')) {
+        openActionsId.value = null
     }
 }
 
@@ -405,20 +459,26 @@ onBeforeUnmount(() => {
     sortable?.destroy()
 })
 
-const frameClass = (isSelected: boolean): string[] => [
-    'relative -mx-4 rounded-md border px-4 py-2.5 transition-[border-color,box-shadow] duration-150',
-    isSelected ? 'border-brand-ring ring-3 ring-brand-soft' : 'border-transparent group-hover/block:border-line',
+/** A text shows its caret; the other blocks are ringed while they are edited. */
+const frameClass = (block: BlockValue): string[] => [
+    'relative rounded-sm transition-[outline-color] duration-150',
+    isTextBlock(block.id) ? '' : `outline-2 outline-offset-8 outline-solid ${selectedId.value === block.id ? 'outline-ring-control' : 'outline-transparent'}`,
 ]
-const toolbarClass = 'absolute -top-9 left-0 z-10 flex h-8 items-center gap-0.5 rounded-md border border-ring-card bg-surface px-1 shadow-popover'
-const toolButtonClass = 'grid size-7 place-items-center rounded-sm border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
+/** In the left margin of the sheet; at the end of the line above the block where there is no margin. */
+const handleClass = [
+    'absolute top-1 right-full z-20 pr-2 transition-opacity duration-150 group-hover/block:opacity-100 focus-within:opacity-100',
+    'max-md:top-auto max-md:right-0 max-md:bottom-full max-md:pr-0',
+]
+const marginButtonClass = 'grid size-7 place-items-center rounded-sm border-none text-icon transition-[background,color] hover:bg-nav-hover hover:text-ink aria-expanded:bg-nav-hover aria-expanded:text-ink'
+const actionsClass = 'absolute top-full left-0 z-30 mt-1 w-60 rounded-md border border-ring-card bg-surface p-1 shadow-popover animate-[pop-in_150ms_var(--ease-snappy)] max-md:right-0 max-md:left-auto'
 const gapButtonClass = [
-    'relative z-1 grid size-6 place-items-center rounded-full border-none bg-brand text-white shadow-popover transition-opacity duration-150',
-    'opacity-0 group-hover/gap:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-md:opacity-100',
+    'relative z-1 grid size-6 place-items-center rounded-full border border-ring-control bg-surface text-muted transition-[opacity,color] duration-150 hover:text-ink',
+    'opacity-0 group-hover/gap:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100',
 ]
 </script>
 
 <template>
-    <div ref="root" class="min-w-0 pb-5">
+    <div ref="root" class="min-w-0">
         <div>
             <p v-if="editor.errorFor(path)" class="field-error mb-2">{{ editor.errorFor(path) }}</p>
 
@@ -439,10 +499,10 @@ const gapButtonClass = [
                     >
                         <!-- Insertion point before the block: a "+" shown on hover. -->
                         <div class="group/gap relative flex h-6 items-center justify-center" data-inserter>
-                            <span class="absolute inset-x-0 top-1/2 h-px bg-brand-ring opacity-0 transition-opacity group-hover/gap:opacity-100" />
+                            <span class="absolute inset-x-0 top-1/2 h-px bg-ring-control opacity-0 transition-opacity group-hover/gap:opacity-100" />
                             <button
                                 type="button"
-                                :class="gapButtonClass"
+                                :class="[gapButtonClass, { 'max-md:opacity-100': selectedId === block.id }]"
                                 aria-haspopup="listbox"
                                 :aria-expanded="insertingAfter === index - 1"
                                 :aria-label="t('blocks.editor.insert_here')"
@@ -460,40 +520,41 @@ const gapButtonClass = [
                             />
                         </div>
 
-                        <div :class="frameClass(selectedId === block.id)">
-                            <div v-if="selectedId === block.id" :class="toolbarClass" role="toolbar" @mousedown="keepFocus" :aria-label="t('blocks.editor.toolbar', { title: schemasByType[block.type]?.title ?? block.type })">
-                                <span data-handle class="grid size-7 cursor-grab place-items-center rounded-sm text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing" :title="t('blocks.editor.drag')">
-                                    <UiIcon name="grip-vertical" :size="14" />
-                                </span>
-                                <span class="flex items-center gap-1.5 pr-1.5 pl-1 text-xs font-medium text-ink">
-                                    <UiIcon :name="schemasByType[block.type]?.icon ?? 'square'" :size="14" />
-                                    {{ schemasByType[block.type]?.title ?? block.type }}
-                                </span>
-                                <span class="mx-0.5 h-4 w-px bg-line" />
-                                <!-- The text being edited puts its formatting tools here. -->
-                                <span data-format-tools class="flex items-center gap-0.5 empty:hidden after:mx-0.5 after:h-4 after:w-px after:bg-line" />
-                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('fields.actions.move_up'), keys: 'Alt+Shift+↑' })" :aria-label="t('fields.actions.move_up')" :disabled="index === 0" @click="move(index, -1)">
-                                    <UiIcon name="arrow-up" :size="14" />
+                        <div :class="frameClass(block)">
+                            <div :class="[handleClass, selectedId === block.id || openActionsId === block.id ? 'opacity-100' : 'opacity-0']" data-block-actions>
+                                <button
+                                    type="button"
+                                    data-handle
+                                    :class="[marginButtonClass, 'cursor-grab active:cursor-grabbing']"
+                                    aria-haspopup="menu"
+                                    :aria-expanded="openActionsId === block.id"
+                                    :aria-label="t('blocks.editor.toolbar', { title: schemasByType[block.type]?.title ?? block.type })"
+                                    :title="t('blocks.editor.handle')"
+                                    @click="openActionsId = openActionsId === block.id ? null : block.id"
+                                >
+                                    <UiIcon name="grip-vertical" :size="16" />
                                 </button>
-                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('fields.actions.move_down'), keys: 'Alt+Shift+↓' })" :aria-label="t('fields.actions.move_down')" :disabled="index === blocks.length - 1" @click="move(index, 1)">
-                                    <UiIcon name="arrow-down" :size="14" />
-                                </button>
-                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('common.actions.duplicate'), keys: `${modifierKey}Shift+D` })" :aria-label="t('common.actions.duplicate')" @click="duplicate(index)">
-                                    <UiIcon name="copy" :size="14" />
-                                </button>
-                                <button type="button" :class="toolButtonClass" :title="t('blocks.editor.with_shortcut', { action: t('common.actions.delete'), keys: `${modifierKey}Shift+⌫` })" :aria-label="t('common.actions.delete')" @click="remove(index)">
-                                    <UiIcon name="trash" :size="14" />
-                                </button>
+                                <div v-if="openActionsId === block.id" :class="actionsClass" role="menu" @mousedown.prevent>
+                                    <p class="flex items-center gap-2 px-2.5 pt-1.5 pb-2 text-xs font-medium text-muted">
+                                        <UiIcon :name="schemasByType[block.type]?.icon ?? 'square'" :size="14" />
+                                        {{ schemasByType[block.type]?.title ?? block.type }}
+                                    </p>
+                                    <button
+                                        v-for="action in actionsOf(index)"
+                                        :key="action.icon"
+                                        type="button"
+                                        role="menuitem"
+                                        class="flex h-8.5 w-full items-center gap-2.5 rounded-sm border-none px-2.5 text-left text-sm hover:not-disabled:bg-nav-hover"
+                                        :class="action.isDanger ? 'text-danger' : 'text-ink'"
+                                        :disabled="action.isDisabled"
+                                        @click="runAction(action)"
+                                    >
+                                        <UiIcon :name="action.icon" :size="14" />
+                                        <span class="flex-1">{{ action.label }}</span>
+                                        <kbd class="font-sans text-xs text-faint max-md:hidden">{{ action.keys }}</kbd>
+                                    </button>
+                                </div>
                             </div>
-                            <!-- Name of the block: on hover, or while there is nothing else to see. -->
-                            <span
-                                v-else
-                                class="pointer-events-none absolute -top-2.5 left-3 flex items-center gap-1 bg-surface px-1 text-xs text-muted transition-opacity group-hover/block:opacity-100"
-                                :class="{ 'opacity-0': !isEmpty(block.content) }"
-                            >
-                                <UiIcon :name="schemasByType[block.type]?.icon ?? 'square'" :size="12" />
-                                {{ schemasByType[block.type]?.title ?? block.type }}
-                            </span>
 
                             <div class="flex min-w-0 flex-col" :class="isQuote(block) ? 'gap-1 border-l-3 border-brand pl-5' : 'gap-3'">
                                 <template v-if="schemasByType[block.type]">
@@ -515,40 +576,48 @@ const gapButtonClass = [
                     </section>
                 </div>
 
-                <!-- Appender: text starts a paragraph; "/" filters the menu of blocks ("/image"), Enter inserts. -->
-                <div class="relative mt-3" data-appender>
-                    <label
-                        class="flex h-11 items-center gap-2 rounded-md border border-dashed border-ring-hover px-3 text-muted transition-[border-color,background]
-                            hover:border-brand-ring focus-within:border-brand-ring focus-within:bg-brand-soft"
-                    >
-                        <UiIcon name="plus" :size="15" />
-                        <input
-                            v-model="appenderText"
-                            type="text"
-                            class="min-w-0 flex-1 border-none bg-transparent p-0 font-sans text-sm text-ink outline-none placeholder:text-muted"
-                            :placeholder="blocks.length === 0 ? t('blocks.editor.add_first') : t('blocks.editor.add_another')"
+                <!-- The last line: text starts a paragraph, "/" filters the menu ("/image"), Enter inserts. -->
+                <div class="relative pt-5" data-appender>
+                    <div class="relative flex items-center">
+                        <button
+                            type="button"
+                            :class="[marginButtonClass, 'absolute right-full mr-2 max-md:static max-md:mr-1.5 max-md:-ml-1.5']"
                             :aria-label="t('blocks.editor.add')"
+                            :title="t('blocks.editor.add')"
                             aria-haspopup="listbox"
                             :aria-expanded="isAppenderOpen"
+                            @click="toggleAppender"
+                        >
+                            <UiIcon name="plus" :size="18" />
+                        </button>
+                        <input
+                            ref="appenderInput"
+                            v-model="appenderText"
+                            type="text"
+                            class="min-w-0 flex-1 border-none bg-transparent p-0 font-sans text-xl leading-[1.6] text-ink outline-none placeholder:text-faint"
+                            :placeholder="blocks.length === 0 ? t('blocks.editor.add_first') : t('blocks.editor.add_another')"
+                            :aria-label="t('blocks.editor.add')"
                             autocomplete="off"
-                            @focus="isAppenderOpen = true"
-                            @click="isAppenderOpen = true"
                             @input="onAppenderInput"
-                            @compositionend="writeInAppender(appenderText)"
+                            @compositionend="!isAppenderPressed && writeInAppender(appenderText)"
                             @paste="onAppenderPaste"
                             @keydown="onAppenderKeydown"
                         />
-                    </label>
+                    </div>
                     <BlockInserter
                         v-if="isAppenderOpen"
                         ref="appenderMenu"
                         class="absolute top-full left-0 z-30 mt-1"
+                        :formats="appenderFormats"
                         :blocks="field.blocks"
                         :query="appenderQuery"
                         @choose="insert($event, blocks.length - 1)"
+                        @format="appendFormat"
                         @close="closeAppender"
                     />
                 </div>
+                <!-- A click in the blank of the sheet goes on writing. -->
+                <div class="h-28 cursor-text" aria-hidden="true" @click="appenderInput?.focus()" />
             </template>
         </div>
 

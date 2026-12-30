@@ -8,6 +8,7 @@ use AdminPhp\Modules\Module;
 use AdminPhp\Settings\Settings;
 use AdminPhp\Settings\SettingsStore;
 use Closure;
+use Composer\InstalledVersions;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -31,6 +32,16 @@ class AdminPhp
 
     /** Gate ability to edit the site settings. */
     public const MANAGE_SETTINGS = 'adminphp.manage-settings';
+
+    /**
+     * The installed version, null when Composer does not know the package.
+     */
+    public static function version(): ?string
+    {
+        return InstalledVersions::isInstalled('adminphp-cms/core')
+            ? InstalledVersions::getPrettyVersion('adminphp-cms/core')
+            : null;
+    }
 
     /**
      * @var array<string, Module>

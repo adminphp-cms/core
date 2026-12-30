@@ -3,12 +3,15 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocalizedValue } from '../composables/useLocalizedValue'
 import { t } from '../i18n'
 import type { TextFieldSchema } from '../types'
+import { moveCaret } from './caret'
 
 const props = defineProps<{
     field: TextFieldSchema
     modelValue: unknown
     variant?: 'default' | 'title' | 'lead'
     autofocus?: boolean
+    /** Part of the page being written: nothing but the text and the caret. */
+    bare?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
@@ -31,6 +34,18 @@ function update(event: Event): void {
     const text = ['email', 'url', 'number'].includes(props.field.inputType) ? typed.trim() : typed
 
     value.value = text === '' ? null : text
+}
+
+/** Enter leaves the title for what follows; in the lead, Shift+Enter still breaks the line. */
+function onEnter(event: KeyboardEvent): void {
+    const variant = props.variant ?? 'default'
+
+    if (event.isComposing || variant === 'default' || (variant === 'lead' && event.shiftKey)) {
+        return
+    }
+
+    event.preventDefault()
+    moveCaret(event.target as HTMLElement, 1)
 }
 
 /** A narrower field (the preview beside it) breaks its text into more lines. */
@@ -57,13 +72,13 @@ onMounted(() => {
 watch(value, () => nextTick(resize))
 
 /**
- * Inputs drawn as the text they hold: no frame, a soft background on hover and focus.
+ * Inputs drawn as the text they hold: no frame, and a soft background on hover and focus outside the page.
  * Below 760px the default size is 16px so iOS does not zoom on focus.
  */
-const inputClass = [
-    '-mx-2 block w-full resize-none overflow-hidden rounded-sm border-none px-2 py-1 font-sans transition-[background]',
-    'hover:not-focus:bg-hover focus:bg-accent-soft focus:[outline:none]',
-]
+const inputClass = computed(() => [
+    'block resize-none overflow-hidden border-none bg-transparent py-1 font-sans focus:[outline:none]',
+    props.bare || (props.variant ?? 'default') !== 'default' ? 'w-full px-0' : '-mx-2 w-full rounded-sm px-2 transition-[background] hover:not-focus:bg-hover focus:bg-accent-soft',
+])
 /** Look of a text given by its field with `appearance()`. */
 const appearanceClasses: Record<NonNullable<TextFieldSchema['appearance']>, string> = {
     heading: 'text-2xl leading-[1.25] font-semibold tracking-[-0.02em] text-strong',
@@ -88,7 +103,7 @@ const inputModes: Record<TextFieldSchema['inputType'], 'text' | 'email' | 'url' 
 const placeholder = computed(() => (isMissingTranslation.value ? t('fields.not_translated') : (props.field.placeholder ?? props.field.label)))
 
 const textClass = computed(() => [
-    inputClass,
+    inputClass.value,
     props.field.appearance && (props.variant ?? 'default') === 'default' ? appearanceClasses[props.field.appearance] : variantClasses[props.variant ?? 'default'],
     isMissingTranslation.value ? 'placeholder:text-warning' : 'placeholder:text-faint',
 ])
@@ -105,6 +120,7 @@ const textClass = computed(() => [
         :placeholder="placeholder"
         :aria-label="field.label"
         @input="update"
+        @keydown.enter="onEnter"
     />
     <input
         v-else
@@ -121,5 +137,6 @@ const textClass = computed(() => [
         :placeholder="placeholder"
         :aria-label="field.label"
         @input="update"
+        @keydown.enter="onEnter"
     />
 </template>

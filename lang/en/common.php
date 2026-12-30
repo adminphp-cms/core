@@ -49,6 +49,10 @@ return [
         'badge' => 'Unsaved changes',
         'leave_confirm' => 'Your changes are not saved. Leave anyway?',
     ],
+    'footer' => [
+        'made_with' => 'Made with AdminPHP',
+        'version' => 'Version :version',
+    ],
     'nav' => [
         'open_menu' => 'Open the menu',
         'close_menu' => 'Close the menu',

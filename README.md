@@ -286,8 +286,9 @@ After updating AdminPHP, run `php artisan adminphp:install --migrate` again: it 
 migrations, here the one adding the focal point to an existing media library, and keeps your config.
 
 In the admin, editors type their text under the blocks, and insert the others from the "+" between two
-blocks or with "/" and their name in a text ("/image"). They select one to move it (drag handle, Alt+Shift+↑/↓), duplicate it (⌘/Ctrl+Shift+D) or
-delete it. A block shows in the menu with its `$icon` (a Lucide name, such as `image` or `quote`) and
+blocks or with "/" and their name in a text ("/image"). Selecting a word shows its formatting tools. The
+handle in the margin drags a block and opens its actions: move it (Alt+Shift+↑/↓), duplicate it
+(⌘/Ctrl+Shift+D) or delete it. A block shows in the menu with its `$icon` (a Lucide name, such as `image` or `quote`) and
 its `$description`.
 
 `renderBlocks()` renders each block with the view named after its type, in `resources/views/blocks`

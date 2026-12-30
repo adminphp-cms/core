@@ -45,6 +45,8 @@ export interface AdminUser {
     email: string
     role: UserRole
     canManageUsers: boolean
+    /** Installed version of AdminPHP, when Composer knows it. */
+    version?: string | null
     canManageSettings: boolean
 }
 

@@ -2,6 +2,8 @@
 
 namespace AdminPhp;
 
+use AdminPhp\Blocks\Block as BlockDefinition;
+use AdminPhp\Fields\Blocks;
 use AdminPhp\Models\Block;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -10,7 +12,8 @@ use Illuminate\Support\HtmlString;
 
 /**
  * Renders the blocks of a content on the site: each block with its own Blade view,
- * resources/views/blocks/{type}.blade.php by default, which receives $block and $item.
+ * resources/views/blocks/{type}.blade.php by default, which receives $block and $item, plus
+ * what the viewData() method of the block class adds.
  */
 class BlockRenderer
 {
@@ -21,9 +24,10 @@ class BlockRenderer
     public function render(Collection $blocks, Model $item, array $views = []): HtmlString
     {
         $html = '';
+        $definitions = $this->blockDefinitions($item);
 
         foreach ($blocks as $block) {
-            $html .= $this->renderBlock($block, $item, $views[$block->type] ?? $this->viewName($block->type));
+            $html .= $this->renderBlock($block, $item, $views[$block->type] ?? $this->viewName($block->type), $definitions[$block->type] ?? null);
         }
 
         return new HtmlString($html);
@@ -37,10 +41,39 @@ class BlockRenderer
         return trim((string) config('adminphp.blocks.views', 'blocks'), '.').'.'.$type;
     }
 
-    protected function renderBlock(Block $block, Model $item, string $view): string
+    /**
+     * The block classes the item may hold, by type: those allowed in the Blocks fields of the
+     * modules managing its model.
+     *
+     * @return array<string, BlockDefinition>
+     */
+    protected function blockDefinitions(Model $item): array
+    {
+        $definitions = [];
+
+        foreach (app(AdminPhp::class)->modules() as $module) {
+            if (! $item instanceof ($module->modelClass())) {
+                continue;
+            }
+
+            foreach ($module->fields() as $field) {
+                if ($field instanceof Blocks) {
+                    $definitions += $field->blocks();
+                }
+            }
+        }
+
+        return $definitions;
+    }
+
+    protected function renderBlock(Block $block, Model $item, string $view, ?BlockDefinition $definition): string
     {
         if (View::exists($view)) {
-            return View::make($view, ['block' => $block, 'item' => $item])->render();
+            return View::make($view, [
+                ...($definition?->viewData($block, $item) ?? []),
+                'block' => $block,
+                'item' => $item,
+            ])->render();
         }
 
         // A block whose view is not written yet: say which file to create while developing,

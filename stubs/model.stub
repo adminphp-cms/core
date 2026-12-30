@@ -6,5 +6,5 @@ namespace {{ namespace }};
 
 class {{ class }} extends Model
 {
-    use {{ traits }};
+{{ factory }}    use {{ traits }};
 {{ body }}}

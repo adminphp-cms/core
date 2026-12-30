@@ -107,6 +107,7 @@ They can also be given as options:
 | `--sortable` | `HasPosition` | Contents ordered by hand |
 | `--nested` | `HasNesting` | Contents nested under others (implies `--sortable`) |
 | `--blocks` | `HasBlocks` | A content made of blocks |
+| `--factory` | `HasFactory` | The factory of the model, for tests and seeders |
 
 ```bash
 php artisan adminphp:make:module Project --revisions --translatable --trashable --blocks
@@ -442,6 +443,34 @@ If a compatible service refuses the checksums that recent AWS SDKs add to every 
 on the disk too.
 
 Changing the disk applies to new files: the ones already in the library stay on theirs.
+
+## Creating content from code
+
+### Factories
+
+`AdminPhp\Factories\BuildsContent` gives a factory the states of a content of the admin. Generate one with
+`adminphp:make:module Project --factory`, or add the trait to yours:
+
+```php
+use AdminPhp\Factories\BuildsContent;
+
+class ArticleFactory extends Factory
+{
+    use BuildsContent;
+    // …
+}
+```
+
+```php
+Article::factory()
+    ->published() // or unpublished(), scheduled($startAt)
+    ->withRelated('spots', $spots) // a Browser field: a model, several, or a factory
+    ->withBlocks([['type' => 'text', 'content' => ['body' => "## The place\n\nA **great** kebab."]]])
+    ->create();
+```
+
+`withBlocks()` fills the first Blocks field of the module, or the one named as second argument. The module
+must be declared in `routes/adminphp.php`. The form is not validated: a test can make an incomplete content.
 
 ## Commands
 

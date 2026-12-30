@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { api, ApiError } from '../api'
+import AccessTokensCard from '../components/account/AccessTokensCard.vue'
 import PageIntro from '../components/ui/PageIntro.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiCard from '../components/ui/UiCard.vue'
@@ -9,6 +10,7 @@ import UiInput from '../components/ui/UiInput.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { useTheme, type ThemePreference } from '../composables/useTheme'
 import { useToast } from '../composables/useToast'
+import { config } from '../config'
 import { t } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import type { ValidationErrors } from '../types'
@@ -177,6 +179,8 @@ async function savePassword(): Promise<void> {
                     </div>
                 </form>
             </UiCard>
+
+            <AccessTokensCard v-if="config.mcp" :mcp="config.mcp" />
         </div>
 
     </main>

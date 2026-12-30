@@ -1,5 +1,5 @@
 import { config } from './config'
-import type { ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, PageMeta, ModuleSchema, ModuleSummary, PublishOptions, ResumeEntry, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
+import type { AccessToken, ActivityEntry, AdminUser, FocalPoint, Media, FormValues, BulkAction, EditLock, Item, ItemPlacement, ItemSummary, ListingMeta, ListingQuery, ContentReference, ReferencedContent, ManagedUser, PageMeta, ModuleSchema, ModuleSummary, PublishOptions, ResumeEntry, RevisionSummary, SettingsData, UserValues, ValidationErrors } from './types'
 
 export class ApiError extends Error {
     constructor(
@@ -126,6 +126,14 @@ export const api = {
 
     updatePassword: (values: { current_password: string; password: string; password_confirmation: string }) =>
         request<{ data: AdminUser }>('PUT', 'account/password', values).then((response) => response.data),
+
+    accessTokens: () => request<{ data: AccessToken[] }>('GET', 'account/tokens').then((response) => response.data),
+
+    /** The only response holding the token itself. */
+    createAccessToken: (values: { name: string; days: number; canWrite: boolean }) =>
+        request<{ data: { accessToken: AccessToken; plainTextToken: string } }>('POST', 'account/tokens', values).then((response) => response.data),
+
+    revokeAccessToken: (id: string) => request<unknown>('DELETE', `account/tokens/${id}`),
 
     settings: () => request<{ data: SettingsData }>('GET', 'settings').then((response) => response.data),
 

@@ -14,6 +14,8 @@ class TokenCommand extends Command
     protected $signature = 'adminphp:token
         {email : Email of the admin user the token acts as}
         {--name=MCP : What the token is for, e.g. the MCP client using it}
+        {--days=90 : How long the token lasts: 30, 90 or 365 days}
+        {--write : Let the token change the content, not only read it}
         {--revoke : Delete the tokens of the user instead (only those with --name when given)}';
 
     protected $description = 'Create an access token for an admin user, e.g. for an MCP client, or revoke their tokens';
@@ -44,7 +46,15 @@ class TokenCommand extends Command
             return self::FAILURE;
         }
 
-        ['plainTextToken' => $plainTextToken] = AccessToken::issue($user, (string) $this->option('name'));
+        $days = (int) $this->option('days');
+
+        if (! in_array($days, AccessToken::LIFETIMES, true)) {
+            $this->components->error(sprintf('A token lasts %s days.', implode(', ', AccessToken::LIFETIMES)));
+
+            return self::FAILURE;
+        }
+
+        ['accessToken' => $accessToken, 'plainTextToken' => $plainTextToken] = AccessToken::issue($user, (string) $this->option('name'), $days, (bool) $this->option('write'));
 
         $this->components->info(sprintf('Token created for %s. Copy it now, it will not be shown again:', $user->email));
         $this->line($plainTextToken);
@@ -53,6 +63,8 @@ class TokenCommand extends Command
             $this->components->twoColumnDetail('MCP server', route('adminphp.mcp'));
         }
 
+        $this->components->twoColumnDetail('Access', $accessToken->can_write ? 'Read and write' : 'Read only (add --write to change the content)');
+        $this->components->twoColumnDetail('Expires', $accessToken->expires_at->toDateString());
         $this->components->twoColumnDetail('Header', 'Authorization: Bearer <token>');
 
         return self::SUCCESS;

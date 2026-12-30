@@ -139,4 +139,4 @@ A class extending `AdminPhp\Settings\Settings` declares a `form()` like a module
 With `laravel/mcp` installed:
 
 - `php artisan mcp:start adminphp` runs the development server, in the local environment. Its tools are `list-modules`, `describe-module`, `list-field-types`, `make-module` and `make-block`, and it offers the `create-module` prompt.
-- The content itself is read and written by AI clients over HTTP at `/admin/mcp`, with a token from `php artisan adminphp:token user@example.com`.
+- The content itself is read and written by AI clients over HTTP at `/admin/mcp`, with an access token made under "My account" or by `php artisan adminphp:token user@example.com`. A token expires (90 days by default) and only reads, unless it is made with writing (`--write`). A tool that changes nothing must carry `#[IsReadOnly]` to be offered to a read-only token.

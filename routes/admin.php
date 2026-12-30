@@ -1,6 +1,7 @@
 <?php
 
 use AdminPhp\AdminPhp;
+use AdminPhp\Http\Controllers\AccessTokenController;
 use AdminPhp\Http\Controllers\AccountController;
 use AdminPhp\Http\Controllers\ActivityController;
 use AdminPhp\Http\Controllers\MediaController;
@@ -29,6 +30,9 @@ Route::prefix('api')->name('api.')->group(function () {
 
         Route::put('account', [AccountController::class, 'update'])->name('account.update');
         Route::put('account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
+        Route::get('account/tokens', [AccessTokenController::class, 'index'])->name('account.tokens.index');
+        Route::post('account/tokens', [AccessTokenController::class, 'store'])->middleware('throttle:10,1')->name('account.tokens.store');
+        Route::delete('account/tokens/{id}', [AccessTokenController::class, 'destroy'])->name('account.tokens.destroy');
 
         Route::get('activity', ActivityController::class)->name('activity');
         Route::get('resume', ResumeController::class)->name('resume');

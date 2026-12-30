@@ -32,7 +32,7 @@ class AuthenticateAccessToken
         }
 
         $accessToken->touchLastUsed();
-        $adminPhp->actingVia($accessToken->name);
+        $adminPhp->actingVia($accessToken);
 
         try {
             return $next($request);

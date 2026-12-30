@@ -260,7 +260,7 @@ it('reads and changes the settings, for administrators only', function () {
 
 it('shows in the activity the access token a change was made with', function () {
     $user = User::factory()->create(['name' => 'Greg']);
-    $token = AccessToken::issue($user, 'Claude')['plainTextToken'];
+    $token = AccessToken::issue($user, 'Claude', canWrite: true)['plainTextToken'];
     test()->actingAs($user, app(AdminPhp::class)->guardName());
     $id = createArticleItem();
     publishArticleItem($id);

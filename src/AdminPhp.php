@@ -2,6 +2,7 @@
 
 namespace AdminPhp;
 
+use AdminPhp\Models\AccessToken;
 use AdminPhp\Models\User;
 use AdminPhp\Modules\Module;
 use AdminPhp\Settings\Settings;
@@ -54,9 +55,9 @@ class AdminPhp
     protected ?Closure $authUsing = null;
 
     /**
-     * Name of the access token the current request is made with, null in the admin.
+     * The access token the current request is made with, null in the admin.
      */
-    protected ?string $via = null;
+    protected ?AccessToken $accessToken = null;
 
     /**
      * Restricts the admin further than "logged in as an admin user",
@@ -88,12 +89,12 @@ class AdminPhp
     }
 
     /**
-     * Marks what the current request does as made with the named access token (an AI client
+     * Marks what the current request does as made with an access token (an AI client
      * through the MCP server); null goes back to the admin itself.
      */
-    public function actingVia(?string $accessTokenName): void
+    public function actingVia(?AccessToken $accessToken): void
     {
-        $this->via = $accessTokenName;
+        $this->accessToken = $accessToken;
     }
 
     /**
@@ -101,7 +102,15 @@ class AdminPhp
      */
     public function via(): ?string
     {
-        return $this->via;
+        return $this->accessToken?->name;
+    }
+
+    /**
+     * Whether the current request only reads the content: made with an access token without writing.
+     */
+    public function isReadOnly(): bool
+    {
+        return $this->accessToken !== null && ! $this->accessToken->can_write;
     }
 
     /**

@@ -12,6 +12,25 @@ export interface AdminConfig {
     siteUrl: string
     /** Whether the application declares site settings ("Réglages"). */
     hasSettings: boolean
+    /** The MCP server for AI clients, null when it is not served. */
+    mcp: McpConfig | null
+}
+
+export interface McpConfig {
+    url: string
+    /** How long an access token may last, in days. */
+    tokenLifetimes: number[]
+    defaultTokenLifetime: number
+}
+
+/** An access token of the logged in user, without the token itself. */
+export interface AccessToken {
+    id: string
+    name: string
+    canWrite: boolean
+    isExpired: boolean
+    expiresAt: string | null
+    lastUsedAt: string | null
 }
 
 export interface TranslationTree {

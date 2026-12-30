@@ -6,6 +6,7 @@ use AdminPhp\Models\Media;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\FilesystemException;
+use RuntimeException;
 use Spatie\Image\Image;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 use Throwable;
@@ -13,8 +14,8 @@ use Throwable;
 /**
  * Makes the smaller copies of an image declared in adminphp.media.sizes, on the
  * media's own disk, and replaces the ones made before. Never enlarges an image.
- * When an image cannot be read, it keeps its original only and the site uses it.
- * A copy the disk refuses is left out, or stays the one made before.
+ * A copy that cannot be made, because the image cannot be read or the disk refuses it, stays
+ * the one made before, or is left out: the site then uses the original.
  */
 class GenerateMediaVariants
 {
@@ -22,6 +23,17 @@ class GenerateMediaVariants
 
     public function handle(Media $media): Media
     {
+        $this->generate($media);
+
+        return $media;
+    }
+
+    /**
+     * Whether every copy could be made; the log tells why one could not.
+     */
+    public function generate(Media $media): bool
+    {
+        $isComplete = true;
         $disk = Storage::disk($media->disk);
         $previousPaths = array_column($media->variants ?? [], 'path');
         $variants = [];
@@ -31,20 +43,34 @@ class GenerateMediaVariants
 
             try {
                 $source = $workDirectory->path('source.'.pathinfo($media->path, PATHINFO_EXTENSION));
-                file_put_contents($source, $disk->get($media->path));
+                $contents = $disk->get($media->path);
+
+                // Without the "throw" option, a disk that does not answer only gives null.
+                if ($contents === null || $contents === '') {
+                    throw new RuntimeException("the original [{$media->path}] cannot be read on the disk [{$media->disk}]");
+                }
+
+                file_put_contents($source, $contents);
 
                 // Also corrects the dimensions of the photos added before their orientation was read.
                 [$width, $height] = $this->readImageDimensions->handle($source);
                 $media->forceFill(['width' => $width ?? $media->width, 'height' => $height ?? $media->height]);
 
-                $variants = $this->resize($media, $source, $workDirectory);
+                [$variants, $isComplete] = $this->resize($media, $source, $workDirectory);
             } catch (Throwable $exception) {
-                Log::warning("AdminPhp could not resize media [{$media->id}]: {$exception->getMessage()}");
-                $variants = [];
+                $this->logFailure($media, $exception);
+                $isComplete = false;
             } finally {
                 $workDirectory->delete();
             }
         }
+
+        if (! $isComplete) {
+            // Even of a size no longer declared: they are the only ones the image has for now.
+            $variants += $media->variants ?? [];
+        }
+
+        $media->forceFill(['variants' => $variants === [] ? null : $variants])->save();
 
         $stalePaths = array_diff($previousPaths, array_column($variants, 'path'));
 
@@ -52,18 +78,17 @@ class GenerateMediaVariants
             $disk->delete(array_values($stalePaths));
         }
 
-        $media->forceFill(['variants' => $variants === [] ? null : $variants])->save();
-
-        return $media;
+        return $isComplete;
     }
 
     /**
-     * @return array<string, array{path: string, width: int, height: int}>
+     * @return array{0: array<string, array{path: string, width: int, height: int}>, 1: bool} The copies, and whether all could be made.
      */
     protected function resize(Media $media, string $source, TemporaryDirectory $workDirectory): array
     {
         $format = (string) config('adminphp.media.variant_format', 'webp');
         $variants = [];
+        $isComplete = true;
 
         foreach ($this->sizes() as $name => $width) {
             if ($media->width !== null && $width >= $media->width) {
@@ -71,7 +96,24 @@ class GenerateMediaVariants
             }
 
             $target = $workDirectory->path("{$name}.{$format}");
+            $path = $this->variantPath($media, $name, $format);
 
+            if (! $this->make($media, $source, $target, $width, $format) || ! $this->store($media, $path, (string) file_get_contents($target))) {
+                $isComplete = false;
+
+                continue;
+            }
+
+            [$variantWidth, $variantHeight] = getimagesize($target) ?: [$width, null];
+            $variants[$name] = ['path' => $path, 'width' => (int) $variantWidth, 'height' => (int) $variantHeight];
+        }
+
+        return [$variants, $isComplete];
+    }
+
+    protected function make(Media $media, string $source, string $target, int $width, string $format): bool
+    {
+        try {
             Image::useImageDriver((string) config('adminphp.media.driver', 'gd'))
                 ->loadFile($source)
                 ->width($width)
@@ -79,21 +121,17 @@ class GenerateMediaVariants
                 ->quality((int) config('adminphp.media.variant_quality', 80))
                 ->save($target);
 
-            [$variantWidth, $variantHeight] = getimagesize($target) ?: [$width, null];
-            $path = $this->variantPath($media, $name, $format);
+            return true;
+        } catch (Throwable $exception) {
+            $this->logFailure($media, $exception);
 
-            if (! $this->store($media, $path, (string) file_get_contents($target))) {
-                if (isset($media->variants[$name])) {
-                    $variants[$name] = $media->variants[$name];
-                }
-
-                continue;
-            }
-
-            $variants[$name] = ['path' => $path, 'width' => (int) $variantWidth, 'height' => (int) $variantHeight];
+            return false;
         }
+    }
 
-        return $variants;
+    protected function logFailure(Media $media, Throwable $exception): void
+    {
+        Log::warning("AdminPhp could not resize media [{$media->id}]: {$exception->getMessage()}");
     }
 
     /**

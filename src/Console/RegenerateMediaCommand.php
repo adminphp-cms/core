@@ -28,10 +28,23 @@ class RegenerateMediaCommand extends Command
             return self::SUCCESS;
         }
 
-        $this->withProgressBar($query->lazyById(), fn (Media $media) => $generateMediaVariants->handle($media));
+        $failed = [];
+
+        $this->withProgressBar($query->lazyById(), function (Media $media) use ($generateMediaVariants, &$failed): void {
+            if (! $generateMediaVariants->generate($media)) {
+                $failed[] = $media->id;
+            }
+        });
         $this->newLine(2);
 
         $this->components->info("Processed {$total} ".str('image')->plural($total).'.');
+
+        if ($failed !== []) {
+            $this->components->error(sprintf('%d of them could not get all their copies, and kept those they had. The log tells why:', count($failed)));
+            $this->components->bulletList($failed);
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

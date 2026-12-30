@@ -107,6 +107,34 @@ it('regenerates the copies from the command', function () {
     expect(array_keys($media->fresh()->variants))->toEqualCanonicalizing(['sm', 'md']);
 });
 
+it('keeps the copies already made when the original cannot be read, and says so', function (Closure $break) {
+    $media = uploadedMedia(1200, 800);
+    $other = uploadedMedia(1000, 700);
+    $variants = $media->variants;
+    $break($media->path);
+    config(['adminphp.media.sizes' => ['sm' => 480, 'lg' => 800]]);
+
+    $this->artisan('adminphp:media:regenerate')->expectsOutputToContain($media->id)->assertFailed();
+
+    expect($media->fresh())->variants->toEqualCanonicalizing($variants)->width->toBe(1200)
+        // The images after it are still processed.
+        ->and(array_keys($other->fresh()->variants))->toBe(['sm', 'lg']);
+    Storage::disk('public')->assertExists(array_column($variants, 'path'));
+})->with([
+    'missing' => fn (string $path) => Storage::disk('public')->delete($path),
+    'empty' => fn (string $path) => Storage::disk('public')->put($path, ''),
+    'damaged' => fn (string $path) => Storage::disk('public')->put($path, 'not an image'),
+    // Its dimensions can be read, its pixels cannot.
+    'cut short' => fn (string $path) => Storage::disk('public')->put($path, substr(Storage::disk('public')->get($path), 0, 300)),
+]);
+
+it('tells which images have a copy the disk refused', function (bool $throws) {
+    $media = uploadedMedia(1200, 800);
+    refuseWrites($throws, 'md.webp');
+
+    $this->artisan('adminphp:media:regenerate')->expectsOutputToContain($media->id)->assertFailed();
+})->with(['a silent disk' => false, 'a disk that throws' => true]);
+
 it('renders a responsive image with the blade component', function () {
     $media = uploadedMedia(1200, 800);
 

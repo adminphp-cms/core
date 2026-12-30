@@ -459,8 +459,9 @@ AWS_URL=https://my-site.sos-ch-gva-2.exo.io
 
 When the disk refuses a file, the editor sees an error and nothing is added to the library. A
 responsive copy it refuses is left out, and the site shows the original: once the disk works, run
-`php artisan adminphp:media:regenerate`. Both failures are logged, with their reason only when the
-disk has `'throw' => true`.
+`php artisan adminphp:media:regenerate`. It keeps the copies it cannot make again, and ends with an
+error listing these images. All failures are logged, with their reason only when the disk has
+`'throw' => true`.
 
 If a compatible service refuses the checksums that recent AWS SDKs add to every upload, set
 `'request_checksum_calculation' => 'when_required'` and `'response_checksum_validation' => 'when_required'`

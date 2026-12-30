@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notification;
 class TwoFactorNotification extends Notification
 {
     /**
-     * @param  'enabled'|'disabled'|'reset'|'recovery_code_used'  $event
+     * @param  'enabled'|'replaced'|'disabled'|'reset'|'recovery_code_used'  $event
      */
     public function __construct(public string $event) {}
 

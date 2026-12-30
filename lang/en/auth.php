@@ -12,6 +12,8 @@ return [
         'failed' => 'Login failed. Try again.',
     ],
     'two_factor' => [
+        'required_title' => 'Protect your account',
+        'required_lead' => 'This site requires two-factor authentication. Turn it on to reach the admin: it takes your phone and a minute.',
         'title' => 'Two-factor authentication',
         'lead' => 'Enter the code shown by your application.',
         'code' => 'Code',

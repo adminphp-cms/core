@@ -44,7 +44,8 @@ watch(isNarrow, () => (isDrawerOpen.value = false))
 watch(isDrawerShown, (isShown) => document.documentElement.classList.toggle('overflow-hidden', isShown))
 
 watch(
-    () => session.user,
+    // Nothing can be loaded before a required two-factor authentication is on.
+    () => (session.mustTurnOnTwoFactor ? null : session.user),
     (user) => {
         if (user !== null) {
             modulesStore.loadModules()
@@ -80,7 +81,7 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-    <div v-if="session.user" class="grid min-h-full max-md:block" :class="editor.isPreviewBeside ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)]'">
+    <div v-if="session.user && !$route.meta.isBare" class="grid min-h-full max-md:block" :class="editor.isPreviewBeside ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)]'">
         <!-- Dark in both themes: the tokens used inside take their dark value. -->
         <div v-if="isNarrow" class="sidebar flex h-13 items-center gap-2 px-4 text-ink" :inert="isDrawerShown || undefined">
             <RouterLink :to="{ name: 'home' }" class="inline-flex items-baseline text-[19px] leading-none font-bold tracking-[-0.03em] no-underline" :aria-label="t('common.nav.home_label')">
@@ -215,7 +216,7 @@ async function logout(): Promise<void> {
     </div>
 
     <!-- Only public pages render without a user, so a page never loads data while logged out. -->
-    <RouterView v-else-if="$route.meta.isPublic" />
+    <RouterView v-else-if="$route.meta.isPublic || (session.user && $route.meta.isBare)" />
 
     <SessionExpiredDialog v-if="session.isExpired" />
 

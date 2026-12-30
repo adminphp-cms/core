@@ -2,6 +2,7 @@
 
 namespace AdminPhp;
 
+use AdminPhp\Auth\TwoFactor;
 use AdminPhp\Models\AccessToken;
 use AdminPhp\Models\User;
 use AdminPhp\Modules\Module;
@@ -89,12 +90,17 @@ class AdminPhp
 
     /**
      * Whether the request is made by an admin user the admin would let in: logged in with
-     * its guard, not deactivated, accepted by the auth() callback. For the pages of the site.
+     * its guard, not deactivated, done with two-factor authentication, accepted by the auth()
+     * callback. For the pages of the site.
      */
     public function canAccess(Request $request): bool
     {
-        return $this->guard()->check()
-            && $this->user()?->isActive() !== false
+        $user = $this->user();
+
+        return $user !== null
+            && $user->isActive()
+            && ! $user->mustTurnOnTwoFactor()
+            && (! $user->hasTwoFactor() || ($request->hasSession() && app(TwoFactor::class)->isPassed($request, $user)))
             && $this->check($request);
     }
 

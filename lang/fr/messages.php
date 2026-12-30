@@ -18,6 +18,9 @@ return [
         'throttled' => 'Trop de tentatives de connexion. Réessayez dans :count seconde.|Trop de tentatives de connexion. Réessayez dans :count secondes.',
     ],
     'two_factor' => [
+        'required' => 'Activez la double authentification pour continuer.',
+        'cannot_disable' => 'La double authentification est obligatoire sur ce site : elle ne peut pas être désactivée.',
+        'token_refused' => 'Ce site exige la double authentification (two-factor authentication) : activez-la dans l’administration pour que cette clé d’accès fonctionne.',
         'wrong_code' => 'Ce code n’est pas valable. S’il vient de servir, attendez le suivant.',
         'throttled' => 'Trop de codes faux. Réessayez dans :count minute.|Trop de codes faux. Réessayez dans :count minutes.',
         'expired' => 'Trop de temps a passé. Recommencez avec votre mot de passe.',

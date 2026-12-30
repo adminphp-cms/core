@@ -53,7 +53,12 @@ return [
         'renew' => 'New recovery codes',
         'renew_lead' => 'The current recovery codes will stop working.',
         'disable' => 'Turn off',
-        'disable_lead' => 'Your password will be enough to get in again. To change phones, turn it off, then on with the new one.',
+        'disable_lead' => 'Your password will be enough to get in again.',
+        'replace' => 'Change phone',
+        'replace_lead' => 'Confirm with a code from the former phone or a recovery code. The former one works until the change is complete.',
+        'replace_confirm' => 'Use this phone',
+        'replaced' => 'The codes now come from the new phone',
+        'required' => 'Required on this site.',
         'recovery' => [
             'title' => 'Your recovery codes. They will not be shown again.',
             'hint' => 'Each one replaces the code of the application once if you lose your phone. Keep them in a safe place, not on that phone.',

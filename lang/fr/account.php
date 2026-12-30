@@ -53,7 +53,12 @@ return [
         'renew' => 'Nouveaux codes de secours',
         'renew_lead' => 'Les codes de secours actuels ne fonctionneront plus.',
         'disable' => 'Désactiver',
-        'disable_lead' => 'Votre mot de passe suffira de nouveau pour entrer. Pour changer de téléphone, désactivez, puis activez avec le nouveau.',
+        'disable_lead' => 'Votre mot de passe suffira de nouveau pour entrer.',
+        'replace' => 'Changer de téléphone',
+        'replace_lead' => 'Confirmez avec un code de l’ancien téléphone ou un code de secours. L’ancien fonctionne jusqu’à la fin du changement.',
+        'replace_confirm' => 'Utiliser ce téléphone',
+        'replaced' => 'Les codes viennent maintenant du nouveau téléphone',
+        'required' => 'Obligatoire sur ce site.',
         'recovery' => [
             'title' => 'Vos codes de secours. Ils ne seront plus affichés.',
             'hint' => 'Chacun remplace une fois le code de l’application si vous perdez votre téléphone. Gardez-les en lieu sûr, ailleurs que sur ce téléphone.',

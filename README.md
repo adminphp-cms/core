@@ -79,6 +79,9 @@ saves typing it again on the same browser.
   php artisan adminphp:two-factor:reset user@example.com
   ```
 
+- To require it, set `ADMINPHP_2FA_REQUIRED` to `admin` (administrators) or `true` (everybody), or
+  `two_factor.required` in `config/adminphp.php`. Those who do not have it yet only reach the page
+  turning it on, and their access tokens are refused until then. Run the migrations first.
 - The access tokens of AI clients work without a code, so making one under "My account" takes a code.
 - The secret is encrypted with `APP_KEY`. If the key changes, keep the old one in
   `APP_PREVIOUS_KEYS`, or the users have to be reset with the command above.

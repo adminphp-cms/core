@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api } from '../api'
 import type { AdminUser } from '../types'
 
@@ -9,6 +9,9 @@ import type { AdminUser } from '../types'
 export const useSessionStore = defineStore('session', () => {
     const user = ref<AdminUser | null>(null)
     const isLoaded = ref(false)
+
+    /** Whether nothing but the page turning on two-factor authentication is within reach. */
+    const mustTurnOnTwoFactor = computed(() => user.value !== null && user.value.requiresTwoFactor && !user.value.hasTwoFactor)
 
     /** Whether the password is asked again over the current page, its session having expired. */
     const isExpired = ref(false)
@@ -71,5 +74,5 @@ export const useSessionStore = defineStore('session', () => {
         user.value = null
     }
 
-    return { user, isLoaded, isExpired, askToLogInAgain, resume, load, login, giveCode, logout, set, forget }
+    return { user, isLoaded, mustTurnOnTwoFactor, isExpired, askToLogInAgain, resume, load, login, giveCode, logout, set, forget }
 })

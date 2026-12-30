@@ -67,6 +67,10 @@ class TokenCommand extends Command
         $this->components->twoColumnDetail('Expires', $accessToken->expires_at->toDateString());
         $this->components->twoColumnDetail('Header', 'Authorization: Bearer <token>');
 
+        if ($user->mustTurnOnTwoFactor()) {
+            $this->components->warn(sprintf('The token is refused until %s turns on two-factor authentication in the admin.', $user->email));
+        }
+
         return self::SUCCESS;
     }
 }

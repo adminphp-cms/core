@@ -40,6 +40,7 @@ return [
         'invalid_file' => 'One of the files of :attribute is not valid.',
         'duplicate_file' => ':attribute contains the same file twice.',
         'missing_file' => 'One of the files of :attribute is no longer in the media library.',
+        'not_stored' => 'The file could not be saved: the storage of the site refused it. Try again, or tell the person who runs the site.',
         'focal_point_images_only' => 'Only an image has a focal point.',
     ],
     'blocks' => [

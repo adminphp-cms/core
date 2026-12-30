@@ -5,6 +5,7 @@ namespace AdminPhp\Actions;
 use AdminPhp\Models\Media;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\FilesystemException;
 use Spatie\Image\Image;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 use Throwable;
@@ -13,6 +14,7 @@ use Throwable;
  * Makes the smaller copies of an image declared in adminphp.media.sizes, on the
  * media's own disk, and replaces the ones made before. Never enlarges an image.
  * When an image cannot be read, it keeps its original only and the site uses it.
+ * A copy the disk refuses is left out, or stays the one made before.
  */
 class GenerateMediaVariants
 {
@@ -60,7 +62,6 @@ class GenerateMediaVariants
      */
     protected function resize(Media $media, string $source, TemporaryDirectory $workDirectory): array
     {
-        $disk = Storage::disk($media->disk);
         $format = (string) config('adminphp.media.variant_format', 'webp');
         $variants = [];
 
@@ -81,12 +82,39 @@ class GenerateMediaVariants
             [$variantWidth, $variantHeight] = getimagesize($target) ?: [$width, null];
             $path = $this->variantPath($media, $name, $format);
 
-            $disk->put($path, (string) file_get_contents($target));
+            if (! $this->store($media, $path, (string) file_get_contents($target))) {
+                if (isset($media->variants[$name])) {
+                    $variants[$name] = $media->variants[$name];
+                }
+
+                continue;
+            }
 
             $variants[$name] = ['path' => $path, 'width' => (int) $variantWidth, 'height' => (int) $variantHeight];
         }
 
         return $variants;
+    }
+
+    /**
+     * Whether the disk took the copy. Without the "throw" option, the default of Laravel, it
+     * only answers false when it fails.
+     */
+    protected function store(Media $media, string $path, string $contents): bool
+    {
+        $reason = "set 'throw' => true on this disk to know why";
+
+        try {
+            if (Storage::disk($media->disk)->put($path, $contents)) {
+                return true;
+            }
+        } catch (FilesystemException $exception) {
+            $reason = $exception->getMessage();
+        }
+
+        Log::warning("AdminPhp could not store the copy [{$path}] of media [{$media->id}] on the disk [{$media->disk}]: {$reason}");
+
+        return false;
     }
 
     protected function canResize(Media $media): bool

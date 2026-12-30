@@ -5,6 +5,8 @@ use AdminPhp\Models\Block;
 use AdminPhp\Models\Media;
 use AdminPhp\Tests\Fixtures\Article;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -46,6 +48,20 @@ it('refuses files that are not accepted', function (UploadedFile $file) {
     'PHP script' => fn () => UploadedFile::fake()->createWithContent('shell.php', '<?php echo 1;'),
     'too large' => fn () => UploadedFile::fake()->image('huge.jpg')->size(20000),
 ]);
+
+it('tells the editor when the disk refuses the file, and adds no media', function (bool $throws) {
+    Queue::fake();
+    Log::spy();
+    refuseWrites($throws);
+
+    uploadImage(UploadedFile::fake()->image('jardin.png'))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['file' => 'The file could not be saved']);
+
+    expect(Media::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message): bool => str_contains($message, '[public]'));
+})->with(['a silent disk' => false, 'a disk that throws' => true]);
 
 it('lists the newest images first and searches them by name', function () {
     uploadImage(UploadedFile::fake()->image('jardin.png'));

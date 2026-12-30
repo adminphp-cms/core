@@ -341,6 +341,50 @@ The library takes the types of `adminphp.media.mimes` (images) and `adminphp.med
 
 Settings are read with `app(AdminPhp::class)->setting('site_name')`.
 
+### Storing the media library on S3
+
+The files go to the disk named in `ADMINPHP_MEDIA_DISK` (`public` by default). For Amazon S3 or a
+compatible service, install the adapter first:
+
+```bash
+composer require league/flysystem-aws-s3-v3
+```
+
+Then add `visibility` to the `s3` disk of `config/filesystems.php`. The site shows the files at their
+own address, and without it they are uploaded as private: the images would not load.
+
+```php
+'s3' => [
+    // …
+    'visibility' => 'public',
+    'throw' => true, // The reason of a failure goes to the logs.
+],
+```
+
+The bucket must accept public ACLs. For [Exoscale](https://www.exoscale.com/object-storage/), with a
+bucket `my-site` in the zone `ch-gva-2`:
+
+```dotenv
+ADMINPHP_MEDIA_DISK=s3
+AWS_ACCESS_KEY_ID=…
+AWS_SECRET_ACCESS_KEY=…
+AWS_DEFAULT_REGION=ch-gva-2
+AWS_BUCKET=my-site
+AWS_ENDPOINT=https://sos-ch-gva-2.exo.io
+AWS_URL=https://my-site.sos-ch-gva-2.exo.io
+```
+
+When the disk refuses a file, the editor sees an error and nothing is added to the library. A
+responsive copy it refuses is left out, and the site shows the original: once the disk works, run
+`php artisan adminphp:media:regenerate`. Both failures are logged, with their reason only when the
+disk has `'throw' => true`.
+
+If a compatible service refuses the checksums that recent AWS SDKs add to every upload, set
+`'request_checksum_calculation' => 'when_required'` and `'response_checksum_validation' => 'when_required'`
+on the disk too.
+
+Changing the disk applies to new files: the ones already in the library stay on theirs.
+
 ## Commands
 
 | Command | Description |

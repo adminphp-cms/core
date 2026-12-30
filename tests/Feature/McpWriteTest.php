@@ -205,6 +205,21 @@ it('adds an image from a public URL to the media library', function () {
     Queue::assertPushed(GenerateMediaVariantsJob::class);
 });
 
+it('says so when the disk refuses a file fetched from the web, and adds no media', function (bool $throws) {
+    Storage::fake('public');
+    Queue::fake();
+    actingAsAdmin();
+    refuseWrites($throws);
+
+    Http::fake(['93.184.215.14/*' => Http::response(jpegBytes(), 200, ['Content-Type' => 'image/jpeg'])]);
+
+    AdminPhpServer::tool(UploadMediaTool::class, ['url' => 'https://93.184.215.14/photos/charpente.jpg'])
+        ->assertHasErrors(['The file could not be saved']);
+
+    expect(Media::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+})->with(['a silent disk' => false, 'a disk that throws' => true]);
+
 it('refuses to fetch the private network, other schemes and files of other types', function (string $url, string $error) {
     Storage::fake('public');
     actingAsAdmin();

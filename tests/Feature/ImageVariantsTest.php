@@ -74,6 +74,28 @@ it('replaces the copies and removes the stale ones when sizes change', function 
     Storage::disk('public')->assertMissing($oldSmallPath);
 });
 
+it('leaves out a copy the disk refuses, and keeps the others', function (bool $throws) {
+    refuseWrites($throws, 'md.webp');
+
+    $media = uploadedMedia(1200, 800);
+
+    expect(array_keys($media->variants))->toBe(['sm'])
+        ->and($media->url('md'))->toBe($media->url())
+        ->and($media->srcset())->not->toContain('md.webp');
+    Storage::disk('public')->assertExists($media->variants['sm']['path']);
+})->with(['a silent disk' => false, 'a disk that throws' => true]);
+
+it('keeps the copies already made when the disk refuses the new ones', function (bool $throws) {
+    $media = uploadedMedia(1200, 800);
+    $variants = $media->variants;
+
+    refuseWrites($throws);
+    app(GenerateMediaVariants::class)->handle($media);
+
+    expect($media->fresh()->variants)->toEqualCanonicalizing($variants);
+    Storage::disk('public')->assertExists(array_column($variants, 'path'));
+})->with(['a silent disk' => false, 'a disk that throws' => true]);
+
 it('regenerates the copies from the command', function () {
     Queue::fake();
     $media = uploadedMedia(1200, 800);

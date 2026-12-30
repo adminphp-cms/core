@@ -40,6 +40,7 @@ return [
         'invalid_file' => 'Un des fichiers de :attribute n’est pas valide.',
         'duplicate_file' => ':attribute contient deux fois le même fichier.',
         'missing_file' => 'Un des fichiers de :attribute n’existe plus dans la médiathèque.',
+        'not_stored' => 'Le fichier n’a pas pu être enregistré : l’espace de stockage du site l’a refusé. Réessayez, ou prévenez la personne qui gère le site.',
         'focal_point_images_only' => 'Seule une image a un point focal.',
     ],
     'blocks' => [

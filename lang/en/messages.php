@@ -50,4 +50,7 @@ return [
     'blocks' => [
         'missing_view' => 'Block “:type” has no view: create resources/views/:path.blade.php',
     ],
+    'site' => [
+        'edit_link' => 'Edit in the admin',
+    ],
 ];

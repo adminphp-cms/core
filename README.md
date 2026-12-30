@@ -386,6 +386,19 @@ public function coverMedia(): BelongsTo
 }
 ```
 
+### Edit link
+
+`<x-adminphp::edit-link>` links a page of the site to the form of its content in the admin. Only the users
+logged in to the admin see it; it shows nothing to visitors, nor for a model without a module:
+
+```blade
+<x-adminphp::edit-link :item="$project" class="edit-button" target="_blank" />
+```
+
+It comes without any style, and its content replaces the text ("Edit in the admin", in the language of
+the admin). For your own markup, `app(AdminPhp::class)->editUrl($project)` gives the address, or null, and
+`canAccess($request)` tells whether to show it. Leave the link out of pages cached for every visitor.
+
 ### Storing the media library on S3
 
 The files go to the disk named in `ADMINPHP_MEDIA_DISK` (`public` by default). For Amazon S3 or a

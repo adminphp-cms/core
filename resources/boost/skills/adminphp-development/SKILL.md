@@ -138,6 +138,19 @@ $project = Project::query()->published()->where('slug->'.app()->getLocale(), $sl
 
 ## Content from code
 
+In a seeder or a command, create contents with `AdminPhp\Content` rather than `Model::create()`: it validates them with the module, writes blocks and related contents, and sets the position even with `WithoutModelEvents`.
+
+```php
+$about = Content::in(PageModule::class)->once('slug')->publish([
+    'title' => 'About',
+    'slug' => 'about',
+    'content' => [['type' => 'text', 'content' => ['body' => '## Markdown']]],
+]);
+Content::in(MenuLinkModule::class)->publish(['title' => 'About', 'target' => $about]);
+```
+
+`create()` leaves it offline, `publish($values, startAt:, endAt:)` puts it online. `once('field')` returns the content already having this value (trash included) unchanged, so the seeder can run again; a singleton takes `once()`. A translatable field takes one value per locale, or a single one for the default locale.
+
 In a factory, use the `AdminPhp\Factories\BuildsContent` trait rather than writing `relatedItems()` and `blocks()` rows or Tiptap JSON by hand:
 
 ```php

@@ -1,37 +1,42 @@
 /*
  * AdminPHP design tokens, exposed to Tailwind by theme.css.
  *
- * White cards on a mauve grey canvas, outlined with a plain 1px border; only the page being
- * written has a light shadow, and popovers and toasts float. The sidebar is a very dark tint
- * of the red of the logo. Figtree in light weights keeps the interface friendly without weight.
- * One accent, that red, marks where you are; controls stay neutral.
- * Motion is short, colour-only, and never bounces.
+ * The content is the object on the desk, the rest steps back: neutral greys around it, and one
+ * accent, the red of the logo, that marks where you are. The sidebar is graphite, with a
+ * straight edge.
+ *
+ * Corners follow what a thing is, never its screen: 8px for what sits inside a control or a row
+ * (thumbnail, tool button), 10px for a control or a field, 16px for a container (card, page, cover, dialog),
+ * and a full round for pills and avatars.
+ *
+ * Motion is short and shows what changed: the mark of the navigation slides to the page it
+ * opens, pages cross-fade, dialogs grow into place. Nothing bounces.
  *
  * Colours give their light and dark value with light-dark(): the system setting decides,
  * unless the user picked a theme in the admin (data-theme on <html>).
  */
 :root {
     /* Surfaces */
-    --canvas: light-dark(#eae8ed, #0b0b0d);
-    --surface: light-dark(#ffffff, #131316);
-    --sidebar: #2b171c;
-    --sunken: light-dark(#f7f6f8, #101013);
-    --hover: light-dark(#f5f4f7, #18181c);
-    --pressed: light-dark(#ebe9ee, #1e1e23);
+    --canvas: light-dark(#eceef1, #0e0f12);
+    --surface: light-dark(#ffffff, #17181c);
+    --sidebar: #1b1d22;
+    --sunken: light-dark(#f7f8f9, #131418);
+    --hover: light-dark(#f4f5f7, #1d1f24);
+    --pressed: light-dark(#e9ebee, #24262c);
     --nav-hover: light-dark(rgba(9, 9, 11, 0.045), rgba(255, 255, 255, 0.05));
 
     /* Text */
-    --strong: light-dark(#0b0b0f, #fafafa);
-    --ink: light-dark(#27272a, #e4e4e7);
-    --muted: light-dark(#5e5c68, #9d9da8);
-    --faint: light-dark(#807e8a, #6e6e78);
-    --icon: light-dark(#8e8b98, #74747e);
+    --strong: light-dark(#0e1014, #fafafa);
+    --ink: light-dark(#26282e, #e3e5e9);
+    --muted: light-dark(#575c67, #9da2ad);
+    --faint: light-dark(#737884, #7a7f8a);
+    --icon: light-dark(#868b97, #777c88);
 
     /* Lines and rings */
-    --line: light-dark(#e7e5ea, #24242a);
-    --ring-card: light-dark(#dbd8e0, #24242a);
-    --ring-control: light-dark(#d3d0d9, #2e2e35);
-    --ring-hover: light-dark(#c3bfca, #3a3a42);
+    --line: light-dark(#e6e8eb, #26282e);
+    --ring-card: light-dark(#dcdfe4, #282a31);
+    --ring-control: light-dark(#d2d6dc, #32353d);
+    --ring-hover: light-dark(#bcc1ca, #42464f);
 
     /* Accent: the brand red, for "you are here" */
     --brand: light-dark(#e5342b, #ff5d53);
@@ -43,7 +48,7 @@
     /* Neutral solid, for primary actions */
     --accent: light-dark(#18181b, #fafafa);
     --accent-ink: light-dark(#ffffff, #09090b);
-    --accent-soft: light-dark(#f0eef3, #1d1d22);
+    --accent-soft: light-dark(#eff1f3, #22242a);
 
     /* Tones */
     --success: light-dark(#0f8a5f, #34c38f);
@@ -57,7 +62,7 @@
     --border-control: 1px solid var(--ring-control);
     --border-line: 1px solid var(--line);
     /* The page being written, above the canvas */
-    --page-shadow: 0 1px 2px light-dark(rgba(42, 23, 27, 0.05), transparent), 0 16px 32px -20px light-dark(rgba(42, 23, 27, 0.22), transparent);
+    --page-shadow: 0 1px 2px light-dark(rgba(16, 20, 30, 0.05), transparent), 0 16px 32px -20px light-dark(rgba(16, 20, 30, 0.22), transparent);
     --popover-shadow: 0 12px 28px -6px light-dark(rgba(9, 9, 11, 0.14), rgba(0, 0, 0, 0.6)), 0 2px 4px light-dark(rgba(9, 9, 11, 0.05), transparent);
 
     --round: 10px;
@@ -81,4 +86,11 @@
 
 :root[data-theme='dark'] {
     color-scheme: dark;
+}
+
+/* Measured where it is set, on the sheet of the editor, so what is inside can cross it to the edges. */
+@property --sheet-margin {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
 }

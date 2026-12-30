@@ -43,10 +43,64 @@ a {
     color: inherit;
 }
 
+/* Check boxes and lists drawn like the other controls, instead of by each system. */
+input[type='checkbox'] {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    vertical-align: middle;
+    border: 1px solid var(--ring-hover);
+    border-radius: 5px;
+    background: var(--surface);
+    cursor: pointer;
+    transition:
+        background var(--press),
+        border-color var(--press);
+}
+
+input[type='checkbox']::before {
+    content: '';
+    width: 10px;
+    height: 5px;
+    border: solid #ffffff;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg) scale(0);
+    transition: transform var(--press) var(--ease-snappy);
+}
+
+input[type='checkbox']:checked {
+    border-color: var(--brand-solid);
+    background: var(--brand-solid);
+}
+
+input[type='checkbox']:checked::before {
+    transform: translateY(-1px) rotate(-45deg);
+}
+
+select {
+    appearance: none;
+    padding-right: 30px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23868b97' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-repeat: no-repeat;
+}
+
+/* Windows high contrast replaces the colours above: the system draws the box there. */
+@media (forced-colors: active) {
+    input[type='checkbox'],
+    select {
+        appearance: auto;
+    }
+}
+
 :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -55,6 +109,49 @@ a {
     *::after {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
+    }
+}
+
+/* A page change, started by the router: clicks reach the new page at once. */
+::view-transition {
+    pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+    animation-duration: 180ms;
+    animation-timing-function: var(--ease-snappy);
+}
+
+::view-transition-group(nav-mark) {
+    animation-duration: 280ms;
+}
+
+/* Dialogs grow into place. */
+dialog[open] {
+    transition:
+        opacity 180ms var(--ease-snappy),
+        scale 180ms var(--ease-snappy);
+
+    @starting-style {
+        opacity: 0;
+        scale: 0.97;
+    }
+}
+
+dialog[open]::backdrop {
+    transition: opacity 180ms;
+
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+/* What was loading, once it is there. */
+@keyframes appear {
+    from {
+        opacity: 0;
     }
 }
 

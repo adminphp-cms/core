@@ -14,6 +14,8 @@ const props = defineProps<{
     modelValue: unknown
     /** Inside a block: the image shown large, as on the page, its actions over it. */
     bare?: boolean
+    /** On the page itself: from one edge of the sheet to the other, and a quiet button while empty. */
+    isCover?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
@@ -45,8 +47,14 @@ function choose(chosen: Media): void {
 
 <template>
     <div v-if="bare" class="flex flex-col gap-2.5">
-        <figure v-if="media" class="group/image relative m-0">
-            <img class="block max-h-[480px] w-full rounded-md bg-accent-soft object-contain" :src="media.url" :alt="media.name" />
+        <figure v-if="media" class="group/image relative m-0" :class="{ 'my-3 -mx-(--sheet-margin)': isCover }">
+            <img
+                class="block w-full bg-accent-soft"
+                :class="isCover ? 'aspect-[2/1] object-cover' : 'max-h-[480px] rounded-md object-contain'"
+                :style="isCover && media.focalPoint ? { objectPosition: `${media.focalPoint.x}% ${media.focalPoint.y}%` } : undefined"
+                :src="media.url"
+                :alt="media.name"
+            />
             <div
                 class="absolute top-2.5 right-2.5 flex gap-1.5 opacity-0 transition-opacity group-hover/image:opacity-100 group-focus-within/image:opacity-100 max-md:opacity-100"
             >
@@ -57,7 +65,8 @@ function choose(chosen: Media): void {
 
         <p v-else-if="mediaId && isMissing" class="field-error">{{ t('media.field.image_missing') }}</p>
 
-        <div v-if="!media" class="flex flex-col gap-2.5 rounded-lg bg-sunken p-3">
+        <UploadDropzone v-if="!media && isCover" inline :label="field.label" @uploaded="choose" @browse="isPickerOpen = true" />
+        <div v-else-if="!media" class="flex flex-col gap-2.5 rounded-md bg-sunken p-3">
             <UploadDropzone @uploaded="choose" />
             <UiButton class="self-center" @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('media.field.choose_from_library') }}</UiButton>
         </div>
@@ -68,7 +77,7 @@ function choose(chosen: Media): void {
     <div v-else class="flex flex-col gap-2.5">
         <!-- Stacked where there is little room, as in the side column: the image takes the width. -->
         <div v-if="media" class="@container">
-            <div class="flex items-center gap-4 rounded-lg border border-ring-control bg-surface p-2.5 @max-sm:flex-col @max-sm:items-stretch @max-sm:gap-2.5">
+            <div class="flex items-center gap-4 rounded-md border border-ring-control bg-surface p-2.5 @max-sm:flex-col @max-sm:items-stretch @max-sm:gap-2.5">
                 <img
                     class="h-28 w-[168px] flex-none rounded-sm bg-accent-soft object-cover @max-sm:aspect-[3/2] @max-sm:h-auto @max-sm:w-full"
                     :src="media.thumbnailUrl ?? media.url"

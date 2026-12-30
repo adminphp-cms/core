@@ -50,7 +50,7 @@ function detailsOf(item: ItemSummary): ListingColumn[] {
             </div>
             <!-- Wider than the box, so a finger does not open the item instead. -->
             <label v-if="isSelectable" class="relative z-10 -m-2.5 grid size-10 flex-none place-items-center">
-                <input v-model="selectedIds" type="checkbox" :value="item.id" class="size-4.5 accent-[var(--brand)]" :aria-label="t('listing.select_item', { title: item.title })" />
+                <input v-model="selectedIds" type="checkbox" :value="item.id" class="size-4.5" :aria-label="t('listing.select_item', { title: item.title })" />
             </label>
         </li>
     </ul>

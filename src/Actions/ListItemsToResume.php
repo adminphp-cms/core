@@ -24,7 +24,7 @@ class ListItemsToResume
     public function __construct(protected AdminPhp $adminPhp, protected BuildPreview $buildPreview) {}
 
     /**
-     * @return array<int, array{module: string, moduleTitle: string, icon: string, itemId: string, title: string, coverUrl: string|null, state: 'pending'|'unpublished', at: string}>
+     * @return array<int, array{module: string, moduleTitle: string, icon: string, itemId: string, title: string, coverUrl: string|null, coverSrcset: string|null, state: 'pending'|'unpublished', at: string}>
      */
     public function handle(User $user): array
     {
@@ -46,6 +46,7 @@ class ListItemsToResume
             'itemId' => (string) $entry['item']->getKey(),
             'title' => $entry['module']->itemTitle($entry['item'], $locale),
             'coverUrl' => $medias->get($covers[$index])?->toAdminArray()['thumbnailUrl'],
+            'coverSrcset' => $medias->get($covers[$index])?->srcset(),
             'state' => $entry['state'],
             'at' => $entry['at']->toIso8601String(),
         ])->all();

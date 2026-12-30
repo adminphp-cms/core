@@ -17,9 +17,10 @@ import { useToast } from '../composables/useToast'
 import { formatBytes, formatDateTime } from '../format'
 import { t, tc } from '../i18n'
 import { useMediasStore } from '../stores/medias'
-import type { RouteLocationRaw } from 'vue-router'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 import type { Media, MediaUsage } from '../types'
 
+const route = useRoute()
 const mediasStore = useMediasStore()
 const search = ref('')
 const selected = ref<Media | null>(null)
@@ -126,17 +127,17 @@ async function copyUrl(): Promise<void> {
     }
 }
 
-onMounted(load)
+/** A link to one file (`?file=`, from the dashboard) opens its details. */
+onMounted(async () => {
+    await load()
+    selected.value = medias.value.find((media) => media.id === route.query.file) ?? null
+})
 </script>
 
 <template>
     <main class="page">
-        <header class="top">
-            <div class="crumbs"><strong>{{ t('media.title') }}</strong></div>
-        </header>
-
         <div class="page-body">
-            <PageIntro :title="t('media.title')" :description="t('media.library.description')" icon="image" />
+            <PageIntro :title="t('media.title')" :description="t('media.library.description')" />
 
             <UploadDropzone multiple kind="any" @uploaded="onUploaded" />
 
@@ -162,7 +163,7 @@ onMounted(load)
                 <UiCard
                     v-if="selected"
                     :title="t('media.library.details')"
-                    class="sticky top-[calc(var(--header-height)+16px)] max-lg:static [&_.ui-card-body]:flex [&_.ui-card-body]:flex-col [&_.ui-card-body]:gap-3.5"
+                    class="sticky top-4 max-lg:static [&_.ui-card-body]:flex [&_.ui-card-body]:flex-col [&_.ui-card-body]:gap-3.5"
                 >
                     <template #actions>
                         <UiIconButton :label="t('media.library.close_details')" :title="t('common.actions.close')" @click="selected = null">

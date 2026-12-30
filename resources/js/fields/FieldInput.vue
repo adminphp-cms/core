@@ -20,6 +20,8 @@ defineProps<{
     autofocus?: boolean
     /** Inside a block: rich text without its frame, a large image. */
     bare?: boolean
+    /** An image of the page itself, from one edge of the sheet to the other. */
+    isCover?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
@@ -32,6 +34,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
         :model-value="modelValue"
         :variant="variant"
         :autofocus="autofocus"
+        :bare="bare"
         @update:model-value="emit('update:modelValue', $event)"
     />
     <RichTextField
@@ -65,6 +68,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
         :field="field"
         :model-value="modelValue"
         :bare="bare"
+        :is-cover="isCover"
         @update:model-value="emit('update:modelValue', $event)"
     />
     <FilesField

@@ -127,8 +127,8 @@ onBeforeUnmount(destroySortables)
 const rowClass = 'group/row relative flex min-h-12 items-center gap-3 border-t border-line bg-surface pr-5 hover:bg-hover'
 /** Shown while the row is hovered or focused; always on touch screens, which have no hover. */
 const moveButtonClass =
-    'relative z-10 inline-flex h-7 max-w-56 flex-none items-center gap-1 rounded-[6px] px-2 text-xs font-medium text-muted hover:bg-nav-hover hover:text-ink focus-visible:opacity-100 md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100'
-const handleClass = 'relative z-10 grid size-7 flex-none cursor-grab place-items-center rounded-[6px] text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing'
+    'relative z-10 inline-flex h-7 max-w-56 flex-none items-center gap-1 rounded-sm px-2 text-xs font-medium text-muted hover:bg-nav-hover hover:text-ink focus-visible:opacity-100 md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100'
+const handleClass = 'relative z-10 grid size-7 flex-none cursor-grab place-items-center rounded-sm text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing'
 </script>
 
 <template>

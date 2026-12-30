@@ -10,7 +10,7 @@ const isInCard = inject(cardContextKey, false)
 
 <template>
     <div
-        class="flex flex-col items-center gap-2 px-6 text-center [.page-body>&]:rounded-xl [.page-body>&]:border [.page-body>&]:border-ring-card [.page-body>&]:bg-surface"
+        class="flex flex-col items-center gap-2 px-6 text-center [.page-body>&]:rounded-lg [.page-body>&]:border [.page-body>&]:border-ring-card [.page-body>&]:bg-surface"
         :class="isInCard ? 'py-10' : 'py-12'"
     >
         <IconTile :name="icon" size="lg" class="mb-2" />

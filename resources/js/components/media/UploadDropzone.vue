@@ -6,8 +6,11 @@ import { useMediasStore } from '../../stores/medias'
 import type { Media } from '../../types'
 import UiIcon from '../ui/UiIcon.vue'
 
+/**
+ * `inline` is a single quiet line named by `label`, for the page being written: it opens the library, and takes a dropped image.
+ */
 /** `image` takes images only (Image field), `any` documents too (library, Files field). */
-const props = withDefaults(defineProps<{ multiple?: boolean; compact?: boolean; kind?: 'image' | 'any' }>(), { multiple: false, compact: false, kind: 'image' })
+const props = withDefaults(defineProps<{ multiple?: boolean; compact?: boolean; inline?: boolean; label?: string; kind?: 'image' | 'any' }>(), { multiple: false, compact: false, inline: false, label: '', kind: 'image' })
 
 const dropText = computed(() => {
     if (props.kind === 'image') {
@@ -17,7 +20,7 @@ const dropText = computed(() => {
     return props.multiple ? t('media.upload.drop_files') : t('media.upload.drop_file')
 })
 
-const emit = defineEmits<{ uploaded: [media: Media] }>()
+const emit = defineEmits<{ uploaded: [media: Media]; browse: [] }>()
 
 const mediasStore = useMediasStore()
 const input = ref<HTMLInputElement | null>(null)
@@ -68,7 +71,7 @@ function onPick(event: Event): void {
 /**
  * The compact variant sits in a row inside the media picker, the regular one is a centred block.
  */
-const layoutClasses = computed(() => (props.compact ? 'flex-row justify-start gap-3 rounded-lg px-4 py-3.5 text-left' : 'flex-col gap-1.5 rounded-xl px-5 py-7 text-center'))
+const layoutClasses = computed(() => (props.compact ? 'flex-row justify-start gap-3 rounded-lg px-4 py-3.5 text-left' : 'flex-col gap-1.5 rounded-lg px-5 py-7 text-center'))
 
 const stateClasses = computed(() => (isDragging.value ? 'border-brand bg-brand-soft' : 'border-ring-control bg-surface hover:border-icon'))
 
@@ -76,7 +79,22 @@ defineExpose({ open: () => input.value?.click() })
 </script>
 
 <template>
+    <div v-if="inline" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="onDrop">
+        <button
+            type="button"
+            class="-mx-2.5 flex min-h-10 items-center gap-2.5 rounded-md px-2.5 text-md text-muted transition-[background,color] hover:bg-hover hover:text-ink"
+            :class="{ 'bg-brand-soft text-brand': isDragging }"
+            :title="dropText"
+            @click="emit('browse')"
+        >
+            <UiIcon :name="uploadingCount > 0 ? 'upload' : 'image-plus'" :size="18" />
+            {{ uploadingCount > 0 ? t('media.upload.uploading') : label }}
+        </button>
+        <p v-for="error in errors" :key="error" class="field-error" role="alert">{{ error }}</p>
+    </div>
+
     <div
+        v-else
         class="dropzone flex items-center border-[1.5px] border-dashed transition-[background,border-color]"
         :class="[layoutClasses, stateClasses]"
         @dragover.prevent="isDragging = true"

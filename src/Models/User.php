@@ -123,7 +123,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
     /**
      * The logged in user, as the admin front knows it.
      *
-     * @return array{id: string, name: string, email: string, role: string, canManageUsers: bool, canManageSettings: bool}
+     * @return array{id: string, name: string, email: string, role: string, canManageUsers: bool, canManageSettings: bool, version: string|null}
      */
     public function toAdminArray(): array
     {
@@ -134,6 +134,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
             'role' => $this->role->value,
             'canManageUsers' => $this->isAdmin(),
             'canManageSettings' => $this->isAdmin(),
+            'version' => AdminPhp::version(),
         ];
     }
 

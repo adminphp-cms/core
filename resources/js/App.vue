@@ -53,22 +53,23 @@ watch(
     { immediate: true },
 )
 
+/** The editor takes the whole width, the other pages are centered: the footer follows. */
+const isEditing = computed(() => ['module.create', 'module.edit'].includes(String(route.name)))
+
 const canManageSettings = computed(() => config.hasSettings && session.user?.canManageSettings === true)
 
 const initials = computed(() => initialsOf(session.user?.name ?? ''))
 
 /** Utilities shared by every sidebar link; the current page is the one with `aria-current`. */
 const navLinkClasses = [
-    'group flex h-8.5 items-center justify-between gap-2 rounded-sm px-2.5 font-medium text-muted no-underline',
+    'nav-link group relative isolate flex h-9 items-center justify-between gap-2 rounded-md px-2.5 font-medium text-muted no-underline',
     'transition-[background,color] hover:not-aria-[current=page]:bg-nav-hover hover:not-aria-[current=page]:text-ink',
-    'aria-[current=page]:bg-brand-solid aria-[current=page]:text-white max-md:h-11',
+    'aria-[current=page]:text-white max-md:h-11',
 ]
 const navLabelClasses = 'inline-flex min-w-0 items-center gap-2.5'
-const navIconClasses = 'text-icon transition-[color] group-hover:group-not-aria-[current=page]:text-muted group-aria-[current=page]:text-white'
-const navCountClasses = [
-    'min-w-5.5 rounded-[999px] bg-accent-soft px-1.5 py-px text-center text-xs font-medium text-muted tabular-nums',
-    'group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-white',
-]
+const navIconClasses = 'text-icon transition-[color] group-hover:group-not-aria-[current=page]:text-muted group-aria-[current=page]:text-brand'
+const navCountClasses =
+    'min-w-5.5 rounded-full bg-accent-soft px-1.5 py-px text-center text-xs font-medium text-muted tabular-nums'
 const navGroupClasses = 'flex flex-col gap-0.5'
 const navHeadingClasses = 'mb-1.5 px-2.5 text-xs font-medium text-faint'
 
@@ -123,7 +124,7 @@ async function logout(): Promise<void> {
                     :href="config.siteUrl"
                     target="_blank"
                     rel="noopener"
-                    class="ml-auto inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-xs font-medium text-muted no-underline transition-colors hover:bg-nav-hover hover:text-ink"
+                    class="ml-auto inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-xs font-medium text-muted no-underline transition-colors hover:bg-nav-hover hover:text-ink"
                     :title="t('common.nav.view_site_title')"
                 >
                     {{ t('common.nav.view_site') }} <UiIcon name="external-link" :size="12" />
@@ -204,7 +205,13 @@ async function logout(): Promise<void> {
         </aside>
 
         <!-- Keyed by path, not full path: a listing keeps its search and filters in the query and must not remount on each change. -->
-        <div class="min-w-0" :inert="isDrawerShown || undefined"><RouterView :key="$route.path" /></div>
+        <div class="flex min-h-screen min-w-0 flex-col max-md:min-h-[calc(100dvh-52px)]" :inert="isDrawerShown || undefined">
+            <RouterView :key="$route.path" class="flex-auto" />
+            <footer v-if="!editor.isPreviewBeside" class="mx-auto flex w-full flex-none justify-between gap-4 pt-4 pb-6 text-xs text-muted max-md:px-4" :class="isEditing ? 'px-7' : 'max-w-[1560px] px-9'">
+                <span>{{ t('common.footer.made_with') }}</span>
+                <span v-if="session.user.version">{{ t('common.footer.version', { version: session.user.version }) }}</span>
+            </footer>
+        </div>
     </div>
 
     <!-- Only public pages render without a user, so a page never loads data while logged out. -->

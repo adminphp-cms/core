@@ -104,7 +104,7 @@ function toggleActivation(): Promise<void> {
                 <label
                     v-for="option in roles"
                     :key="option.value"
-                    class="relative flex cursor-pointer flex-col gap-0.5 rounded-lg border px-3 py-2.5 transition-[background,border-color] has-[input:focus-visible]:border-brand has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-brand-soft in-[fieldset:disabled]:cursor-not-allowed in-[fieldset:disabled]:opacity-60"
+                    class="relative flex cursor-pointer flex-col gap-0.5 rounded-md border px-3 py-2.5 transition-[background,border-color] has-[input:focus-visible]:border-brand has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-brand-soft in-[fieldset:disabled]:cursor-not-allowed in-[fieldset:disabled]:opacity-60"
                     :class="role === option.value ? 'border-brand-ring bg-brand-soft' : 'border-ring-control hover:bg-hover'"
                 >
                     <input v-model="role" type="radio" name="role" :value="option.value" class="pointer-events-none absolute opacity-0" />

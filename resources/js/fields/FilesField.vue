@@ -64,12 +64,12 @@ function remove(index: number): void {
     update(ids.value.filter((_, idIndex) => idIndex !== index))
 }
 
-const iconButtonClass = 'grid size-7 place-items-center rounded-[6px] border-none bg-transparent text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
+const iconButtonClass = 'grid size-7 place-items-center rounded-sm border-none bg-transparent text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
 </script>
 
 <template>
     <div class="flex flex-col gap-2.5">
-        <ol v-if="ids.length" class="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-ring-control bg-surface p-0">
+        <ol v-if="ids.length" class="m-0 flex list-none flex-col divide-y divide-line rounded-md border border-ring-control bg-surface p-0">
             <li v-for="(id, index) in ids" :key="id" class="flex items-center gap-3 py-2 pr-2 pl-2.5">
                 <template v-if="mediasStore.byId[id]">
                     <MediaPreview :media="mediasStore.byId[id]" class="size-10 flex-none overflow-hidden rounded-sm object-cover [&_svg]:size-4" />

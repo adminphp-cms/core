@@ -51,7 +51,7 @@ onMounted(() => {
 <template>
     <dialog
         ref="dialog"
-        class="m-auto max-h-[min(720px,calc(100vh-48px))] w-[min(880px,calc(100vw-32px))] overflow-hidden rounded-2xl border border-ring-card bg-surface p-0 text-ink shadow-popover backdrop:bg-[rgba(9,9,11,0.32)] backdrop:[backdrop-filter:blur(2px)] open:flex open:animate-[pop-in_180ms_var(--ease-snappy)] open:flex-col"
+        class="m-auto max-h-[min(720px,calc(100vh-48px))] w-[min(880px,calc(100vw-32px))] overflow-hidden rounded-lg border border-ring-card bg-surface p-0 text-ink shadow-popover backdrop:bg-[rgba(9,9,11,0.32)] backdrop:[backdrop-filter:blur(2px)] open:flex open:animate-[pop-in_180ms_var(--ease-snappy)] open:flex-col"
         aria-labelledby="media-picker-title"
         @close="emit('close')"
     >

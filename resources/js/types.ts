@@ -26,6 +26,8 @@ export interface AdminUser {
     email: string
     role: UserRole
     canManageUsers: boolean
+    /** Installed version of AdminPHP, when Composer knows it. */
+    version?: string | null
     canManageSettings: boolean
 }
 
@@ -352,6 +354,8 @@ export interface ResumeEntry {
     itemId: string
     title: string
     coverUrl: string | null
+    /** Every width of the cover, for the one shown large. */
+    coverSrcset: string | null
     /** Changes of the user to publish, or a content never put online. */
     state: 'pending' | 'unpublished'
     at: string

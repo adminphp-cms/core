@@ -352,6 +352,8 @@ export interface ResumeEntry {
     itemId: string
     title: string
     coverUrl: string | null
+    /** Every width of the cover, for the one shown large. */
+    coverSrcset: string | null
     /** Changes of the user to publish, or a content never put online. */
     state: 'pending' | 'unpublished'
     at: string

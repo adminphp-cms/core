@@ -113,12 +113,8 @@ async function savePassword(): Promise<void> {
 
 <template>
     <main class="page">
-        <header class="top">
-            <div class="crumbs"><strong>{{ t('account.title') }}</strong></div>
-        </header>
-
         <div class="page-body max-w-[760px]">
-            <PageIntro :title="t('account.title')" :description="t(session.user?.role === 'admin' ? 'account.intro.admin' : 'account.intro.editor')" icon="user" />
+            <PageIntro :title="t('account.title')" :description="t(session.user?.role === 'admin' ? 'account.intro.admin' : 'account.intro.editor')" />
 
             <UiCard :title="t('account.profile.title')" :description="t('account.profile.description')">
                 <form class="flex max-w-[420px] flex-col gap-4" @submit.prevent="saveProfile">

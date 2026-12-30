@@ -131,12 +131,8 @@ onMounted(load)
 
 <template>
     <main class="page">
-        <header class="top">
-            <div class="crumbs"><strong>{{ t('media.title') }}</strong></div>
-        </header>
-
         <div class="page-body">
-            <PageIntro :title="t('media.title')" :description="t('media.library.description')" icon="image" />
+            <PageIntro :title="t('media.title')" :description="t('media.library.description')" />
 
             <UploadDropzone multiple kind="any" @uploaded="onUploaded" />
 
@@ -162,7 +158,7 @@ onMounted(load)
                 <UiCard
                     v-if="selected"
                     :title="t('media.library.details')"
-                    class="sticky top-[calc(var(--header-height)+16px)] max-lg:static [&_.ui-card-body]:flex [&_.ui-card-body]:flex-col [&_.ui-card-body]:gap-3.5"
+                    class="sticky top-4 max-lg:static [&_.ui-card-body]:flex [&_.ui-card-body]:flex-col [&_.ui-card-body]:gap-3.5"
                 >
                     <template #actions>
                         <UiIconButton :label="t('media.library.close_details')" :title="t('common.actions.close')" @click="selected = null">

@@ -272,12 +272,8 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
 
 <template>
     <main class="page">
-        <header class="top">
-            <div class="crumbs"><strong>{{ schema?.title }}</strong></div>
-        </header>
-
         <div v-if="schema" class="page-body">
-            <PageIntro :title="schema.title" :description="schema.description || undefined" :icon="schema.icon">
+            <PageIntro :title="schema.title" :description="schema.description || undefined">
                 <template #actions>
                     <UiButton variant="primary" :to="{ name: 'module.create', params: { module } }">
                         <UiIcon name="plus" :size="14" /> {{ t('listing.create') }}

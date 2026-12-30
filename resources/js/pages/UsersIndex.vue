@@ -58,12 +58,8 @@ function saved(user: ManagedUser, message: string): void {
 
 <template>
     <main class="page">
-        <header class="top">
-            <div class="crumbs"><strong>{{ t('users.title') }}</strong></div>
-        </header>
-
         <div class="page-body">
-            <PageIntro :title="t('users.title')" :description="t('users.index.description')" icon="users">
+            <PageIntro :title="t('users.title')" :description="t('users.index.description')">
                 <template #actions>
                     <UiButton variant="primary" @click="editedUser = null"><UiIcon name="user-plus" :size="14" /> {{ t('users.index.invite') }}</UiButton>
                 </template>

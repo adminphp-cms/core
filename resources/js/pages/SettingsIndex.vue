@@ -110,7 +110,7 @@ onMounted(async () => {
         </header>
 
         <div class="page-body">
-            <PageIntro :title="schema?.title ?? t('settings.title')" :description="schema?.description || undefined" icon="settings" />
+            <PageIntro :title="schema?.title ?? t('settings.title')" :description="schema?.description || undefined" />
 
             <div v-if="schema" class="max-w-[900px] rounded-xl border border-ring-card bg-surface pt-9 pr-11 pb-7 pl-5 max-md:px-4 max-md:py-6">
                 <FieldRenderer v-for="field in schema.fields" v-show="isFieldVisible(field, values)" :key="field.name" v-model="values[field.name]" :field="field" :path="field.name" />

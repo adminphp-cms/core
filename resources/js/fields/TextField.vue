@@ -68,13 +68,13 @@ const inputClass = [
 const appearanceClasses: Record<NonNullable<TextFieldSchema['appearance']>, string> = {
     heading: 'text-2xl leading-[1.25] font-semibold tracking-[-0.02em] text-strong',
     subheading: 'text-xl leading-[1.3] font-semibold tracking-[-0.01em] text-strong',
-    quote: 'text-xl leading-[1.5] text-strong italic',
+    quote: 'text-[20px] leading-[1.5] text-strong italic',
     caption: 'text-sm leading-[1.5] text-muted max-md:text-lg',
 }
 const variantClasses: Record<'default' | 'title' | 'lead', string> = {
     default: 'text-md leading-[1.6] font-normal text-ink max-md:text-lg',
-    title: 'text-4xl leading-[1.15] font-semibold tracking-[-0.03em] text-strong max-md:text-3xl',
-    lead: 'text-xl leading-[1.5] font-normal text-muted',
+    title: 'text-5xl leading-[1.1] font-bold tracking-[-0.035em] text-strong max-md:text-3xl',
+    lead: 'text-[20px] leading-[1.45] font-normal text-muted',
 }
 /** Mobile keyboard of each kind of text. */
 const inputModes: Record<TextFieldSchema['inputType'], 'text' | 'email' | 'url' | 'tel' | 'decimal'> = {

@@ -1,8 +1,9 @@
 /*
  * AdminPHP design tokens, exposed to Tailwind by theme.css.
  *
- * White cards on a mauve grey canvas, outlined with a plain 1px border; only the page being
- * written has a light shadow, and popovers and toasts float. The sidebar is a very dark tint
+ * The content is the object on the desk, the rest steps back. The page being written is a sheet:
+ * nearly square corners, a light shadow, lines of about 80 characters. Lists and panels are plain
+ * white areas on the mauve grey canvas; controls are the round things. Popovers and toasts float. The sidebar is a very dark tint
  * of the red of the logo. Figtree in light weights keeps the interface friendly without weight.
  * One accent, that red, marks where you are; controls stay neutral.
  * Motion is short, colour-only, and never bounces.
@@ -61,7 +62,7 @@
     --popover-shadow: 0 12px 28px -6px light-dark(rgba(9, 9, 11, 0.14), rgba(0, 0, 0, 0.6)), 0 2px 4px light-dark(rgba(9, 9, 11, 0.05), transparent);
 
     --round: 10px;
-    --round-card: 16px;
+    --round-card: 12px;
 
     --sidebar-width: 256px;
     --header-height: 60px;

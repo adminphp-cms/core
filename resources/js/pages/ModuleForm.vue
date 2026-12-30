@@ -468,7 +468,7 @@ async function restoreRevision(revisionId: string): Promise<void> {
 
 /** Utility sets of the editor layout, shared by the loading skeleton and the loaded editor. */
 const canvasClass = 'px-7 pt-8 pb-30 max-md:px-3 max-md:pt-4 max-md:pb-15'
-const docClass = 'mx-auto max-w-[800px] rounded-xl border border-ring-card bg-surface shadow-(--page-shadow) px-11 pt-11 pb-9 max-md:px-4 max-md:py-6'
+const docClass = 'mx-auto max-w-[800px] rounded-xs border border-ring-card bg-surface shadow-(--page-shadow) px-[13%] pt-14 pb-12 max-md:px-4 max-md:py-6'
 const skeletonClass =
     'block rounded-[6px] bg-[linear-gradient(90deg,var(--accent-soft)_0%,var(--hover)_50%,var(--accent-soft)_100%)] bg-[length:200%_100%] animate-[shimmer_1.4s_linear_infinite]'
 const inspectorLayoutClass = 'grid grid-cols-[minmax(0,1fr)_320px] items-start max-xl:block'
@@ -633,7 +633,7 @@ onMounted(async () => {
                 <section
                     v-if="detailFields.length > 0"
                     v-show="hasVisibleDetails"
-                    class="@container mx-auto mt-5 max-w-[800px] rounded-xl border border-ring-card bg-surface px-11 pt-7 pb-4 max-md:px-4"
+                    class="@container mx-auto mt-5 max-w-[800px] rounded-lg border border-ring-card bg-surface px-[13%] pt-7 pb-4 max-md:px-4"
                     :class="{ 'opacity-70': isReadOnly }"
                     :inert="isReadOnly || isLeaving || undefined"
                     aria-labelledby="item-details"

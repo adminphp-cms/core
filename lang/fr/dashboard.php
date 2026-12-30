@@ -8,14 +8,15 @@ return [
         'evening' => 'Bonsoir',
         'evening_named' => 'Bonsoir, :name',
     ],
-    'intro' => ':date · Voici où en sont vos contenus.',
     'no_modules' => [
         'title' => 'Aucun module pour l’instant',
         'description' => 'Déclarez vos modules dans l’application avec AdminPhp::registerModules().',
     ],
     'resume' => [
         'title' => 'Reprendre où vous en étiez',
-        'description' => 'Vos modifications à publier et les contenus que l’équipe n’a pas encore mis en ligne.',
+        'continue' => 'Continuer',
+        'others' => 'À finir aussi',
+        'start' => 'Que voulez-vous écrire ?',
         'pending' => 'À publier',
         'unpublished' => 'Jamais publié',
     ],
@@ -35,7 +36,6 @@ return [
     ],
     'activity' => [
         'title' => 'Activité récente',
-        'description' => 'Les derniers enregistrements et publications.',
         'someone' => 'Quelqu’un',
         'published' => 'a publié',
         'saved' => 'a enregistré des modifications sur',

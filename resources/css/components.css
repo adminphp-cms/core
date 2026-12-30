@@ -40,8 +40,8 @@
     height: 34px;
     flex: none;
     border-radius: 50%;
-    background: linear-gradient(135deg, #ff7a6b, var(--brand));
-    color: #ffffff;
+    background: light-dark(#e3dbdf, #46323a);
+    color: light-dark(#5b3b44, #ecdde1);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.02em;
@@ -97,7 +97,7 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    padding: 32px 28px 64px;
+    padding: 44px 36px 72px;
     max-width: 1180px;
 }
 
@@ -286,7 +286,7 @@
 /* Rich text content (Tiptap) */
 
 .prose {
-    font: 400 15px/1.7 var(--sans);
+    font: 400 18px/1.6 var(--sans);
 }
 
 .prose .ProseMirror {
@@ -314,14 +314,14 @@
 }
 
 .prose h2 {
-    font: 600 22px/1.25 var(--sans);
+    font: 700 25px/1.25 var(--sans);
     letter-spacing: -0.02em;
     color: var(--strong);
     margin: 1em 0 0.4em;
 }
 
 .prose h3 {
-    font: 600 17px/1.3 var(--sans);
+    font: 700 19px/1.3 var(--sans);
     letter-spacing: -0.01em;
     color: var(--strong);
     margin: 1em 0 0.4em;

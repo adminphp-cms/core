@@ -14,7 +14,7 @@ provide(cardContextKey, true)
 </script>
 
 <template>
-    <section class="relative rounded-xl border border-ring-card bg-surface">
+    <section class="relative rounded-lg border border-ring-card bg-surface">
         <header
             v-if="title || $slots.actions"
             class="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-b-line px-4.5 py-3.5"

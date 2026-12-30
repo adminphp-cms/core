@@ -94,7 +94,9 @@ it('shows the cover of a content to resume', function () {
     $media = Media::query()->create(['disk' => 'public', 'path' => 'photo.jpg', 'name' => 'photo.jpg', 'mime_type' => 'image/jpeg', 'size' => 10, 'width' => 800, 'height' => 600]);
     createArticleItem(['cover' => $media->id]);
 
-    $this->getJson('/admin/api/resume')->assertJsonPath('data.0.coverUrl', $media->toAdminArray()['thumbnailUrl']);
+    $this->getJson('/admin/api/resume')
+        ->assertJsonPath('data.0.coverUrl', $media->toAdminArray()['thumbnailUrl'])
+        ->assertJsonPath('data.0.coverSrcset', $media->srcset());
 });
 
 it('keeps the contents to resume for logged in admins only', function () {

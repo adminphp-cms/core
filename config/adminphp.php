@@ -176,9 +176,10 @@ return [
     | MCP server
     |--------------------------------------------------------------------------
     |
-    | With laravel/mcp installed, AI clients (Claude, ChatGPT, Cursor…) reach
-    | the content of the admin at {path}/{mcp.path}, e.g. /admin/mcp. They
-    | act as an admin user, with a token made by `php artisan adminphp:token`.
+    | With laravel/mcp installed, AI clients (Claude Code, Cursor…) reach the
+    | content of the admin at {path}/{mcp.path}, e.g. /admin/mcp. They act as
+    | an admin user, with an access token this user makes under "My account"
+    | (or `php artisan adminphp:token`): it expires, and only reads by default.
     |
     */
 

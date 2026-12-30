@@ -3,7 +3,9 @@
 namespace AdminPhp\Http\Controllers;
 
 use AdminPhp\AdminPhp;
+use AdminPhp\Models\AccessToken;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Serves the single Blade page that boots the Vue admin.
@@ -36,6 +38,11 @@ class SpaController
                 'locales' => $adminPhp->locales(),
                 'defaultLocale' => $adminPhp->defaultLocale(),
                 'siteUrl' => config('adminphp.site_url') ?: url('/'),
+                'mcp' => Route::has('adminphp.mcp') ? [
+                    'url' => route('adminphp.mcp'),
+                    'tokenLifetimes' => AccessToken::LIFETIMES,
+                    'defaultTokenLifetime' => AccessToken::DEFAULT_LIFETIME,
+                ] : null,
                 'hasSettings' => $adminPhp->settingsForm() !== null,
             ],
         ]);

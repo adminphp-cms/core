@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Mcp;
 
+use AdminPhp\AdminPhp;
 use AdminPhp\Mcp\Tools\CreateItemTool;
 use AdminPhp\Mcp\Tools\DescribeModuleTool;
 use AdminPhp\Mcp\Tools\GetItemTool;
@@ -20,6 +21,8 @@ use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
+use ReflectionClass;
 
 /**
  * The content of the admin for AI clients, read and written as the admin user of their access token.
@@ -46,6 +49,8 @@ use Laravel\Mcp\Server\Attributes\Version;
     user asked for it. Write rich text as Markdown. To use an image from the web, add it with
     upload-media and put its id in the field.
     Changes are made as the user of the access token and appear in the activity of the admin.
+    Without the writing tools, the token only reads: to write, the user makes another one with
+    writing in the admin, under "My account".
     TEXT)]
 class AdminPhpServer extends Server
 {
@@ -68,4 +73,20 @@ class AdminPhpServer extends Server
         GetSettingsTool::class,
         UpdateSettingsTool::class,
     ];
+
+    /**
+     * Keeps only the tools marked as read-only for an access token without writing: the others are
+     * neither listed nor callable, including a tool added later without thinking of it.
+     */
+    protected function boot(): void
+    {
+        if (! app(AdminPhp::class)->isReadOnly()) {
+            return;
+        }
+
+        $this->tools = array_values(array_filter(
+            $this->tools,
+            fn (string $tool): bool => (new ReflectionClass($tool))->getAttributes(IsReadOnly::class) !== [],
+        ));
+    }
 }

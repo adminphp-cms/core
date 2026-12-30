@@ -60,6 +60,18 @@ it('refuses a request without a valid token, or from a deactivated user', functi
 })->with([
     'no token' => [null],
     'unknown token' => [fn () => 'adminphp_unknown'],
+    'expired token' => [function () {
+        $token = AccessToken::issue(User::factory()->create(), 'Claude', days: 30)['plainTextToken'];
+        test()->travel(31)->days();
+
+        return $token;
+    }],
+    'token without an expiry date' => [function () {
+        ['accessToken' => $accessToken, 'plainTextToken' => $token] = AccessToken::issue(User::factory()->create(), 'Claude');
+        $accessToken->update(['expires_at' => null]);
+
+        return $token;
+    }],
     'token of a deactivated user' => [function () {
         $user = User::factory()->create();
         $token = AccessToken::issue($user, 'Claude')['plainTextToken'];
@@ -82,6 +94,15 @@ it('makes and revokes tokens from the command line', function () {
         ->expectsOutputToContain('Copy it now')
         ->expectsOutputToContain('/admin/mcp')
         ->assertSuccessful();
+
+    expect($user->accessTokens()->sole())
+        ->can_write->toBeFalse()
+        ->expires_at->isSameDay(now()->addDays(90))->toBeTrue();
+
+    $this->artisan('adminphp:token', ['email' => 'chef@example.com', '--name' => 'Claude', '--days' => 30, '--write' => true])->assertSuccessful();
+    expect($user->accessTokens()->where('can_write', true)->sole()->expires_at->isSameDay(now()->addDays(30)))->toBeTrue();
+
+    $this->artisan('adminphp:token', ['email' => 'chef@example.com', '--days' => 0])->assertFailed();
 
     AccessToken::issue($user, 'Cursor');
 

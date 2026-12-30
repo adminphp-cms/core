@@ -26,6 +26,10 @@ return [
             'subject' => 'Double authentification activée',
             'intro' => 'Votre compte d’administration de :app demande maintenant un code après le mot de passe. Gardez vos codes de secours en lieu sûr.',
         ],
+        'replaced' => [
+            'subject' => 'Double authentification : nouveau téléphone',
+            'intro' => 'Les codes de votre compte d’administration de :app viennent maintenant d’un autre téléphone ou d’une autre application. L’ancien et vos anciens codes de secours ne fonctionnent plus.',
+        ],
         'disabled' => [
             'subject' => 'Double authentification désactivée',
             'intro' => 'Votre compte d’administration de :app ne demande plus de code après le mot de passe.',

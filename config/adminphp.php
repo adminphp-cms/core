@@ -75,6 +75,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Two-factor authentication
+    |--------------------------------------------------------------------------
+    |
+    | Each admin user may turn it on under "My account". Who must: nobody
+    | (false), the administrators ('admin') or everybody (true). Until
+    | they do, they only reach the page for it and their access tokens are refused.
+    |
+    */
+
+    'two_factor' => [
+        'required' => env('ADMINPHP_2FA_REQUIRED', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Locales
     |--------------------------------------------------------------------------
     |

@@ -49,6 +49,8 @@ export interface AdminUser {
     version?: string | null
     canManageSettings: boolean
     hasTwoFactor: boolean
+    /** The site requires it: it cannot be turned off, and nothing else is reachable before it is on. */
+    requiresTwoFactor: boolean
 }
 
 /** Answer to a password: the user, or a code to give first. */

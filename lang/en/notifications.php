@@ -26,6 +26,10 @@ return [
             'subject' => 'Two-factor authentication is on',
             'intro' => 'Your :app admin account now asks for a code after the password. Keep your recovery codes in a safe place.',
         ],
+        'replaced' => [
+            'subject' => 'Two-factor authentication: new phone',
+            'intro' => 'The codes of your :app admin account now come from another phone or application. The former one and your former recovery codes no longer work.',
+        ],
         'disabled' => [
             'subject' => 'Two-factor authentication is off',
             'intro' => 'Your :app admin account no longer asks for a code after the password.',

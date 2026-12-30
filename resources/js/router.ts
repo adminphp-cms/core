@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { handleUnauthorized } from './api'
+import { handleTwoFactorRequired, handleUnauthorized } from './api'
 import { config } from './config'
 import { animatePageChanges } from './pageTransition'
 import Home from './pages/Home.vue'
@@ -11,6 +11,7 @@ import MediaIndex from './pages/MediaIndex.vue'
 import ModuleForm from './pages/ModuleForm.vue'
 import ModuleIndex from './pages/ModuleIndex.vue'
 import SettingsIndex from './pages/SettingsIndex.vue'
+import TwoFactorSetup from './pages/TwoFactorSetup.vue'
 import UsersIndex from './pages/UsersIndex.vue'
 import { useModulesStore } from './stores/modules'
 import { useSessionStore } from './stores/session'
@@ -26,6 +27,7 @@ export const router = createRouter({
         { path: '/media', name: 'media', component: MediaIndex },
         // Before /:module, so they are never read as module names.
         { path: '/account', name: 'account', component: Account },
+        { path: '/two-factor', name: 'two-factor', component: TwoFactorSetup, meta: { isBare: true } },
         { path: '/users', name: 'users', component: UsersIndex, meta: { requiresUserManagement: true } },
         { path: '/settings', name: 'settings', component: SettingsIndex, meta: { requiresSettingsManagement: true } },
         {
@@ -71,6 +73,14 @@ router.beforeEach(async (to) => {
         return { name: 'login', query: { redirect: to.fullPath } }
     }
 
+    if (session.mustTurnOnTwoFactor) {
+        return to.name === 'two-factor' ? true : { name: 'two-factor', query: { redirect: to.fullPath } }
+    }
+
+    if (to.name === 'two-factor') {
+        return { name: 'home' }
+    }
+
     if (to.meta.requiresUserManagement && !session.user.canManageUsers) {
         return { name: 'home' }
     }
@@ -79,6 +89,16 @@ router.beforeEach(async (to) => {
 })
 
 animatePageChanges(router)
+
+// Required since this page was loaded: a page with unsaved changes asks before it is left.
+handleTwoFactorRequired(async () => {
+    const session = useSessionStore()
+
+    if (!session.mustTurnOnTwoFactor) {
+        await session.load()
+        await router.push({ name: 'two-factor', query: { redirect: router.currentRoute.value.fullPath } })
+    }
+})
 
 handleUnauthorized(async () => {
     const session = useSessionStore()

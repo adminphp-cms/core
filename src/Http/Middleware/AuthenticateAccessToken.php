@@ -31,6 +31,10 @@ class AuthenticateAccessToken
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
+        if ($user->mustTurnOnTwoFactor()) {
+            return response()->json(['message' => $adminPhp->trans('messages.two_factor.token_refused')], 403);
+        }
+
         $accessToken->touchLastUsed();
         $adminPhp->actingVia($accessToken);
 

@@ -23,6 +23,13 @@ export function handleUnauthorized(callback: () => Promise<boolean>): void {
     onUnauthorized = callback
 }
 
+let onTwoFactorRequired: () => void = () => {}
+
+/** Called when the server refuses a request until the user turns on two-factor authentication. */
+export function handleTwoFactorRequired(callback: () => void): void {
+    onTwoFactorRequired = callback
+}
+
 interface RequestOptions {
     /** Lets the request finish while the page is closing (releasing an edit lock). */
     keepalive?: boolean
@@ -91,6 +98,10 @@ async function request<T>(method: string, path: string, body?: unknown, options:
         csrfToken = payload.csrfToken
     }
 
+    if (response.status === 403 && payload.twoFactorRequired === true && !options.keepalive) {
+        onTwoFactorRequired()
+    }
+
     if (!response.ok) {
         throw new ApiError(response.status, payload.message ?? response.statusText, payload.errors ?? {})
     }
@@ -132,8 +143,8 @@ export const api = {
 
     twoFactor: () => request<{ data: { enabled: boolean; recoveryCodesLeft: number } }>('GET', 'account/two-factor').then((response) => response.data),
 
-    /** Makes a secret for the application; nothing is on until confirmTwoFactor(). */
-    setUpTwoFactor: (password: string) => request<{ data: TwoFactorSetup }>('POST', 'account/two-factor', { current_password: password }).then((response) => response.data),
+    /** Makes a secret for the application, against a code to replace the one in use; nothing changes until confirmTwoFactor(). */
+    setUpTwoFactor: (password: string, code?: string) => request<{ data: TwoFactorSetup }>('POST', 'account/two-factor', { current_password: password, code }).then((response) => response.data),
 
     /** Turns it on with a first code. The only responses holding the recovery codes are this one and the next. */
     confirmTwoFactor: (code: string, revokeTokens: boolean) =>

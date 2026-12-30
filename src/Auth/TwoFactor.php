@@ -128,7 +128,8 @@ class TwoFactor
     }
 
     /**
-     * Makes the secret to add to the application. Nothing changes for the user until confirm().
+     * Makes the secret to add to the application: the first one, or that of another phone. Nothing
+     * changes for the user until confirm().
      *
      * @return array{secret: string, uri: string, qrCode: string}
      */
@@ -137,7 +138,11 @@ class TwoFactor
         $secret = $this->totp->generateSecret();
         $issuer = (string) config('app.name');
 
-        $request->session()->put(self::SETUP_KEY, ['user_id' => $user->getKey(), 'secret' => Crypt::encryptString($secret)]);
+        $request->session()->put(self::SETUP_KEY, [
+            // Worth nothing once two-factor authentication changed in the meantime.
+            'mark' => $this->passedMark($user),
+            'secret' => Crypt::encryptString($secret),
+        ]);
 
         return [
             'secret' => $secret,
@@ -147,7 +152,7 @@ class TwoFactor
     }
 
     /**
-     * Turns two-factor authentication on once the application gives a right code, and logs the
+     * Turns two-factor authentication on, or moves it to another phone, once the application gives a right code, and logs the
      * other sessions of the user out.
      *
      * @return array<int, string> The recovery codes, which cannot be read again.
@@ -158,7 +163,7 @@ class TwoFactor
     {
         $setup = $request->session()->get(self::SETUP_KEY);
 
-        if (! is_array($setup) || $setup['user_id'] !== $user->getKey()) {
+        if (! is_array($setup) || $setup['mark'] !== $this->passedMark($user)) {
             throw ValidationException::withMessages(['expired' => $this->adminPhp->trans('messages.two_factor.expired')]);
         }
 
@@ -169,6 +174,7 @@ class TwoFactor
             throw ValidationException::withMessages(['code' => $this->adminPhp->trans('messages.two_factor.wrong_code')]);
         }
 
+        $event = $user->hasTwoFactor() ? 'replaced' : 'enabled';
         $recoveryCodes = $this->generateRecoveryCodes();
 
         $user->forceFill([
@@ -183,7 +189,7 @@ class TwoFactor
 
         $request->session()->forget(self::SETUP_KEY);
         $this->markPassed($request, $user);
-        $this->notify($user, 'enabled');
+        $this->notify($user, $event);
 
         return $recoveryCodes;
     }

@@ -12,6 +12,8 @@ return [
         'failed' => 'La connexion a échoué. Réessayez.',
     ],
     'two_factor' => [
+        'required_title' => 'Protégez votre compte',
+        'required_lead' => 'Ce site exige la double authentification. Activez-la pour accéder à l’administration : il faut votre téléphone et une minute.',
         'title' => 'Double authentification',
         'lead' => 'Entrez le code affiché par votre application.',
         'code' => 'Code',

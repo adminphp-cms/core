@@ -18,6 +18,9 @@ return [
         'throttled' => 'Too many login attempts. Try again in :count second.|Too many login attempts. Try again in :count seconds.',
     ],
     'two_factor' => [
+        'required' => 'Turn on two-factor authentication to go on.',
+        'cannot_disable' => 'Two-factor authentication is required on this site: it cannot be turned off.',
+        'token_refused' => 'This site requires two-factor authentication: turn it on in the admin for this access key to work.',
         'wrong_code' => 'This code is not valid. If it was just used, wait for the next one.',
         'throttled' => 'Too many wrong codes. Try again in :count minute.|Too many wrong codes. Try again in :count minutes.',
         'expired' => 'Too much time has passed. Start again with your password.',

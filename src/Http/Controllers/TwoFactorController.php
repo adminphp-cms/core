@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * The two-factor authentication of the logged in user: turning it on takes their password, then
- * a first code; changing it afterwards takes a code.
+ * a first code; changing it afterwards, to use another phone for instance, takes a code.
  */
 class TwoFactorController
 {
@@ -32,10 +32,16 @@ class TwoFactorController
     public function store(Request $request): JsonResponse
     {
         $user = $this->currentUser();
-        $this->ensureEnabled($user, false);
 
-        $validated = $request->validate(['current_password' => ['required', 'string']]);
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'code' => [$user->hasTwoFactor() ? 'required' : 'nullable', 'string'],
+        ]);
         $this->ensureCurrentPassword($user, $validated['current_password']);
+
+        if ($user->hasTwoFactor()) {
+            $this->twoFactor->ensureValidCode($user, $validated['code']);
+        }
 
         return response()->json(['data' => $this->twoFactor->setUp($request, $user)])->header('Cache-Control', 'no-store');
     }
@@ -46,7 +52,6 @@ class TwoFactorController
     public function confirm(Request $request): JsonResponse
     {
         $user = $this->currentUser();
-        $this->ensureEnabled($user, false);
 
         $validated = $request->validate(['code' => ['required', 'string'], 'revokeTokens' => ['boolean']]);
         $recoveryCodes = $this->twoFactor->confirm($request, $user, $validated['code']);
@@ -61,7 +66,7 @@ class TwoFactorController
     public function renewRecoveryCodes(Request $request): JsonResponse
     {
         $user = $this->currentUser();
-        $this->ensureEnabled($user, true);
+        $this->ensureEnabled($user);
 
         $validated = $request->validate(['code' => ['required', 'string']]);
         $this->twoFactor->ensureValidCode($user, $validated['code']);
@@ -72,7 +77,8 @@ class TwoFactorController
     public function destroy(Request $request): JsonResponse
     {
         $user = $this->currentUser();
-        $this->ensureEnabled($user, true);
+        $this->ensureEnabled($user);
+        abort_if($user->requiresTwoFactor(), 403, $this->adminPhp->trans('messages.two_factor.cannot_disable'));
 
         $validated = $request->validate(['current_password' => ['required', 'string'], 'code' => ['required', 'string']]);
         $this->ensureCurrentPassword($user, $validated['current_password']);
@@ -91,8 +97,8 @@ class TwoFactorController
     /**
      * Another tab may have changed it since the page was loaded.
      */
-    protected function ensureEnabled(User $user, bool $isEnabled): void
+    protected function ensureEnabled(User $user): void
     {
-        abort_if($user->hasTwoFactor() !== $isEnabled, 409, $this->adminPhp->trans('messages.two_factor.changed'));
+        abort_unless($user->hasTwoFactor(), 409, $this->adminPhp->trans('messages.two_factor.changed'));
     }
 }

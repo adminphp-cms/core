@@ -114,6 +114,22 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
         return ($this->getAttributes()['two_factor_enabled_at'] ?? null) !== null;
     }
 
+    /**
+     * Whether the configuration requires two-factor authentication from this user. A value it does
+     * not know requires it from everybody, rather than being ignored.
+     */
+    public function requiresTwoFactor(): bool
+    {
+        $required = config('adminphp.two_factor.required');
+
+        return $required === 'admin' ? $this->isAdmin() : (filter_var($required, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true);
+    }
+
+    public function mustTurnOnTwoFactor(): bool
+    {
+        return ! $this->hasTwoFactor() && $this->requiresTwoFactor();
+    }
+
     public function deactivate(): void
     {
         // A new remember token invalidates the "stay logged in" cookies already handed out.
@@ -142,7 +158,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
     /**
      * The logged in user, as the admin front knows it.
      *
-     * @return array{id: string, name: string, email: string, role: string, canManageUsers: bool, canManageSettings: bool, hasTwoFactor: bool, version: string|null}
+     * @return array{id: string, name: string, email: string, role: string, canManageUsers: bool, canManageSettings: bool, hasTwoFactor: bool, requiresTwoFactor: bool, version: string|null}
      */
     public function toAdminArray(): array
     {
@@ -154,6 +170,7 @@ class User extends Model implements AuthenticatableContract, CanResetPassword
             'canManageUsers' => $this->isAdmin(),
             'canManageSettings' => $this->isAdmin(),
             'hasTwoFactor' => $this->hasTwoFactor(),
+            'requiresTwoFactor' => $this->requiresTwoFactor(),
             'version' => AdminPhp::version(),
         ];
     }

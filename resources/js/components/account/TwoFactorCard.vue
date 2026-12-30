@@ -15,14 +15,21 @@ import UiInput from '../ui/UiInput.vue'
 
 /**
  * Turns two-factor authentication on (password, QR code, first code, recovery codes), then
- * renews its recovery codes or turns it off. The secret and the recovery codes are shown once:
+ * renews its recovery codes, moves it to another phone or turns it off. The secret and the recovery codes are shown once:
  * they only live in this component.
  */
+const props = defineProps<{
+    /** Alone on its page, for a user who must turn it on: it starts at once and cannot be cancelled. */
+    isRequired?: boolean
+}>()
+
+const emit = defineEmits<{ done: [] }>()
+
 const session = useSessionStore()
 const toast = useToast()
 
 /** The form shown under the state of the card, if any. */
-const step = ref<'password' | 'confirm' | 'renew' | 'disable' | null>(null)
+const step = ref<'password' | 'confirm' | 'renew' | 'disable' | null>(props.isRequired ? 'password' : null)
 const setup = ref<TwoFactorSetup | null>(null)
 const recoveryCodes = ref<string[]>([])
 const recoveryCodesLeft = ref<number | null>(null)
@@ -36,10 +43,16 @@ const body = ref<HTMLElement | null>(null)
 // The autofocus attribute is ignored on a field added once the page is loaded.
 watch(step, async () => {
     await nextTick()
-    body.value?.querySelector<HTMLInputElement>('form input:not([hidden])')?.focus()
+    focusFirstField()
 })
 
+function focusFirstField(): void {
+    body.value?.querySelector<HTMLInputElement>('form input:not([hidden])')?.focus()
+}
+
 onMounted(async () => {
+    focusFirstField()
+
     if (session.user?.hasTwoFactor) {
         recoveryCodesLeft.value = (await api.twoFactor()).recoveryCodesLeft
     }
@@ -87,16 +100,17 @@ async function run(call: () => Promise<void>): Promise<void> {
 
 const start = (): Promise<void> =>
     run(async () => {
-        setup.value = await api.setUpTwoFactor(password.value)
+        setup.value = await api.setUpTwoFactor(password.value, session.user?.hasTwoFactor ? code.value : undefined)
         open('confirm')
     })
 
 const confirm = (): Promise<void> =>
     run(async () => {
+        const isReplacing = session.user?.hasTwoFactor === true
         const confirmed = await api.confirmTwoFactor(code.value, revokeTokens.value)
         session.set(confirmed.user)
         showRecoveryCodes(confirmed.recoveryCodes)
-        toast.success(t('account.two_factor.enabled'))
+        toast.success(t(isReplacing ? 'account.two_factor.replaced' : 'account.two_factor.enabled'))
     })
 
 const renew = (): Promise<void> => run(async () => showRecoveryCodes(await api.renewRecoveryCodes(code.value)))
@@ -108,6 +122,11 @@ const disable = (): Promise<void> =>
         open(null)
         toast.success(t('account.two_factor.disabled'))
     })
+
+function dismissRecoveryCodes(): void {
+    recoveryCodes.value = []
+    emit('done')
+}
 
 function showRecoveryCodes(codes: string[]): void {
     recoveryCodes.value = codes
@@ -155,19 +174,23 @@ function downloadRecoveryCodes(): void {
                 <div class="flex flex-wrap gap-2">
                     <UiButton variant="primary" @click="copyRecoveryCodes"><UiIcon name="copy" :size="14" /> {{ t('common.actions.copy') }}</UiButton>
                     <UiButton @click="downloadRecoveryCodes">{{ t('account.two_factor.recovery.download') }}</UiButton>
-                    <UiButton @click="recoveryCodes = []">{{ t('account.two_factor.recovery.done') }}</UiButton>
+                    <UiButton @click="dismissRecoveryCodes">{{ t('account.two_factor.recovery.done') }}</UiButton>
                 </div>
             </div>
 
             <form v-if="step === 'password'" class="flex max-w-[420px] flex-col gap-4" @submit.prevent="start">
+                <p v-if="session.user?.hasTwoFactor" class="text-sm text-ink">{{ t('account.two_factor.replace_lead') }}</p>
                 <input :value="session.user?.email" type="email" autocomplete="username" hidden />
                 <UiField :label="t('account.password.current')" :error="errors.current_password?.[0]">
                     <UiInput v-model="password" type="password" autocomplete="current-password" required />
                 </UiField>
+                <UiField v-if="session.user?.hasTwoFactor" :label="t('auth.two_factor.code')" :hint="t('auth.two_factor.code_hint')" :error="errors.code?.[0]">
+                    <UiInput v-model="code" type="text" autocomplete="one-time-code" autocapitalize="characters" required />
+                </UiField>
                 <p v-if="errors.form" class="field-error" role="alert">{{ errors.form[0] }}</p>
                 <div class="flex gap-2">
                     <UiButton type="submit" variant="primary" :disabled="isBusy">{{ t('account.two_factor.continue') }}</UiButton>
-                    <UiButton @click="open(null)">{{ t('common.actions.cancel') }}</UiButton>
+                    <UiButton v-if="!isRequired" @click="open(null)">{{ t('common.actions.cancel') }}</UiButton>
                 </div>
             </form>
 
@@ -193,8 +216,8 @@ function downloadRecoveryCodes(): void {
                 </label>
                 <p v-if="errors.form" class="field-error" role="alert">{{ errors.form[0] }}</p>
                 <div class="flex gap-2">
-                    <UiButton type="submit" variant="primary" :disabled="isBusy">{{ t('account.two_factor.enable') }}</UiButton>
-                    <UiButton @click="open(null)">{{ t('common.actions.cancel') }}</UiButton>
+                    <UiButton type="submit" variant="primary" :disabled="isBusy">{{ t(session.user?.hasTwoFactor ? 'account.two_factor.replace_confirm' : 'account.two_factor.enable') }}</UiButton>
+                    <UiButton @click="open(isRequired ? 'password' : null)">{{ t('common.actions.cancel') }}</UiButton>
                 </div>
             </form>
 
@@ -216,11 +239,13 @@ function downloadRecoveryCodes(): void {
                 </div>
             </form>
 
-            <div v-else-if="session.user?.hasTwoFactor" class="flex flex-wrap gap-2">
+            <div v-else-if="session.user?.hasTwoFactor && !isRequired" class="flex flex-wrap items-center gap-2">
                 <UiButton @click="open('renew')">{{ t('account.two_factor.renew') }}</UiButton>
-                <UiButton variant="danger" @click="open('disable')">{{ t('account.two_factor.disable') }}</UiButton>
+                <UiButton @click="open('password')">{{ t('account.two_factor.replace') }}</UiButton>
+                <small v-if="session.user.requiresTwoFactor" class="text-xs text-muted">{{ t('account.two_factor.required') }}</small>
+                <UiButton v-else variant="danger" @click="open('disable')">{{ t('account.two_factor.disable') }}</UiButton>
             </div>
-            <div v-else class="flex">
+            <div v-else-if="!isRequired" class="flex">
                 <UiButton variant="primary" @click="open('password')">{{ t('account.two_factor.enable') }}</UiButton>
             </div>
         </div>

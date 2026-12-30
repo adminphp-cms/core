@@ -16,6 +16,7 @@ use AdminPhp\Http\Controllers\TwoFactorController;
 use AdminPhp\Http\Controllers\UserController;
 use AdminPhp\Http\Middleware\Authenticate;
 use AdminPhp\Http\Middleware\Authorize;
+use AdminPhp\Http\Middleware\RequireTwoFactor;
 use AdminPhp\Routing\ModuleRoutes;
 use Illuminate\Support\Facades\Route;
 
@@ -30,12 +31,6 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::get('session', [SessionController::class, 'show'])->name('session.show');
         Route::delete('session', [SessionController::class, 'destroy'])->name('session.destroy');
 
-        Route::put('account', [AccountController::class, 'update'])->name('account.update');
-        Route::put('account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
-        Route::get('account/tokens', [AccessTokenController::class, 'index'])->name('account.tokens.index');
-        Route::post('account/tokens', [AccessTokenController::class, 'store'])->middleware('throttle:10,1')->name('account.tokens.store');
-        Route::delete('account/tokens/{id}', [AccessTokenController::class, 'destroy'])->name('account.tokens.destroy');
-
         Route::prefix('account/two-factor')->name('account.two-factor.')->group(function () {
             Route::get('/', [TwoFactorController::class, 'show'])->name('show');
             Route::post('/', [TwoFactorController::class, 'store'])->middleware('throttle:10,1')->name('store');
@@ -43,6 +38,15 @@ Route::prefix('api')->name('api.')->group(function () {
             Route::delete('/', [TwoFactorController::class, 'destroy'])->middleware('throttle:10,1')->name('destroy');
             Route::post('recovery-codes', [TwoFactorController::class, 'renewRecoveryCodes'])->middleware('throttle:10,1')->name('recovery-codes');
         });
+    });
+
+    // Out of reach for a user who must turn on two-factor authentication first.
+    Route::middleware([Authenticate::using(app(AdminPhp::class)->guardName()), Authorize::class, RequireTwoFactor::class])->group(function () {
+        Route::put('account', [AccountController::class, 'update'])->name('account.update');
+        Route::put('account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
+        Route::get('account/tokens', [AccessTokenController::class, 'index'])->name('account.tokens.index');
+        Route::post('account/tokens', [AccessTokenController::class, 'store'])->middleware('throttle:10,1')->name('account.tokens.store');
+        Route::delete('account/tokens/{id}', [AccessTokenController::class, 'destroy'])->name('account.tokens.destroy');
 
         Route::get('activity', ActivityController::class)->name('activity');
         Route::get('resume', ResumeController::class)->name('resume');

@@ -233,13 +233,13 @@ it('revokes the access tokens when turned on, if asked to', function () {
     expect(AccessToken::query()->pluck('name')->all())->toBe(['Other']);
 });
 
-it('cannot be set up again while it is on', function () {
+it('cannot be set up again without a code while it is on', function () {
     $user = twoFactorUser();
     logInWithPassword();
     sendCode(appCode($user));
 
-    $this->postJson('/admin/api/account/two-factor', ['current_password' => 'secret-password'])->assertConflict();
-    $this->putJson('/admin/api/account/two-factor', ['code' => '000000'])->assertConflict();
+    $this->postJson('/admin/api/account/two-factor', ['current_password' => 'secret-password'])->assertJsonValidationErrors(['code']);
+    $this->putJson('/admin/api/account/two-factor', ['code' => '000000'])->assertJsonValidationErrors(['expired']);
 });
 
 it('gives new recovery codes against a code, which replace the others', function () {
@@ -331,7 +331,7 @@ it('writes its emails in the language of the admin', function (string $event) {
 
     expect($mail->subject)->not->toContain('notifications.')->toContain('ouble authentification')
         ->and(implode(' ', $mail->introLines))->not->toContain('notifications.');
-})->with(['enabled', 'disabled', 'reset', 'recovery_code_used']);
+})->with(['enabled', 'replaced', 'disabled', 'reset', 'recovery_code_used']);
 
 it('turns on even when the email cannot be sent', function () {
     Notification::swap(new class

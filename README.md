@@ -170,6 +170,18 @@ Text::make('phone')->tel(),
 Text::make('rooms')->number(min: 1, max: 20, step: 1)->default(1), // Stored as a number.
 ```
 
+In a block, `appearance()` draws a text close to what the site makes of it while it is written: a
+`Heading`, a `Subheading`, a `Quote` or a `Caption` of `AdminPhp\Enums\TextAppearance`. The value
+stays a plain text.
+
+```php
+Text::make('quote')->multiline()->appearance(TextAppearance::Quote),
+Text::make('author')->appearance(TextAppearance::Caption),
+```
+
+The fields declared after the blocks (a date, documents, a FAQ) show in a card of their own, under the
+page being written.
+
 ### Single contents
 
 The home page or the "about" page is one content, not a list. Mark its module as a singleton: the
@@ -273,8 +285,8 @@ its frame. `$media->objectPosition()` gives it for your own markup (`"30% 75%"`,
 After updating AdminPHP, run `php artisan adminphp:install --migrate` again: it publishes only the new
 migrations, here the one adding the focal point to an existing media library, and keeps your config.
 
-In the admin, editors insert blocks from the "+" between two blocks or by typing in the field under
-them ("/image"), select one to move it (drag handle, Alt+Shift+↑/↓), duplicate it (⌘/Ctrl+Shift+D) or
+In the admin, editors type their text under the blocks, and insert the others from the "+" between two
+blocks or with "/" and their name in a text ("/image"). They select one to move it (drag handle, Alt+Shift+↑/↓), duplicate it (⌘/Ctrl+Shift+D) or
 delete it. A block shows in the menu with its `$icon` (a Lucide name, such as `image` or `quote`) and
 its `$description`.
 

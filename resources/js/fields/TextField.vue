@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocalizedValue } from '../composables/useLocalizedValue'
 import { t } from '../i18n'
 import type { TextFieldSchema } from '../types'
@@ -33,8 +33,22 @@ function update(event: Event): void {
     value.value = text === '' ? null : text
 }
 
+/** A narrower field (the preview beside it) breaks its text into more lines. */
+let lastWidth = 0
+const widthObserver = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width !== lastWidth) {
+        lastWidth = entry.contentRect.width
+        requestAnimationFrame(resize)
+    }
+})
+onBeforeUnmount(() => widthObserver.disconnect())
+
 onMounted(() => {
     resize()
+
+    if (textarea.value) {
+        widthObserver.observe(textarea.value)
+    }
 
     if (props.autofocus) {
         ;(textarea.value ?? input.value)?.focus()
@@ -50,6 +64,13 @@ const inputClass = [
     '-mx-2 block w-full resize-none overflow-hidden rounded-sm border-none px-2 py-1 font-sans transition-[background]',
     'hover:not-focus:bg-hover focus:bg-accent-soft focus:[outline:none]',
 ]
+/** Look of a text given by its field with `appearance()`. */
+const appearanceClasses: Record<NonNullable<TextFieldSchema['appearance']>, string> = {
+    heading: 'text-2xl leading-[1.25] font-semibold tracking-[-0.02em] text-strong',
+    subheading: 'text-xl leading-[1.3] font-semibold tracking-[-0.01em] text-strong',
+    quote: 'text-xl leading-[1.5] text-strong italic',
+    caption: 'text-sm leading-[1.5] text-muted max-md:text-lg',
+}
 const variantClasses: Record<'default' | 'title' | 'lead', string> = {
     default: 'text-md leading-[1.6] font-normal text-ink max-md:text-lg',
     title: 'text-4xl leading-[1.15] font-semibold tracking-[-0.03em] text-strong max-md:text-3xl',
@@ -68,7 +89,7 @@ const placeholder = computed(() => (isMissingTranslation.value ? t('fields.not_t
 
 const textClass = computed(() => [
     inputClass,
-    variantClasses[props.variant ?? 'default'],
+    props.field.appearance && (props.variant ?? 'default') === 'default' ? appearanceClasses[props.field.appearance] : variantClasses[props.variant ?? 'default'],
     isMissingTranslation.value ? 'placeholder:text-warning' : 'placeholder:text-faint',
 ])
 </script>

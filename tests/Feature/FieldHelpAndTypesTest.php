@@ -1,6 +1,7 @@
 <?php
 
 use AdminPhp\AdminPhp;
+use AdminPhp\Enums\TextAppearance;
 use AdminPhp\Fields\Field;
 use AdminPhp\Fields\Select;
 use AdminPhp\Fields\Slug;
@@ -79,6 +80,8 @@ it('describes the kind of a text for the admin front', function (Text $field, ar
     expect($field->toSchema())->toMatchArray($expected);
 })->with([
     'text' => [Text::make('a'), ['inputType' => 'text', 'min' => null, 'max' => null, 'step' => null]],
+    'plain look' => [Text::make('a'), ['appearance' => null]],
+    'quote look' => [Text::make('a')->appearance(TextAppearance::Quote), ['appearance' => 'quote']],
     'email' => [Text::make('a')->email(), ['inputType' => 'email']],
     'url' => [Text::make('a')->url(), ['inputType' => 'url']],
     'tel' => [Text::make('a')->tel(), ['inputType' => 'tel']],

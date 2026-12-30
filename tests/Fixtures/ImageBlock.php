@@ -3,6 +3,7 @@
 namespace AdminPhp\Tests\Fixtures;
 
 use AdminPhp\Blocks\Block;
+use AdminPhp\Enums\TextAppearance;
 use AdminPhp\Fields\Image;
 use AdminPhp\Fields\Text;
 
@@ -19,7 +20,7 @@ class ImageBlock extends Block
         return [
             Image::make('image')->label('Image')->required(),
             Text::make('alt')->label('Texte alternatif')->translatable()->inSidebar(),
-            Text::make('caption')->label('Légende')->translatable(),
+            Text::make('caption')->label('Légende')->translatable()->appearance(TextAppearance::Caption),
         ];
     }
 }

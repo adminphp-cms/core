@@ -2,6 +2,7 @@
 
 namespace AdminPhp\Fields;
 
+use AdminPhp\Enums\TextAppearance;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
@@ -12,6 +13,8 @@ class Text extends Field
     protected bool $isMultiline = false;
 
     protected int $maxLength = 255;
+
+    protected ?TextAppearance $appearance = null;
 
     protected int|float|null $min = null;
 
@@ -80,6 +83,17 @@ class Text extends Field
         return $this->inputType('number');
     }
 
+    /**
+     * How the text looks while it is written, e.g. `TextAppearance::Quote`: close to what the site
+     * makes of it. Only the admin changes, the value stays a plain text.
+     */
+    public function appearance(TextAppearance $appearance): static
+    {
+        $this->appearance = $appearance;
+
+        return $this;
+    }
+
     public function getInputType(): string
     {
         return $this->inputType;
@@ -130,6 +144,7 @@ class Text extends Field
             'inputType' => $this->inputType,
             'multiline' => $this->isMultiline,
             'maxLength' => $this->maxLength,
+            'appearance' => $this->appearance?->value,
             'min' => $this->min,
             'max' => $this->max,
             'step' => $this->step,

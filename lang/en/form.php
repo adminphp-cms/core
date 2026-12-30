@@ -3,6 +3,7 @@
 return [
     'copy_suffix' => ' (copy)',
     'new_item' => 'New',
+    'details' => 'Other details',
     'loading' => 'Loading the content',
     'input_locale' => 'Input language',
     'incomplete_translation' => 'Incomplete translation',

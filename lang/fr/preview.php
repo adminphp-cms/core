@@ -6,6 +6,8 @@ return [
     'includes_unsaved' => 'Modifications non enregistrées comprises · :locale',
     'updating' => 'Mise à jour…',
     'screen_size' => 'Taille d’écran',
+    'beside' => 'Afficher à côté du texte',
+    'full_screen' => 'Plein écran',
     'refresh' => 'Actualiser',
     'close' => 'Fermer l’aperçu',
     'failed' => 'L’aperçu n’a pas pu être affiché.',

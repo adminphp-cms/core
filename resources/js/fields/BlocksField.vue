@@ -232,6 +232,13 @@ function isEmpty(value: unknown): boolean {
     return typeof value === 'object' ? Object.values(value as Record<string, unknown>).every(isEmpty) : false
 }
 
+/** A block starting with a text that looks like a quote is drawn as one, with its author. */
+function isQuote(block: BlockValue): boolean {
+    const field = bodyFields(schemasByType.value[block.type] ?? { fields: [] })[0]
+
+    return field?.type === 'text' && field.appearance === 'quote'
+}
+
 /** Last block deleted, while it can be put back. */
 const removed = ref<{ block: BlockValue; index: number } | null>(null)
 
@@ -399,10 +406,10 @@ onBeforeUnmount(() => {
 })
 
 const frameClass = (isSelected: boolean): string[] => [
-    'relative -mx-4 rounded-lg border px-4 pt-5 pb-4 transition-[border-color,box-shadow] duration-150',
+    'relative -mx-4 rounded-lg border px-4 py-2.5 transition-[border-color,box-shadow] duration-150',
     isSelected ? 'border-brand-ring ring-3 ring-brand-soft' : 'border-transparent group-hover/block:border-line',
 ]
-const toolbarClass = 'absolute -top-4 left-3 z-10 flex h-8 items-center gap-0.5 rounded-md border border-ring-card bg-surface px-1 shadow-popover'
+const toolbarClass = 'absolute -top-9 left-0 z-10 flex h-8 items-center gap-0.5 rounded-md border border-ring-card bg-surface px-1 shadow-popover'
 const toolButtonClass = 'grid size-7 place-items-center rounded-[6px] border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
 const gapButtonClass = [
     'relative z-1 grid size-6 place-items-center rounded-full border-none bg-brand text-white shadow-popover transition-opacity duration-150',
@@ -478,15 +485,17 @@ const gapButtonClass = [
                                     <UiIcon name="trash" :size="14" />
                                 </button>
                             </div>
+                            <!-- Name of the block: on hover, or while there is nothing else to see. -->
                             <span
                                 v-else
-                                class="pointer-events-none absolute -top-2.5 left-3 flex items-center gap-1 bg-surface px-1 text-xs text-faint transition-colors group-hover/block:text-muted"
+                                class="pointer-events-none absolute -top-2.5 left-3 flex items-center gap-1 bg-surface px-1 text-xs text-muted transition-opacity group-hover/block:opacity-100"
+                                :class="{ 'opacity-0': !isEmpty(block.content) }"
                             >
                                 <UiIcon :name="schemasByType[block.type]?.icon ?? 'square'" :size="12" />
                                 {{ schemasByType[block.type]?.title ?? block.type }}
                             </span>
 
-                            <div class="flex min-w-0 flex-col gap-4">
+                            <div class="flex min-w-0 flex-col" :class="isQuote(block) ? 'gap-1 border-l-3 border-brand pl-5' : 'gap-3'">
                                 <template v-if="schemasByType[block.type]">
                                     <FieldRenderer
                                         v-for="(blockField, fieldIndex) in bodyFields(schemasByType[block.type])"

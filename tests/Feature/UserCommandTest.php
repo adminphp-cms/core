@@ -39,3 +39,25 @@ it('refuses a short password', function () {
 
     expect(User::query()->count())->toBe(0);
 });
+
+it('takes any password in the local environment, but an empty one', function () {
+    app()->detectEnvironment(fn (): string => 'local');
+
+    $this->artisan('adminphp:user', ['email' => 'claire@example.com', '--name' => 'Claire', '--password' => ''])
+        ->assertFailed();
+    $this->artisan('adminphp:user', ['email' => 'claire@example.com', '--name' => 'Claire'])
+        ->expectsQuestion('Password', 'a')
+        ->assertSuccessful();
+
+    expect(Hash::check('a', User::query()->sole()->password))->toBeTrue();
+});
+
+it('asks for 8 characters in the other environments', function (string $environment) {
+    app()->detectEnvironment(fn (): string => $environment);
+
+    $this->artisan('adminphp:user', ['email' => 'claire@example.com', '--name' => 'Claire'])
+        ->expectsQuestion('Password (8 characters minimum)', 'short')
+        ->assertFailed();
+
+    expect(User::query()->count())->toBe(0);
+})->with(['production', 'staging']);

@@ -60,6 +60,9 @@ php artisan adminphp:user
 php artisan storage:link
 ```
 
+The password takes 8 characters or more, except in the local environment (`APP_ENV=local`), where any
+password will do.
+
 The admin is now available at `/admin` (see `ADMINPHP_PATH` in `config/adminphp.php`).
 
 ## Language of the admin

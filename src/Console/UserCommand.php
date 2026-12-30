@@ -22,11 +22,14 @@ class UserCommand extends Command
 
     public function handle(): int
     {
+        // On a developer's machine, a password quick to type is enough.
+        $isLocal = $this->laravel->environment('local');
+
         $email = $this->argument('email') ?? $this->ask('Email');
         $user = User::query()->where('email', $email)->first();
 
         $name = $this->option('name') ?? $user->name ?? $this->ask('Name');
-        $password = $this->option('password') ?? $this->secret('Password (8 characters minimum)');
+        $password = $this->option('password') ?? $this->secret($isLocal ? 'Password' : 'Password (8 characters minimum)');
 
         $role = $this->option('role') ?? $user?->role->value ?? UserRole::Admin->value;
 
@@ -35,7 +38,7 @@ class UserCommand extends Command
             [
                 'email' => ['required', 'email', 'max:255'],
                 'name' => ['required', 'string', 'max:255'],
-                'password' => ['required', 'string', 'min:8'],
+                'password' => ['required', 'string', ...($isLocal ? [] : ['min:8'])],
                 'role' => ['required', Rule::enum(UserRole::class)],
             ],
         );

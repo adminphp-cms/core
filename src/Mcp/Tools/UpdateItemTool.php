@@ -3,8 +3,8 @@
 namespace AdminPhp\Mcp\Tools;
 
 use AdminPhp\Actions\GetItemData;
+use AdminPhp\Actions\PrepareContentInput;
 use AdminPhp\Actions\SaveDraft;
-use AdminPhp\Mcp\PrepareContentInput;
 use AdminPhp\Mcp\Tools\Concerns\ResolvesModules;
 use AdminPhp\Mcp\Tools\Concerns\WritesContent;
 use Illuminate\Contracts\JsonSchema\JsonSchema;

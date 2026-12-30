@@ -2,8 +2,8 @@
 
 namespace AdminPhp\Mcp\Tools;
 
+use AdminPhp\Actions\PrepareContentInput;
 use AdminPhp\Actions\SyncMediaUsages;
-use AdminPhp\Mcp\PrepareContentInput;
 use AdminPhp\Mcp\Tools\Concerns\ResolvesSettings;
 use AdminPhp\Mcp\Tools\Concerns\WritesContent;
 use AdminPhp\Settings\SettingsStore;

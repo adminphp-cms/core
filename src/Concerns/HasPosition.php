@@ -16,24 +16,45 @@ trait HasPosition
 {
     public static function bootHasPosition(): void
     {
+        // For the inserts that do not go through performInsert(), such as saveOrIgnore().
         static::creating(function (self $model): void {
-            if ($model->getAttribute('position') !== null) {
-                return;
-            }
-
-            $siblings = $model->newQuery();
-
-            if (in_array(HasNesting::class, class_uses_recursive($model), true)) {
-                $siblings->where('parent_id', $model->getAttribute('parent_id'));
-            }
-
-            $model->setAttribute('position', ((int) $siblings->max('position')) + 1);
+            $model->placeLast();
         });
     }
 
     public function initializeHasPosition(): void
     {
         $this->mergeCasts(['position' => 'integer']);
+    }
+
+    /**
+     * Sets the position without relying on the model events, which seeders often mute.
+     *
+     * @param  Builder<static>  $query
+     */
+    protected function performInsert(Builder $query): bool
+    {
+        $this->placeLast();
+
+        return parent::performInsert($query);
+    }
+
+    /**
+     * Places a new item last among its siblings, unless it has a position.
+     */
+    protected function placeLast(): void
+    {
+        if ($this->getAttribute('position') !== null) {
+            return;
+        }
+
+        $siblings = $this->newQuery();
+
+        if (in_array(HasNesting::class, class_uses_recursive($this), true)) {
+            $siblings->where('parent_id', $this->getAttribute('parent_id'));
+        }
+
+        $this->setAttribute('position', ((int) $siblings->max('position')) + 1);
     }
 
     /**

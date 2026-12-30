@@ -74,6 +74,28 @@ class Browser extends Field
         return $modules;
     }
 
+    /**
+     * The references of contents given as models (one, or several), as the form sends them.
+     * What is not a model is left as is.
+     */
+    public function references(mixed $value): mixed
+    {
+        if ($value instanceof Model) {
+            $value = [$value];
+        }
+
+        if (! is_iterable($value)) {
+            return $value;
+        }
+
+        return array_map(
+            fn (mixed $content): mixed => $content instanceof Model
+                ? ['type' => $content->getMorphClass(), 'id' => (string) $content->getKey()]
+                : $content,
+            is_array($value) ? $value : iterator_to_array($value, false),
+        );
+    }
+
     public function validationRules(string $path, mixed $value, ?Model $item = null): array
     {
         $modules = $this->getModules();

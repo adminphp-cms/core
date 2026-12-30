@@ -7,6 +7,7 @@ use AdminPhp\Http\Controllers\MediaController;
 use AdminPhp\Http\Controllers\ModuleSchemaController;
 use AdminPhp\Http\Controllers\PasswordController;
 use AdminPhp\Http\Controllers\ReferenceController;
+use AdminPhp\Http\Controllers\ResumeController;
 use AdminPhp\Http\Controllers\SessionController;
 use AdminPhp\Http\Controllers\SettingsController;
 use AdminPhp\Http\Controllers\SpaController;
@@ -30,6 +31,7 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::put('account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
 
         Route::get('activity', ActivityController::class)->name('activity');
+        Route::get('resume', ResumeController::class)->name('resume');
 
         Route::middleware('can:'.AdminPhp::MANAGE_SETTINGS)->group(function () {
             Route::get('settings', [SettingsController::class, 'show'])->name('settings.show');

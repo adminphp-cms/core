@@ -12,13 +12,14 @@ import { formatLongDate, formatRelative, initials } from '../format'
 import { t } from '../i18n'
 import { useModulesStore } from '../stores/modules'
 import { useSessionStore } from '../stores/session'
-import type { ActivityEntry } from '../types'
+import type { ActivityEntry, ResumeEntry } from '../types'
 
 const modulesStore = useModulesStore()
 const session = useSessionStore()
 
 const activity = ref<ActivityEntry[]>([])
 const isActivityLoaded = ref(false)
+const toResume = ref<ResumeEntry[]>([])
 
 const greeting = computed(() => {
     const hour = new Date().getHours()
@@ -32,6 +33,7 @@ const greeting = computed(() => {
 const today = formatLongDate(new Date())
 
 onMounted(async () => {
+    api.resume().then((entries) => (toResume.value = entries))
     activity.value = await api.activity()
     isActivityLoaded.value = true
 })
@@ -53,7 +55,34 @@ onMounted(async () => {
                 :description="t('dashboard.no_modules.description')"
             />
 
-            <ul v-else class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+            <section v-if="toResume.length > 0" aria-labelledby="to-resume" class="flex flex-col gap-3">
+                <div>
+                    <h2 id="to-resume" class="text-lg font-semibold text-strong">{{ t('dashboard.resume.title') }}</h2>
+                    <p class="text-sm text-muted">{{ t('dashboard.resume.description') }}</p>
+                </div>
+                <ul class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4 max-md:grid-cols-1 max-md:gap-3">
+                    <li
+                        v-for="entry in toResume"
+                        :key="`${entry.module}:${entry.itemId}`"
+                        class="group relative flex flex-col overflow-hidden rounded-xl border border-ring-card bg-surface transition-[border-color] hover:border-ring-hover max-md:flex-row"
+                    >
+                        <img v-if="entry.coverUrl" :src="entry.coverUrl" alt="" class="aspect-[16/9] w-full bg-accent-soft object-cover max-md:aspect-auto max-md:w-28 max-md:flex-none" />
+                        <span v-else class="grid aspect-[16/9] w-full place-items-center bg-accent-soft text-icon max-md:aspect-auto max-md:w-28 max-md:flex-none" aria-hidden="true"><UiIcon :name="entry.icon" :size="26" /></span>
+                        <div class="flex min-w-0 flex-1 flex-col gap-2.5 p-4 max-md:p-3.5">
+                            <RouterLink
+                                :to="{ name: 'module.edit', params: { module: entry.module, id: entry.itemId } }"
+                                class="stretched-link line-clamp-2 leading-[1.35] font-semibold text-strong no-underline transition-[color] group-hover:text-brand"
+                            >{{ entry.title }}</RouterLink>
+                            <p class="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-faint">
+                                <UiBadge :tone="entry.state === 'pending' ? 'warning' : 'neutral'" dot>{{ t(`dashboard.resume.${entry.state}`) }}</UiBadge>
+                                <time :datetime="entry.at">{{ formatRelative(entry.at) }}</time>
+                            </p>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <ul v-if="modulesStore.modules.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
                 <li v-for="module in modulesStore.modules" :key="module.name">
                     <UiCard
                         class="group h-full transition-[border-color] duration-[160ms] ease-out hover:border-ring-hover"

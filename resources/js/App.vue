@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import BrandLogo from './components/BrandLogo.vue'
 import SessionExpiredDialog from './components/SessionExpiredDialog.vue'
 import UiIcon from './components/ui/UiIcon.vue'
 import UiToaster from './components/ui/UiToaster.vue'
 import UiIconButton from './components/ui/UiIconButton.vue'
+import { NARROW_SCREEN, useMediaQuery } from './composables/useMediaQuery'
 import { config } from './config'
 import { initials as initialsOf } from './format'
 import { t } from './i18n'
@@ -17,6 +18,30 @@ const modulesStore = useModulesStore()
 const session = useSessionStore()
 const editor = useEditorStore()
 const router = useRouter()
+const route = useRoute()
+
+/** On a narrow screen the navigation is a drawer, opened from the bar at the top. */
+const isNarrow = useMediaQuery(NARROW_SCREEN)
+const isDrawerOpen = ref(false)
+const isDrawerShown = computed(() => isNarrow.value && isDrawerOpen.value)
+const sidebar = ref<HTMLElement | null>(null)
+const menuButton = ref<HTMLButtonElement | null>(null)
+
+async function openDrawer(): Promise<void> {
+    isDrawerOpen.value = true
+    await nextTick()
+    sidebar.value?.querySelector<HTMLElement>('nav a')?.focus()
+}
+
+async function closeDrawer(): Promise<void> {
+    isDrawerOpen.value = false
+    await nextTick()
+    menuButton.value?.focus()
+}
+
+watch(() => route.path, () => (isDrawerOpen.value = false))
+watch(isNarrow, () => (isDrawerOpen.value = false))
+watch(isDrawerShown, (isShown) => document.documentElement.classList.toggle('overflow-hidden', isShown))
 
 watch(
     () => session.user,
@@ -36,16 +61,16 @@ const initials = computed(() => initialsOf(session.user?.name ?? ''))
 const navLinkClasses = [
     'group flex h-8.5 items-center justify-between gap-2 rounded-sm px-2.5 font-medium text-muted no-underline',
     'transition-[background,color] hover:not-aria-[current=page]:bg-nav-hover hover:not-aria-[current=page]:text-ink',
-    'aria-[current=page]:bg-brand-solid aria-[current=page]:text-white max-md:whitespace-nowrap',
+    'aria-[current=page]:bg-brand-solid aria-[current=page]:text-white max-md:h-11',
 ]
 const navLabelClasses = 'inline-flex min-w-0 items-center gap-2.5'
 const navIconClasses = 'text-icon transition-[color] group-hover:group-not-aria-[current=page]:text-muted group-aria-[current=page]:text-white'
 const navCountClasses = [
     'min-w-5.5 rounded-[999px] bg-accent-soft px-1.5 py-px text-center text-xs font-medium text-muted tabular-nums',
-    'group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-white max-md:hidden',
+    'group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-white',
 ]
-const navGroupClasses = 'flex flex-col gap-0.5 max-md:flex-row'
-const navHeadingClasses = 'mb-1.5 px-2.5 text-xs font-medium text-faint max-md:hidden'
+const navGroupClasses = 'flex flex-col gap-0.5'
+const navHeadingClasses = 'mb-1.5 px-2.5 text-xs font-medium text-faint'
 
 async function logout(): Promise<void> {
     await session.logout()
@@ -56,15 +81,41 @@ async function logout(): Promise<void> {
 <template>
     <div v-if="session.user" class="grid min-h-full max-md:block" :class="editor.isPreviewBeside ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)]'">
         <!-- Dark in both themes: the tokens used inside take their dark value. -->
+        <div v-if="isNarrow" class="sidebar flex h-13 items-center gap-2 px-4 text-ink" :inert="isDrawerShown || undefined">
+            <RouterLink :to="{ name: 'home' }" class="inline-flex items-baseline text-[19px] leading-none font-bold tracking-[-0.03em] no-underline" :aria-label="t('common.nav.home_label')">
+                <BrandLogo />
+            </RouterLink>
+            <button
+                ref="menuButton"
+                type="button"
+                class="-mr-2 ml-auto grid size-11 place-items-center rounded-md text-ink"
+                :aria-label="t('common.nav.open_menu')"
+                :aria-expanded="isDrawerOpen"
+                aria-controls="main-navigation"
+                @click="openDrawer"
+            >
+                <UiIcon name="menu" :size="20" />
+            </button>
+        </div>
+        <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
+            <div v-if="isDrawerShown" class="fixed inset-0 z-40 bg-[rgba(9,9,11,0.5)]" @click="closeDrawer" />
+        </Transition>
+
+        <!-- Visible at once when it opens, so its first link can take the focus; hidden after it slid away. -->
         <aside
+            id="main-navigation"
+            ref="sidebar"
             v-show="!editor.isPreviewBeside"
-            class="sidebar sticky top-0 flex h-screen flex-col text-ink max-md:static max-md:h-auto max-md:flex-row max-md:items-center max-md:overflow-x-auto"
+            class="sidebar sticky top-0 flex h-screen flex-col text-ink max-md:fixed max-md:left-0 max-md:z-50 max-md:h-dvh max-md:w-[min(300px,85vw)] max-md:duration-200 max-md:ease-out motion-reduce:transition-none"
+            :class="isDrawerOpen ? 'max-md:transition-[translate]' : 'max-md:invisible max-md:-translate-x-full max-md:transition-[translate,visibility]'"
+            @keydown.esc="isDrawerShown && closeDrawer()"
         >
-            <div class="flex h-(--header-height) flex-none items-center px-5 max-md:h-13 max-md:px-4">
+            <div class="flex h-(--header-height) flex-none items-center px-5">
                 <RouterLink
                     :to="{ name: 'home' }"
                     class="inline-flex items-baseline text-[19px] leading-none font-bold tracking-[-0.03em] no-underline"
                     :aria-label="t('common.nav.home_label')"
+                    @click="isDrawerOpen = false"
                 >
                     <BrandLogo />
                 </RouterLink>
@@ -75,11 +126,14 @@ async function logout(): Promise<void> {
                     class="ml-auto inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-xs font-medium text-muted no-underline transition-colors hover:bg-nav-hover hover:text-ink"
                     :title="t('common.nav.view_site_title')"
                 >
-                    <span class="max-md:sr-only">{{ t('common.nav.view_site') }}</span> <UiIcon name="external-link" :size="12" />
+                    {{ t('common.nav.view_site') }} <UiIcon name="external-link" :size="12" />
                 </a>
+                <button v-if="isNarrow" type="button" class="-mr-2.5 ml-1 grid size-11 place-items-center rounded-md text-ink" :aria-label="t('common.nav.close_menu')" @click="closeDrawer">
+                    <UiIcon name="x" :size="18" />
+                </button>
             </div>
 
-            <nav class="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pt-2 pb-4 max-md:flex-row max-md:overflow-visible max-md:p-0" :aria-label="t('common.nav.main')">
+            <nav class="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pt-2 pb-4" :aria-label="t('common.nav.main')" @click="isDrawerOpen = false">
                 <div :class="navGroupClasses">
                     <RouterLink :to="{ name: 'home' }" :class="navLinkClasses" :aria-current="$route.name === 'home' ? 'page' : undefined">
                         <span :class="navLabelClasses"><UiIcon name="layout-dashboard" :class="navIconClasses" /> {{ t('dashboard.title') }}</span>
@@ -129,7 +183,7 @@ async function logout(): Promise<void> {
             </nav>
 
             <div
-                class="m-3 flex flex-none items-center gap-2.5 rounded-lg bg-nav-hover p-2.5 max-md:my-0 max-md:mr-2 max-md:ml-auto max-md:bg-transparent max-md:p-0"
+                class="m-3 flex flex-none items-center gap-2.5 rounded-lg bg-nav-hover p-2.5"
             >
                 <RouterLink
                     :to="{ name: 'account' }"
@@ -137,8 +191,8 @@ async function logout(): Promise<void> {
                     :title="t('account.title')"
                     :aria-current="$route.name === 'account' ? 'page' : undefined"
                 >
-                    <span class="avatar max-md:size-7 max-md:text-2xs" aria-hidden="true">{{ initials }}</span>
-                    <span class="flex min-w-0 flex-1 flex-col leading-[1.3] max-md:hidden">
+                    <span class="avatar" aria-hidden="true">{{ initials }}</span>
+                    <span class="flex min-w-0 flex-1 flex-col leading-[1.3]">
                         <b class="truncate font-semibold text-strong group-aria-[current=page]:text-brand">{{ session.user.name }}</b>
                         <small class="truncate text-xs text-muted">{{ session.user.email }}</small>
                     </span>
@@ -150,7 +204,7 @@ async function logout(): Promise<void> {
         </aside>
 
         <!-- Keyed by path, not full path: a listing keeps its search and filters in the query and must not remount on each change. -->
-        <RouterView :key="$route.path" />
+        <div class="min-w-0" :inert="isDrawerShown || undefined"><RouterView :key="$route.path" /></div>
     </div>
 
     <!-- Only public pages render without a user, so a page never loads data while logged out. -->

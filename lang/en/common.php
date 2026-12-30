@@ -50,6 +50,8 @@ return [
         'leave_confirm' => 'Your changes are not saved. Leave anyway?',
     ],
     'nav' => [
+        'open_menu' => 'Open the menu',
+        'close_menu' => 'Close the menu',
         'main' => 'Main navigation',
         'home_label' => 'AdminPHP, dashboard',
         'view_site' => 'View site',

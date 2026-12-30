@@ -344,6 +344,19 @@ export interface ModuleSummary {
     singletonId: string | null
 }
 
+/** A content to finish, on the dashboard. */
+export interface ResumeEntry {
+    module: string
+    moduleTitle: string
+    icon: string
+    itemId: string
+    title: string
+    coverUrl: string | null
+    /** Changes of the user to publish, or a content never put online. */
+    state: 'pending' | 'unpublished'
+    at: string
+}
+
 export interface ActivityEntry {
     id: string
     action: 'saved' | 'published'

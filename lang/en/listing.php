@@ -21,6 +21,12 @@ return [
         'all' => ':filter: all',
         'option' => ':filter: :option',
     ],
+    'sort' => [
+        'label' => 'Sort',
+        'default' => 'Default order',
+        'ascending' => ':column, ascending',
+        'descending' => ':column, descending',
+    ],
     'search_in' => 'Search in :module',
     'select_all' => 'Select all',
     'select_item' => 'Select :title',

@@ -167,6 +167,22 @@
     color: var(--faint);
 }
 
+@media (max-width: 759.98px) {
+    .search-field {
+        flex: 1 1 100%;
+        width: auto;
+        height: 40px;
+    }
+
+    .page-body {
+        padding: 24px 16px 64px;
+    }
+
+    .top {
+        padding: 0 16px;
+    }
+}
+
 /* Hover styles only where a pointer can hover. */
 @media (hover: hover) {
 
@@ -238,6 +254,12 @@
     text-align: right;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+/* As narrow as its thumbnail. */
+.listing .listing-image {
+    width: 1%;
+    padding: 8px 0 8px 18px;
 }
 
 .listing-status {

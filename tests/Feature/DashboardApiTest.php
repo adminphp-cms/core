@@ -1,5 +1,6 @@
 <?php
 
+use AdminPhp\Models\Media;
 use AdminPhp\Tests\Fixtures\ArticleModule;
 
 beforeEach(function () {
@@ -50,4 +51,54 @@ it('keeps the activity for logged in admins only', function () {
     auth('adminphp')->logout();
 
     $this->getJson('/admin/api/activity')->assertUnauthorized();
+});
+
+it('gives the contents to resume, as their draft has them, newest first', function () {
+    $publishedId = createArticleItem(['title' => ['fr' => 'En ligne']]);
+    publishArticleItem($publishedId);
+    $changedId = createArticleItem(['title' => ['fr' => 'Avant']]);
+    publishArticleItem($changedId);
+
+    $this->travel(1)->minute();
+    $offlineId = createArticleItem(['title' => ['fr' => 'Jamais publié']]);
+
+    $this->travel(1)->minute();
+    $this->putJson("/admin/api/modules/article/items/{$changedId}", ['title' => ['fr' => 'Après']]);
+
+    $this->getJson('/admin/api/resume')
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.itemId', $changedId)
+        ->assertJsonPath('data.0.title', 'Après')
+        ->assertJsonPath('data.0.state', 'pending')
+        ->assertJsonPath('data.0.module', 'article')
+        ->assertJsonPath('data.1.itemId', $offlineId)
+        ->assertJsonPath('data.1.state', 'unpublished');
+});
+
+it('leaves out the changes of the others and what was taken offline', function () {
+    $changedId = createArticleItem();
+    publishArticleItem($changedId);
+    $this->putJson("/admin/api/modules/article/items/{$changedId}", ['title' => ['fr' => 'Version 2']]);
+
+    $withdrawnId = createArticleItem();
+    publishArticleItem($withdrawnId);
+    $this->postJson("/admin/api/modules/article/items/{$withdrawnId}/unpublish")->assertOk();
+
+    actingAsAdmin();
+
+    $this->getJson('/admin/api/resume')->assertOk()->assertJsonCount(0, 'data');
+});
+
+it('shows the cover of a content to resume', function () {
+    $media = Media::query()->create(['disk' => 'public', 'path' => 'photo.jpg', 'name' => 'photo.jpg', 'mime_type' => 'image/jpeg', 'size' => 10, 'width' => 800, 'height' => 600]);
+    createArticleItem(['cover' => $media->id]);
+
+    $this->getJson('/admin/api/resume')->assertJsonPath('data.0.coverUrl', $media->toAdminArray()['thumbnailUrl']);
+});
+
+it('keeps the contents to resume for logged in admins only', function () {
+    auth('adminphp')->logout();
+
+    $this->getJson('/admin/api/resume')->assertUnauthorized();
 });

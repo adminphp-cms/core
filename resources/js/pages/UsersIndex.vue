@@ -82,28 +82,29 @@ function saved(user: ManagedUser, message: string): void {
                         <thead>
                             <tr>
                                 <th>{{ t('common.fields.name') }}</th>
-                                <th>{{ t('users.index.columns.role') }}</th>
+                                <th class="max-md:hidden">{{ t('users.index.columns.role') }}</th>
                                 <th>{{ t('users.index.columns.status') }}</th>
-                                <th class="listing-date">{{ t('users.index.columns.last_login') }}</th>
+                                <th class="listing-date max-md:hidden">{{ t('users.index.columns.last_login') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-for="user in filteredUsers" :key="user.id">
                                 <td>
-                                    <span class="flex items-center gap-2.5" :class="{ 'opacity-55': user.status === 'deactivated' }">
+                                    <span class="flex items-center gap-2.5 max-md:py-3" :class="{ 'opacity-55': user.status === 'deactivated' }">
                                         <span class="avatar is-small" aria-hidden="true">{{ initials(user.name) }}</span>
                                         <span class="flex min-w-0 flex-col">
                                             <button type="button" class="stretched-link link-button text-left text-base text-strong after:rounded-none" @click="editedUser = user">{{ user.name }}</button>
-                                            <small class="text-xs text-faint">{{ user.email }}</small>
+                                            <small class="text-xs break-all text-faint">{{ user.email }}</small>
+                                            <small class="text-xs text-muted md:hidden">{{ user.roleLabel }}</small>
                                         </span>
                                         <UiBadge v-if="user.id === session.user?.id" tone="brand">{{ t('users.index.you') }}</UiBadge>
                                     </span>
                                 </td>
-                                <td>{{ user.roleLabel }}</td>
+                                <td class="max-md:hidden">{{ user.roleLabel }}</td>
                                 <td class="listing-status">
                                     <UiBadge :tone="statusBadges[user.status].tone" dot>{{ statusBadges[user.status].label }}</UiBadge>
                                 </td>
-                                <td class="listing-date">{{ user.lastLoginAt ? formatRelative(user.lastLoginAt) : t('users.index.never') }}</td>
+                                <td class="listing-date max-md:hidden">{{ user.lastLoginAt ? formatRelative(user.lastLoginAt) : t('users.index.never') }}</td>
                             </tr>
                             <tr v-if="filteredUsers.length === 0">
                                 <td colspan="4" class="listing-empty">{{ t('users.index.no_match', { search }) }}</td>

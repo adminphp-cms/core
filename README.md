@@ -344,6 +344,48 @@ The library takes the types of `adminphp.media.mimes` (images) and `adminphp.med
 
 Settings are read with `app(AdminPhp::class)->setting('site_name')`.
 
+### Contents chosen in a Browser field
+
+`$project->related('related_projects')` gives the contents chosen in a `Browser` field, in their order,
+without the ones the site may not show. The model uses the `HasRelated` trait. To eager load or query
+them, declare them as a relationship, with the model and the name of the field:
+
+```php
+use AdminPhp\Concerns\HasRelated;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
+
+public function spots(): MorphToMany
+{
+    return $this->relatedTo(Spot::class, 'spots');
+}
+```
+
+```php
+Article::query()->published()->with('spots')->get();
+Article::query()->whereHas('spots', fn ($query) => $query->whereKey($spot))->get();
+```
+
+The contents that are not online are left out there too, in `whereHas()` as well, unless the relationship
+is declared with `onlyPublished: false`. It is read only, and the preview shows the choices being edited.
+
+A relationship gives one model. When a field offers several modules, such as the link of a menu, eager
+load `relatedItems.related`: `related()` then makes no query.
+
+```php
+$links = MenuLink::query()->published()->with('relatedItems.related')->get();
+$links->first()->related('target')->first(); // A page, an article…
+```
+
+An `Image` field stores the id of its media in its column, so a plain relationship is enough, also in the
+preview. Give it another name than the column:
+
+```php
+public function coverMedia(): BelongsTo
+{
+    return $this->belongsTo(Media::class, 'cover');
+}
+```
+
 ### Storing the media library on S3
 
 The files go to the disk named in `ADMINPHP_MEDIA_DISK` (`public` by default). For Amazon S3 or a

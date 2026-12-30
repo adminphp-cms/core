@@ -131,7 +131,7 @@ class FieldCatalog
             ],
             'browser' => [
                 'class' => Browser::class,
-                'stores' => 'Items of other modules chosen and ordered by hand: [{type: module, id}]. On a module they are stored in the adminphp_related table (no column; read them with HasRelated::related(\'name\')).',
+                'stores' => 'Items of other modules chosen and ordered by hand: [{type: module, id}]. On a module they are stored in the adminphp_related table (no column; read them with HasRelated::related(\'name\'), or declare a relationship with $this->relatedTo(Project::class, \'name\') for with() and whereHas()).',
                 'column' => null,
                 'cast' => null,
                 'methods' => [

@@ -4,6 +4,9 @@ namespace AdminPhp\Fields;
 
 use AdminPhp\Actions\SyncBlocks;
 use AdminPhp\Blocks\Block as BlockDefinition;
+use AdminPhp\Blocks\ImageBlock;
+use AdminPhp\Blocks\QuoteBlock;
+use AdminPhp\Blocks\TextBlock;
 use AdminPhp\Models\Block;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -13,13 +16,22 @@ use LogicException;
 
 /**
  * A zone of blocks on a model. The field name is stored as the blocks' `editor_name`.
+ * It offers the blocks of AdminPHP, unless allow() lists others.
  */
 class Blocks extends Field
 {
     /**
+     * The blocks that come with AdminPHP, to add yours to them:
+     * allow([...Blocks::DEFAULTS, GalleryBlock::class]).
+     *
      * @var array<int, class-string<BlockDefinition>>
      */
-    protected array $blockClasses = [];
+    public const DEFAULTS = [TextBlock::class, ImageBlock::class, QuoteBlock::class];
+
+    /**
+     * @var array<int, class-string<BlockDefinition>>
+     */
+    protected array $blockClasses = self::DEFAULTS;
 
     public function type(): string
     {
@@ -32,6 +44,8 @@ class Blocks extends Field
     }
 
     /**
+     * The only blocks offered, in this order.
+     *
      * @param  array<int, class-string<BlockDefinition>>  $blockClasses
      */
     public function allow(array $blockClasses): static

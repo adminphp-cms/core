@@ -46,7 +46,8 @@ const matches = computed<Entry[]>(() => {
         .filter((block) => isMatch(`${block.title} ${block.description} ${block.type}`))
         .map((block) => ({ key: block.type, title: block.title, description: block.description, icon: block.icon, startsFormats: false, choose: () => emit('choose', block) }))
     const formats = (props.formats ?? [])
-        .filter((format) => isMatch(format.title))
+        // A quote block, say, already offers what the format of the same name does.
+        .filter((format) => isMatch(format.title) && !props.blocks.some((block) => block.title === format.title))
         .map((format, index) => ({ key: `format:${format.name}`, title: format.title, description: '', icon: format.icon, startsFormats: index === 0 && blocks.length > 0, choose: () => emit('format', format.name) }))
 
     return [...blocks, ...formats]

@@ -70,6 +70,10 @@ class AdminPhpServiceProvider extends ServiceProvider
                 __DIR__.'/../lang' => $this->app->langPath('vendor/adminphp'),
             ], 'adminphp-lang');
 
+            $this->publishes([
+                __DIR__.'/../resources/views/blocks' => resource_path('views/'.str_replace('.', '/', trim((string) config('adminphp.blocks.views', 'blocks'), '.'))),
+            ], 'adminphp-blocks');
+
             // The migrations are published by adminphp:install, which skips those already there:
             // vendor:publish would copy them all again under new dates.
 

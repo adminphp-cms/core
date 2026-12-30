@@ -163,7 +163,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | $item->renderBlocks() renders each block with the view named after its
-    | type in this folder of resources/views: blocks.text for a text block.
+    | type in this folder of resources/views: blocks.text for a text block. The text,
+    | image and quote blocks have a view of their own until you write yours.
     |
     */
 

@@ -13,7 +13,8 @@ use Illuminate\Support\HtmlString;
 /**
  * Renders the blocks of a content on the site: each block with its own Blade view,
  * resources/views/blocks/{type}.blade.php by default, which receives $block and $item, plus
- * what the viewData() method of the block class adds.
+ * what the viewData() method of the block class adds. The blocks of AdminPHP come with a view of
+ * their own, used until the application writes one.
  */
 class BlockRenderer
 {
@@ -27,7 +28,14 @@ class BlockRenderer
         $definitions = $this->blockDefinitions($item);
 
         foreach ($blocks as $block) {
-            $html .= $this->renderBlock($block, $item, $views[$block->type] ?? $this->viewName($block->type), $definitions[$block->type] ?? null);
+            $definition = $definitions[$block->type] ?? null;
+            $view = $views[$block->type] ?? $this->viewName($block->type);
+
+            if (! isset($views[$block->type]) && ! View::exists($view)) {
+                $view = $definition?->view() ?? $view;
+            }
+
+            $html .= $this->renderBlock($block, $item, $view, $definition);
         }
 
         return new HtmlString($html);

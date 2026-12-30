@@ -128,6 +128,7 @@ They can also be given as options:
 | `--sortable` | `HasPosition` | Contents ordered by hand |
 | `--nested` | `HasNesting` | Contents nested under others (implies `--sortable`) |
 | `--blocks` | `HasBlocks` | A content made of blocks |
+| `--factory` | `HasFactory` | The factory of the model, for tests and seeders |
 
 ```bash
 php artisan adminphp:make:module Project --revisions --translatable --trashable --blocks
@@ -463,6 +464,61 @@ If a compatible service refuses the checksums that recent AWS SDKs add to every 
 on the disk too.
 
 Changing the disk applies to new files: the ones already in the library stay on theirs.
+
+## Creating content from code
+
+### Starting content
+
+`Content` creates and publishes contents from a seeder or a command, with the validation of their module:
+
+```php
+use AdminPhp\Content;
+
+$about = Content::in(PageModule::class)->once('slug')->publish([
+    'title' => 'About',
+    'slug' => 'about',
+    'content' => [
+        ['type' => 'text', 'content' => ['body' => "## Who we are\n\nA **small** studio."]],
+    ],
+]);
+
+Content::in(MenuLinkModule::class)->publish(['title' => 'About', 'target' => $about]);
+Content::in(PageModule::class)->create(['title' => 'Legal notice']); // Stays offline.
+```
+
+The values are the ones of the form. A rich text takes Markdown, a Browser field takes models, and a
+translatable field takes one value per locale, or a single one for the default locale. `publish()` also
+takes a period (`startAt`, `endAt`), and saves nothing when the content cannot be published.
+
+`once('slug')` returns the content that already has this value, trash included, without changing it: the
+seeder can run again on a live site. For a singleton, `once()` needs no field. New contents go last in a
+module ordered by hand, also in a seeder using `WithoutModelEvents`.
+
+### Factories
+
+`AdminPhp\Factories\BuildsContent` gives a factory the states of a content of the admin. Generate one with
+`adminphp:make:module Project --factory`, or add the trait to yours:
+
+```php
+use AdminPhp\Factories\BuildsContent;
+
+class ArticleFactory extends Factory
+{
+    use BuildsContent;
+    // …
+}
+```
+
+```php
+Article::factory()
+    ->published() // or unpublished(), scheduled($startAt)
+    ->withRelated('spots', $spots) // a Browser field: a model, several, or a factory
+    ->withBlocks([['type' => 'text', 'content' => ['body' => "## The place\n\nA **great** kebab."]]])
+    ->create();
+```
+
+`withBlocks()` fills the first Blocks field of the module, or the one named as second argument. The module
+must be declared in `routes/adminphp.php`. The form is not validated: a test can make an incomplete content.
 
 ## Commands
 

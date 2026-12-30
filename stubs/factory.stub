@@ -1,0 +1,23 @@
+<?php
+
+namespace Database\Factories;
+
+{{ imports }}
+
+/**
+ * @extends Factory<{{ model }}>
+ */
+class {{ class }} extends Factory
+{
+    use BuildsContent;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+{{ attributes }}
+        ];
+    }
+}

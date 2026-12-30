@@ -20,6 +20,7 @@
         "illuminate/support": "^12.0|^13.0",
         "illuminate/validation": "^12.0|^13.0",
         "illuminate/view": "^12.0|^13.0",
+        "league/commonmark": "^2.7",
         "pragmarx/google2fa-qrcode": "^4.0",
         "spatie/image": "^3.9",
         "spatie/laravel-translatable": "^6.0"

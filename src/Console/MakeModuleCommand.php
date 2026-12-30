@@ -29,7 +29,8 @@ class MakeModuleCommand extends Command
         {--sortable : Items are ordered by hand}
         {--nested : Items can be nested under others (implies --sortable)}
         {--blocks : The content is made of blocks}
-        {--force : Overwrite the model and the module if they exist}';
+        {--factory : Create the factory of the model, for tests and seeders}
+        {--force : Overwrite the model, the module and the factory if they exist}';
 
     protected $description = 'Create a module of the admin with its model and migration, declared in routes/adminphp.php';
 
@@ -65,9 +66,10 @@ class MakeModuleCommand extends Command
 
         $modelPath = app_path("Models/{$model}.php");
         $modulePath = app_path("AdminPhp/Modules/{$model}Module.php");
+        $factoryPath = $this->option('factory') ? database_path("factories/{$model}Factory.php") : null;
 
         if (! $this->option('force')) {
-            foreach ([$modelPath, $modulePath] as $path) {
+            foreach (array_filter([$modelPath, $modulePath, $factoryPath]) as $path) {
                 if ($this->files->exists($path)) {
                     $this->components->error(sprintf('[%s] already exists: use --force to overwrite it.', $this->relativePath($path)));
 
@@ -84,6 +86,11 @@ class MakeModuleCommand extends Command
         $this->write($modelPath, $this->model($appNamespace, $model, $features, $isTranslatable));
         $this->writeMigration($table, $this->migration($table, $features, $isTranslatable));
         $this->write($modulePath, $this->module($appNamespace, $model, $features, $isTranslatable));
+
+        if ($factoryPath !== null) {
+            $this->write($factoryPath, $this->factory($appNamespace, $model, $features, $isTranslatable));
+        }
+
         $this->declareModuleRoute("{$appNamespace}AdminPhp\\Modules\\{$model}Module");
 
         $this->components->info("Module [{$model}Module] created.");
@@ -179,13 +186,19 @@ class MakeModuleCommand extends Command
             'sortable' => 'AdminPhp\Concerns\HasPosition',
             'publishable' => 'AdminPhp\Concerns\HasPublication',
             'translatable' => 'Spatie\Translatable\HasTranslations',
+            'factory' => 'Illuminate\Database\Eloquent\Factories\HasFactory',
             'ulids' => 'Illuminate\Database\Eloquent\Concerns\HasUlids',
             'trashable' => 'Illuminate\Database\Eloquent\SoftDeletes',
         ];
 
-        $enabled = [...$features, 'ulids'];
+        $hasFactory = (bool) $this->option('factory');
+        $enabled = [...$features, 'ulids', ...($hasFactory ? ['factory'] : [])];
         $traits = array_intersect_key($traits, array_flip($enabled));
-        $imports = [...array_values($traits), 'Illuminate\Database\Eloquent\Model'];
+        $imports = [
+            ...array_values($traits),
+            'Illuminate\Database\Eloquent\Model',
+            ...($hasFactory ? ["Database\\Factories\\{$model}Factory"] : []),
+        ];
         sort($imports);
 
         $traitNames = array_map('class_basename', array_values($traits));
@@ -197,8 +210,39 @@ class MakeModuleCommand extends Command
             'namespace' => "{$appNamespace}Models",
             'imports' => implode("\n", array_map(fn (string $import): string => "use {$import};", $imports)),
             'class' => $model,
+            'factory' => $hasFactory ? "    /** @use HasFactory<{$model}Factory> */\n" : '',
             'traits' => implode(', ', $traitNames),
             'body' => $body,
+        ]);
+    }
+
+    /**
+     * @param  array<int, string>  $features
+     */
+    protected function factory(string $appNamespace, string $model, array $features, bool $isTranslatable): string
+    {
+        $hasSlug = in_array('publishable', $features, true);
+        $title = "rtrim(fake()->unique()->sentence(4), '.')";
+
+        $imports = array_filter([
+            'AdminPhp\Factories\BuildsContent',
+            "{$appNamespace}Models\\{$model}",
+            'Illuminate\Database\Eloquent\Factories\Factory',
+            $hasSlug && $isTranslatable ? 'Illuminate\Support\Arr' : null,
+            $hasSlug ? 'Illuminate\Support\Str' : null,
+        ]);
+        sort($imports);
+
+        $attributes = array_filter([
+            "'title' => ".($isTranslatable ? "['".app(AdminPhp::class)->defaultLocale()."' => {$title}]" : $title).',',
+            $hasSlug ? "'slug' => fn (array \$attributes) => Str::slug(".($isTranslatable ? "Arr::first(Arr::wrap(\$attributes['title']))" : "\$attributes['title']").'),' : null,
+        ]);
+
+        return $this->fromStub('factory', [
+            'imports' => implode("\n", array_map(fn (string $import): string => "use {$import};", $imports)),
+            'class' => "{$model}Factory",
+            'model' => $model,
+            'attributes' => implode("\n", array_map(fn (string $attribute): string => "            {$attribute}", $attributes)),
         ]);
     }
 

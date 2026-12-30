@@ -30,6 +30,7 @@ What each option gives the model:
 | `--sortable` | `HasPosition` | `$table->position()` |
 | `--nested` | `HasNesting` | `$table->nesting()` |
 | `--blocks` | `HasBlocks` | none (`adminphp_blocks` table) |
+| `--factory` | `HasFactory`, with a factory using `BuildsContent` | none |
 
 Models use ULIDs (`HasUlids`). Then add the fields to `form()` and their columns to the migration, and run `php artisan migrate`.
 
@@ -134,6 +135,33 @@ $project = Project::query()->published()->where('slug->'.app()->getLocale(), $sl
 - Previews fill both kinds of relationships with the unsaved choices: do not override `previewData()` for that.
 - With `$previewView` set, the admin previews unsaved changes with that view.
 - Edit link: `<x-adminphp::edit-link :item="$project" class="…" />` shows only to users logged in to the admin, and nothing for a model without a module. For other markup, use `app(AdminPhp\AdminPhp::class)->editUrl($project)` (null without a module) with `canAccess(request())`; never build the address of the admin by hand.
+
+## Content from code
+
+In a seeder or a command, create contents with `AdminPhp\Content` rather than `Model::create()`: it validates them with the module, writes blocks and related contents, and sets the position even with `WithoutModelEvents`.
+
+```php
+$about = Content::in(PageModule::class)->once('slug')->publish([
+    'title' => 'About',
+    'slug' => 'about',
+    'content' => [['type' => 'text', 'content' => ['body' => '## Markdown']]],
+]);
+Content::in(MenuLinkModule::class)->publish(['title' => 'About', 'target' => $about]);
+```
+
+`create()` leaves it offline, `publish($values, startAt:, endAt:)` puts it online. `once('field')` returns the content already having this value (trash included) unchanged, so the seeder can run again; a singleton takes `once()`. A translatable field takes one value per locale, or a single one for the default locale.
+
+In a factory, use the `AdminPhp\Factories\BuildsContent` trait rather than writing `relatedItems()` and `blocks()` rows or Tiptap JSON by hand:
+
+```php
+Project::factory()
+    ->published() // unpublished(), scheduled($startAt)
+    ->withRelated('related_projects', $projects)
+    ->withBlocks([['type' => 'text', 'content' => ['body' => '## Markdown']]])
+    ->create();
+```
+
+The module of the model must be declared. Factories do not validate the form.
 
 ## Settings
 

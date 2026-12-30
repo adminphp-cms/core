@@ -8,11 +8,14 @@ use AdminPhp\Tests\Fixtures\Article;
 use App\AdminPhp\Blocks\PhotoGalleryBlock;
 use App\AdminPhp\Modules\MenuEntryModule;
 use App\AdminPhp\Modules\ProjectModule;
+use App\AdminPhp\Modules\RecipeModule;
 use App\Models\Project;
+use App\Models\Recipe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -119,6 +122,37 @@ it('asks what the module does when the base one is declined', function () {
         ->assertSuccessful();
 
     expect(File::get(app_path('Models/Faq.php')))->toContain('use HasPublication, HasRevisions, HasTranslations, HasUlids, SoftDeletes;');
+});
+
+it('creates the factory of the model on demand', function () {
+    $this->artisan('adminphp:make:module', ['name' => 'Recipe', '--publishable' => true, '--translatable' => true, '--blocks' => true, '--factory' => true])->assertSuccessful();
+
+    loadGeneratedModule('Recipe', 'recipes');
+    require_once database_path('factories/RecipeFactory.php');
+    AdminPhpRoutes::module(RecipeModule::class);
+
+    $recipe = Recipe::factory()->published()->withBlocks([['type' => 'text', 'content' => ['body' => 'Hello']]])->create();
+
+    expect($recipe->isPublished())->toBeTrue()
+        ->and($recipe->slug)->toBe(Str::slug($recipe->getTranslation('title', 'fr')))
+        ->and($recipe->blocks()->count())->toBe(1)
+        ->and(Recipe::factory()->create(['title' => 'Bread'])->slug)->toBe('bread');
+});
+
+it('creates no factory unless asked, and keeps an existing one', function () {
+    $this->artisan('adminphp:make:module', ['name' => 'Faq', '--no-interaction' => true])->assertSuccessful();
+
+    expect(File::exists(database_path('factories/FaqFactory.php')))->toBeFalse()
+        ->and(File::get(app_path('Models/Faq.php')))->not->toContain('HasFactory');
+
+    File::ensureDirectoryExists(database_path('factories'));
+    File::put(database_path('factories/ToolFactory.php'), '<?php // mine');
+
+    $this->artisan('adminphp:make:module', ['name' => 'Tool', '--factory' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('already exists')
+        ->assertFailed();
+
+    expect(File::get(database_path('factories/ToolFactory.php')))->toBe('<?php // mine');
 });
 
 it('generates the base module without interaction', function () {

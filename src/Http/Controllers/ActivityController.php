@@ -41,6 +41,7 @@ class ActivityController
                     'itemId' => $revision->revisionable_id,
                     'itemTitle' => $module->itemTitle($revision->revisionable, $locale),
                     'userName' => $revision->user?->name,
+                    'via' => $revision->via,
                     'at' => $revision->updated_at->toIso8601String(),
                 ];
             })->values()->all(),

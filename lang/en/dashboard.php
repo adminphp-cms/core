@@ -33,6 +33,7 @@ return [
         'someone' => 'Someone',
         'published' => 'published',
         'saved' => 'saved changes to',
+        'via' => 'via :name',
         'empty_title' => 'No activity yet',
         'empty_description' => 'Your team’s saves and publications will show up here.',
     ],

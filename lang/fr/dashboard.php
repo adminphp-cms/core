@@ -33,6 +33,7 @@ return [
         'someone' => 'Quelqu’un',
         'published' => 'a publié',
         'saved' => 'a enregistré des modifications sur',
+        'via' => 'via :name',
         'empty_title' => 'Pas encore d’activité',
         'empty_description' => 'Les enregistrements et publications de l’équipe apparaîtront ici.',
     ],

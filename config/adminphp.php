@@ -186,6 +186,10 @@ return [
         'enabled' => env('ADMINPHP_MCP', true),
         'path' => 'mcp',
         'middleware' => ['throttle:60,1'],
+
+        // A second server, for the developer's AI agent: the modules, fields and generators of the
+        // admin, started on their machine by `php artisan mcp:start adminphp`. Local environment only.
+        'dev_server' => env('ADMINPHP_MCP_DEV', env('APP_ENV') === 'local'),
     ],
 
 ];

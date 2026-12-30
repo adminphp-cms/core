@@ -108,6 +108,7 @@ onMounted(async () => {
                                 :to="{ name: 'module.edit', params: { module: entry.module, id: entry.itemId } }"
                                 class="font-medium text-strong no-underline hover:underline hover:underline-offset-3"
                             >{{ entry.itemTitle }}</RouterLink>
+                            <span v-if="entry.via" class="text-faint"> · {{ t('dashboard.activity.via', { name: entry.via }) }}</span>
                         </p>
                         <UiBadge><UiIcon :name="entry.icon" :size="12" /> {{ entry.moduleTitle }}</UiBadge>
                         <time class="min-w-24 text-right text-sm whitespace-nowrap text-faint max-md:ml-auto max-md:min-w-0" :datetime="entry.at">{{ formatRelative(entry.at) }}</time>

@@ -54,6 +54,11 @@ class AdminPhp
     protected ?Closure $authUsing = null;
 
     /**
+     * Name of the access token the current request is made with, null in the admin.
+     */
+    protected ?string $via = null;
+
+    /**
      * Restricts the admin further than "logged in as an admin user",
      * e.g. to an IP range. Called on every request of a logged in user.
      *
@@ -80,6 +85,23 @@ class AdminPhp
     public function guard(): StatefulGuard
     {
         return Auth::guard($this->guardName());
+    }
+
+    /**
+     * Marks what the current request does as made with the named access token (an AI client
+     * through the MCP server); null goes back to the admin itself.
+     */
+    public function actingVia(?string $accessTokenName): void
+    {
+        $this->via = $accessTokenName;
+    }
+
+    /**
+     * Name of the access token the current request is made with, null in the admin.
+     */
+    public function via(): ?string
+    {
+        return $this->via;
     }
 
     /**

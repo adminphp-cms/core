@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('status', 20);
             $table->jsonb('payload');
             $table->ulid('user_id')->nullable()->index();
+            $table->string('via', 100)->nullable();
             $table->timestamps();
 
             // Named explicitly: generated names exceed MySQL's 64 character limit.

@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property RevisionStatus $status
  * @property array<string, mixed> $payload
  * @property string|null $user_id
+ * @property string|null $via
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -31,6 +32,21 @@ class Revision extends Model
         'payload',
         'user_id',
     ];
+
+    /**
+     * Records the access token each save is made with: an AI client through the MCP server,
+     * or nobody when the admin saves (the column may not exist before its migration ran).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Revision $revision): void {
+            $via = app(AdminPhp::class)->via();
+
+            if ($via !== null || $revision->getAttribute('via') !== null) {
+                $revision->setAttribute('via', mb_substr($via ?? '', 0, 100) ?: null);
+            }
+        });
+    }
 
     public function getTable(): string
     {

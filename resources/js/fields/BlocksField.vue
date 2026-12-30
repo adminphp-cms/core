@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import Sortable from 'sortablejs'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { t } from '../i18n'
 import { ulid } from '../ulid'
+import { useToast } from '../composables/useToast'
 import { useEditorStore } from '../stores/editor'
 import type { BlockSchema, BlocksFieldSchema, BlockValue, FieldSchema } from '../types'
 import UiCard from '../components/ui/UiCard.vue'
@@ -11,11 +12,13 @@ import BlockInserter from './BlockInserter.vue'
 import FieldRenderer from './FieldRenderer.vue'
 import { isFieldVisible } from './visibility'
 import { defaultValues } from './initialValues'
+import { bodyFields, slashMenuKey, textFieldOf, textToDocument, type SplitText } from './textBlocks'
 
 /**
  * Block editor, after Gutenberg: a block is selected by clicking or typing in it and gets a
  * toolbar (drag handle, move, duplicate, delete). Blocks are inserted from the "+" between
- * two blocks or from the appender at the end, where typing filters the menu ("/image").
+ * two blocks, from the appender at the end or in a text, by typing "/" and its name ("/image").
+ * Any other text typed in the appender starts a paragraph.
  *
  * Shortcuts in a block: ⌘/Ctrl+Shift+D duplicates, Alt+Shift+↑/↓ moves, ⌘/Ctrl+Shift+⌫ deletes,
  * Escape leaves the block.
@@ -29,6 +32,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: BlockValue[]] }>()
 
 const editor = useEditorStore()
+const toast = useToast()
 
 const blocks = computed(() => (Array.isArray(props.modelValue) ? (props.modelValue as BlockValue[]) : []))
 const schemasByType = computed(() => Object.fromEntries(props.field.blocks.map((block) => [block.type, block])))
@@ -46,11 +50,6 @@ const appenderText = ref('')
 const isAppenderOpen = ref(false)
 const appenderMenu = ref<InstanceType<typeof BlockInserter> | null>(null)
 const appenderQuery = computed(() => appenderText.value.replace(/^\//, ''))
-
-/** Fields of a block written in the page; those marked `inSidebar()` go to the side column. */
-function bodyFields(schema: BlockSchema): FieldSchema[] {
-    return schema.fields.filter((blockField) => !blockField.sidebar)
-}
 
 /** Side column card where the selected block shows its settings, found once a block is selected. */
 const settingsTarget = ref<HTMLElement | null>(null)
@@ -86,6 +85,90 @@ function insert(schema: BlockSchema, afterIndex: number): void {
     selectedId.value = id
     update(newBlocks)
 }
+
+/** The block written in when text is typed in the appender: the first one made of a rich text only. */
+const textBlock = computed(() => props.field.blocks.find((schema) => textFieldOf(schema) !== null) ?? null)
+
+function withText(schema: BlockSchema, content: Record<string, unknown>, text: unknown): Record<string, unknown> {
+    const textField = textFieldOf(schema)!
+
+    return { ...content, [textField.name]: textField.translatable ? { ...((content[textField.name] ?? {}) as object), [editor.locale]: text } : text }
+}
+
+/** Starts a paragraph with what was typed or pasted in the appender. */
+function writeInAppender(text: string): void {
+    const schema = textBlock.value
+
+    if (schema === null || text.trim() === '' || text.startsWith('/')) {
+        return
+    }
+
+    const block: BlockValue = { id: ulid(), type: schema.type, content: withText(schema, defaultValues(schema.fields), textToDocument(text)) }
+    closeAppender()
+    insertedBlockId.value = block.id
+    selectedId.value = block.id
+    update([...blocks.value, block])
+}
+
+function onAppenderInput(event: Event): void {
+    isAppenderOpen.value = true
+
+    // An accent being composed ("^" then "e") is waited for.
+    if (!(event as InputEvent).isComposing) {
+        writeInAppender(appenderText.value)
+    }
+}
+
+function onAppenderPaste(event: ClipboardEvent): void {
+    const text = event.clipboardData?.getData('text/plain') ?? ''
+
+    if (textBlock.value !== null && appenderText.value === '' && text.trim() !== '' && !text.startsWith('/')) {
+        event.preventDefault()
+        writeInAppender(text)
+    }
+}
+
+/**
+ * Inserts the block chosen with "/" in a text, where it was typed: the text is cut there, and
+ * what followed goes on in a block of the same type. An empty paragraph is replaced.
+ */
+function insertFromText(schema: BlockSchema, blockId: string, { before, after }: SplitText): void {
+    const index = blocks.value.findIndex((block) => block.id === blockId)
+    const block = blocks.value[index]
+    const blockSchema = block && schemasByType.value[block.type]
+
+    if (!blockSchema) {
+        return
+    }
+
+    const inserted: BlockValue = { id: ulid(), type: schema.type, content: defaultValues(schema.fields) }
+    let replacement: BlockValue[]
+
+    if (before === null) {
+        const rest: BlockValue = { ...block, content: withText(blockSchema, block.content, after) }
+        replacement = isEmpty(rest.content) ? [inserted] : [inserted, rest]
+    } else {
+        replacement = [{ ...block, content: withText(blockSchema, block.content, before) }, inserted]
+
+        if (after !== null) {
+            replacement.push({ id: ulid(), type: block.type, content: withText(blockSchema, defaultValues(blockSchema.fields), after) })
+        }
+    }
+
+    const newBlocks = [...blocks.value]
+    newBlocks.splice(index, 1, ...replacement)
+    insertedBlockId.value = inserted.id
+    selectedId.value = inserted.id
+    update(newBlocks)
+}
+
+function isTextBlock(blockId: string): boolean {
+    const schema = schemasByType.value[blocks.value.find((block) => block.id === blockId)?.type ?? '']
+
+    return schema !== undefined && textFieldOf(schema) !== null
+}
+
+provide(slashMenuKey, { blocks: () => props.field.blocks, isTextBlock, insertFromText })
 
 /** Moves a block, keeping the focus where it was: the browser drops it from moved nodes. */
 async function move(index: number, offset: -1 | 1): Promise<void> {
@@ -149,16 +232,48 @@ function isEmpty(value: unknown): boolean {
     return typeof value === 'object' ? Object.values(value as Record<string, unknown>).every(isEmpty) : false
 }
 
-/** Deletes the block; one with content is confirmed first, as there is no undo yet. */
+/** Last block deleted, while it can be put back. */
+const removed = ref<{ block: BlockValue; index: number } | null>(null)
+
+/** Deletes the block; one with content can be put back for a few seconds. */
 function remove(index: number): void {
     const block = blocks.value[index]
 
-    if (!isEmpty(block.content) && !window.confirm(t('blocks.editor.confirm_delete', { title: schemasByType.value[block.type]?.title ?? block.type }))) {
+    selectedId.value = null
+    update(blocks.value.filter((_, blockIndex) => blockIndex !== index))
+
+    if (!isEmpty(block.content)) {
+        removed.value = { block, index }
+        toast.success(t('blocks.editor.deleted', { title: schemasByType.value[block.type]?.title ?? block.type }), {
+            label: t('fields.rich_text.undo'),
+            run: restoreRemoved,
+        })
+    }
+}
+
+function restoreRemoved(): void {
+    if (removed.value === null) {
         return
     }
 
-    selectedId.value = null
-    update(blocks.value.filter((_, blockIndex) => blockIndex !== index))
+    const { block, index } = removed.value
+    const newBlocks = [...blocks.value]
+    newBlocks.splice(index, 0, block)
+    removed.value = null
+    selectedId.value = block.id
+    update(newBlocks)
+}
+
+/** ⌘/Ctrl+Z puts the deleted block back, unless a text is being edited: it has its own undo. */
+function onDocumentKeydown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement
+    const isUndo = (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'z'
+
+    if (isUndo && removed.value !== null && toast.state.value.action !== null && !target.closest('input, textarea, [contenteditable="true"]')) {
+        event.preventDefault()
+        toast.hide()
+        restoreRemoved()
+    }
 }
 
 function updateContent(index: number, fieldName: string, value: unknown): void {
@@ -180,6 +295,13 @@ function onBlockKeydown(event: KeyboardEvent, index: number): void {
     } else if (event.key === 'Escape' && insertingAfter.value === null) {
         selectedId.value = null
         ;(event.target as HTMLElement).blur()
+    }
+}
+
+/** The text keeps the focus while a tool is pressed: its formatting tools would go, and the button move away. */
+function keepFocus(event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest('button')) {
+        event.preventDefault()
     }
 }
 
@@ -261,11 +383,18 @@ function createSortable(): void {
 
 onMounted(() => {
     document.addEventListener('pointerdown', onDocumentPointerDown)
+    document.addEventListener('keydown', onDocumentKeydown)
     createSortable()
 })
 
 onBeforeUnmount(() => {
     document.removeEventListener('pointerdown', onDocumentPointerDown)
+    document.removeEventListener('keydown', onDocumentKeydown)
+
+    if (removed.value !== null) {
+        toast.hide()
+    }
+
     sortable?.destroy()
 })
 
@@ -325,7 +454,7 @@ const gapButtonClass = [
                         </div>
 
                         <div :class="frameClass(selectedId === block.id)">
-                            <div v-if="selectedId === block.id" :class="toolbarClass" role="toolbar" :aria-label="t('blocks.editor.toolbar', { title: schemasByType[block.type]?.title ?? block.type })">
+                            <div v-if="selectedId === block.id" :class="toolbarClass" role="toolbar" @mousedown="keepFocus" :aria-label="t('blocks.editor.toolbar', { title: schemasByType[block.type]?.title ?? block.type })">
                                 <span data-handle class="grid size-7 cursor-grab place-items-center rounded-[6px] text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing" :title="t('blocks.editor.drag')">
                                     <UiIcon name="grip-vertical" :size="14" />
                                 </span>
@@ -377,7 +506,7 @@ const gapButtonClass = [
                     </section>
                 </div>
 
-                <!-- Appender: opens the menu of blocks, typing filters it ("/image"), Enter inserts. -->
+                <!-- Appender: text starts a paragraph; "/" filters the menu of blocks ("/image"), Enter inserts. -->
                 <div class="relative mt-3" data-appender>
                     <label
                         class="flex h-11 items-center gap-2 rounded-lg border border-dashed border-ring-hover px-3 text-muted transition-[border-color,background]
@@ -395,7 +524,9 @@ const gapButtonClass = [
                             autocomplete="off"
                             @focus="isAppenderOpen = true"
                             @click="isAppenderOpen = true"
-                            @input="isAppenderOpen = true"
+                            @input="onAppenderInput"
+                            @compositionend="writeInAppender(appenderText)"
+                            @paste="onAppenderPaste"
                             @keydown="onAppenderKeydown"
                         />
                     </label>

@@ -2,12 +2,14 @@
 import { Placeholder } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/vue-3'
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import { useLocalizedValue } from '../composables/useLocalizedValue'
 import { t } from '../i18n'
-import type { RichTextFieldSchema, RichTextTool } from '../types'
+import type { BlockSchema, RichTextFieldSchema, RichTextTool } from '../types'
+import BlockInserter from './BlockInserter.vue'
+import { slashMenuKey } from './textBlocks'
 
 const props = defineProps<{
     field: RichTextFieldSchema
@@ -54,11 +56,15 @@ const editor = useEditor({
         Placeholder.configure({ placeholder: () => (isMissingTranslation.value ? t('fields.not_translated') : props.bare ? props.field.label : t('fields.rich_text.placeholder')) }),
     ],
     content: value.value ?? '',
+    editorProps: { handleKeyDown: (_, event) => onSlashKeydown(event) },
+    onTransaction: () => updateSlashMenu(),
     onUpdate: ({ editor }) => {
         value.value = editor.isEmpty ? null : editor.getJSON()
     },
     onFocus: () => showToolsInBlock(),
     onBlur: () => {
+        slash.value = null
+
         if (linkUrl.value === null) {
             formatTarget.value = null
         }
@@ -77,6 +83,78 @@ async function showToolsInBlock(): Promise<void> {
 
     await nextTick()
     formatTarget.value = root.value?.closest('[data-block-id]')?.querySelector<HTMLElement>('[data-format-tools]') ?? null
+}
+
+/** Menu of blocks opened by a "/" at the start of a paragraph, inside a block of the block editor. */
+const slashMenu = inject(slashMenuKey, null)
+const slash = ref<{ query: string; top: number; left: number } | null>(null)
+const slashInserter = ref<InstanceType<typeof BlockInserter> | null>(null)
+/** Closed with Escape: it stays so until the "/" is gone. */
+let isSlashDismissed = false
+
+function blockId(): string | null {
+    return root.value?.closest<HTMLElement>('[data-block-id]')?.dataset.blockId ?? null
+}
+
+function updateSlashMenu(): void {
+    if (!props.bare || slashMenu === null || !editor.value || !root.value) {
+        return
+    }
+
+    const { $from, empty } = editor.value.state.selection
+    // Only a paragraph of the text itself, not one inside a list or a quote.
+    const match = empty && $from.depth === 1 && $from.parent.type.name === 'paragraph' ? /^\/([^\s/]*)$/.exec($from.parent.textContent) : null
+
+    if (match === null || !editor.value.isFocused || !slashMenu.isTextBlock(blockId() ?? '')) {
+        slash.value = null
+        isSlashDismissed = isSlashDismissed && match !== null
+
+        return
+    }
+
+    if (!isSlashDismissed) {
+        const cursor = editor.value.view.coordsAtPos($from.start())
+        const frame = root.value.getBoundingClientRect()
+        slash.value = { query: match[1], top: cursor.bottom - frame.top + 6, left: cursor.left - frame.left }
+    }
+}
+
+function onSlashKeydown(event: KeyboardEvent): boolean {
+    if (slash.value === null || event.isComposing || !['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) {
+        return false
+    }
+
+    if (event.key === 'Escape') {
+        event.stopPropagation()
+        closeSlashMenu()
+    } else if (!slashInserter.value?.hasMatches) {
+        return false
+    } else {
+        slashInserter.value.onKeydown(event)
+    }
+
+    return true
+}
+
+function closeSlashMenu(): void {
+    slash.value = null
+    isSlashDismissed = true
+}
+
+/** Cuts the text at the "/", which goes away, and puts the block there. */
+function chooseSlashBlock(schema: BlockSchema): void {
+    const id = blockId()
+
+    if (!editor.value || id === null) {
+        return
+    }
+
+    const index = editor.value.state.selection.$from.index(0)
+    const nodes = editor.value.getJSON().content ?? []
+    const part = (content: JSONContent[]): JSONContent | null => (content.some((node) => node.type !== 'paragraph' || node.content) ? { type: 'doc', content } : null)
+
+    slash.value = null
+    slashMenu?.insertFromText(schema, id, { before: part(nodes.slice(0, index)), after: part(nodes.slice(index + 1)) })
 }
 
 /**
@@ -130,12 +208,21 @@ function removeLink(): void {
 }
 
 /**
- * The editor is created on mount and its DOM attached by EditorContent afterwards,
- * so autofocus waits for the next task before focusing.
+ * The editor is created on mount and its DOM attached by EditorContent in the next renders. The focus
+ * is given in the same task, at the end of the text: keys typed meanwhile would be lost.
  */
-onMounted(() => {
-    if (props.autofocus) {
-        setTimeout(() => editor.value?.view.focus())
+onMounted(async () => {
+    if (!props.autofocus) {
+        return
+    }
+
+    for (let render = 0; render < 5 && !root.value?.querySelector('.ProseMirror'); render++) {
+        await nextTick()
+    }
+
+    if (editor.value && root.value?.querySelector('.ProseMirror')) {
+        editor.value.commands.setTextSelection(editor.value.state.doc.content.size)
+        editor.value.view.focus()
     }
 })
 
@@ -144,7 +231,7 @@ onBeforeUnmount(() => editor.value?.destroy())
 const frameClass =
     'rounded-lg border border-ring-control bg-surface transition-[border-color] focus-within:border-brand focus-within:outline-3 focus-within:outline-offset-0 focus-within:outline-brand-soft'
 /** Drawn as the text it holds, like a bare text input: a soft background on hover and focus. */
-const bareFrameClass = '-mx-2 rounded-sm px-2 transition-[background] hover:not-focus-within:bg-hover focus-within:bg-accent-soft'
+const bareFrameClass = 'relative -mx-2 rounded-sm px-2 transition-[background] hover:not-focus-within:bg-hover focus-within:bg-accent-soft'
 const toolbarClass = 'flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-line bg-sunken px-1.5 py-1.25'
 
 /** Clicking a tool keeps the focus in the text, so the tools stay where they are. */
@@ -243,5 +330,16 @@ const toolButtonClass = [
         </form>
 
         <EditorContent :editor="editor" :class="['prose', { 'prose-bare': bare }]" />
+
+        <BlockInserter
+            v-if="slash && slashMenu"
+            ref="slashInserter"
+            class="absolute z-30"
+            :style="{ top: `${slash.top}px`, left: `${slash.left}px` }"
+            :blocks="slashMenu.blocks()"
+            :query="slash.query"
+            @choose="chooseSlashBlock"
+            @close="closeSlashMenu"
+        />
     </div>
 </template>

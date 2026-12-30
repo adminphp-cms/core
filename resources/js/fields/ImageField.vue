@@ -66,20 +66,23 @@ function choose(chosen: Media): void {
     </div>
 
     <div v-else class="flex flex-col gap-2.5">
-        <div v-if="media" class="flex items-center gap-4 rounded-lg border border-ring-control bg-surface p-2.5 max-md:flex-col max-md:items-stretch">
-            <img
-                class="h-28 w-[168px] flex-none rounded-sm bg-accent-soft object-cover max-md:aspect-[3/2] max-md:h-auto max-md:w-full"
-                :src="media.thumbnailUrl ?? media.url"
-                :alt="media.name"
-            />
-            <div class="flex min-w-0 flex-col gap-0.5">
-                <p class="overflow-hidden font-medium text-ellipsis whitespace-nowrap text-strong">{{ media.name }}</p>
-                <p class="text-xs text-faint">
-                    <template v-if="media.width && media.height">{{ media.width }} × {{ media.height }} px · </template>{{ formatBytes(media.size) }}
-                </p>
-                <div class="mt-2.5 flex flex-wrap gap-2">
-                    <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('common.actions.replace') }}</UiButton>
-                    <UiButton variant="danger" @click="emit('update:modelValue', null)"><UiIcon name="x" :size="14" /> {{ t('common.actions.remove') }}</UiButton>
+        <!-- Stacked where there is little room, as in the side column: the image takes the width. -->
+        <div v-if="media" class="@container">
+            <div class="flex items-center gap-4 rounded-lg border border-ring-control bg-surface p-2.5 @max-sm:flex-col @max-sm:items-stretch @max-sm:gap-2.5">
+                <img
+                    class="h-28 w-[168px] flex-none rounded-sm bg-accent-soft object-cover @max-sm:aspect-[3/2] @max-sm:h-auto @max-sm:w-full"
+                    :src="media.thumbnailUrl ?? media.url"
+                    :alt="media.name"
+                />
+                <div class="flex min-w-0 flex-col gap-0.5">
+                    <p class="overflow-hidden font-medium text-ellipsis whitespace-nowrap text-strong">{{ media.name }}</p>
+                    <p class="text-xs text-faint">
+                        <template v-if="media.width && media.height">{{ media.width }} × {{ media.height }} px · </template>{{ formatBytes(media.size) }}
+                    </p>
+                    <div class="mt-2.5 flex flex-wrap gap-2">
+                        <UiButton @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('common.actions.replace') }}</UiButton>
+                        <UiButton variant="danger" @click="emit('update:modelValue', null)"><UiIcon name="x" :size="14" /> {{ t('common.actions.remove') }}</UiButton>
+                    </div>
                 </div>
             </div>
         </div>

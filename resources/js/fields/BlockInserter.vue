@@ -56,7 +56,9 @@ function onKeydown(event: KeyboardEvent): void {
     }
 }
 
-defineExpose({ onKeydown })
+const hasMatches = computed(() => matches.value.length > 0)
+
+defineExpose({ onKeydown, hasMatches })
 
 onMounted(() => searchInput.value?.focus())
 </script>

@@ -34,13 +34,13 @@ const initials = computed(() => initialsOf(session.user?.name ?? ''))
 const navLinkClasses = [
     'group flex h-8.5 items-center justify-between gap-2 rounded-sm px-2.5 font-medium text-muted no-underline',
     'transition-[background,color] hover:not-aria-[current=page]:bg-nav-hover hover:not-aria-[current=page]:text-ink',
-    'aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand max-md:whitespace-nowrap',
+    'aria-[current=page]:bg-brand-solid aria-[current=page]:text-white max-md:whitespace-nowrap',
 ]
 const navLabelClasses = 'inline-flex min-w-0 items-center gap-2.5'
-const navIconClasses = 'text-icon transition-[color] group-hover:group-not-aria-[current=page]:text-muted group-aria-[current=page]:text-brand'
+const navIconClasses = 'text-icon transition-[color] group-hover:group-not-aria-[current=page]:text-muted group-aria-[current=page]:text-white'
 const navCountClasses = [
     'min-w-5.5 rounded-[999px] bg-accent-soft px-1.5 py-px text-center text-xs font-medium text-muted tabular-nums',
-    'group-aria-[current=page]:bg-surface group-aria-[current=page]:text-brand max-md:hidden',
+    'group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-white max-md:hidden',
 ]
 const navGroupClasses = 'flex flex-col gap-0.5 max-md:flex-row'
 const navHeadingClasses = 'mb-1.5 px-2.5 text-xs font-medium text-faint max-md:hidden'
@@ -53,8 +53,9 @@ async function logout(): Promise<void> {
 
 <template>
     <div v-if="session.user" class="grid min-h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] max-md:block">
+        <!-- Dark in both themes: the tokens used inside take their dark value. -->
         <aside
-            class="sticky top-0 flex h-screen flex-col border-r border-r-line bg-surface max-md:static max-md:h-auto max-md:flex-row max-md:items-center max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:border-b-line"
+            class="sidebar sticky top-0 flex h-screen flex-col text-ink max-md:static max-md:h-auto max-md:flex-row max-md:items-center max-md:overflow-x-auto"
         >
             <div class="flex h-(--header-height) flex-none items-center px-5 max-md:h-13 max-md:px-4">
                 <RouterLink
@@ -125,7 +126,7 @@ async function logout(): Promise<void> {
             </nav>
 
             <div
-                class="m-3 flex flex-none items-center gap-2.5 rounded-lg border border-line bg-sunken p-2.5 max-md:my-0 max-md:mr-2 max-md:ml-auto max-md:border-0 max-md:bg-transparent max-md:p-0"
+                class="m-3 flex flex-none items-center gap-2.5 rounded-lg bg-nav-hover p-2.5 max-md:my-0 max-md:mr-2 max-md:ml-auto max-md:bg-transparent max-md:p-0"
             >
                 <RouterLink
                     :to="{ name: 'account' }"

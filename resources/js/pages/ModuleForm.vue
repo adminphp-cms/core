@@ -8,6 +8,7 @@ import PreviewPanel from '../components/PreviewPanel.vue'
 import PublicationPanel from '../components/PublicationPanel.vue'
 import { provideFormContext } from '../composables/useFormContext'
 import { useToast } from '../composables/useToast'
+import { useAutosave } from '../composables/useAutosave'
 import { useEditLock } from '../composables/useEditLock'
 import { useSaveShortcut, useUnsavedChanges } from '../composables/useUnsavedChanges'
 import UiButton from '../components/ui/UiButton.vue'
@@ -34,6 +35,9 @@ const values = ref<FormValues>({})
 const itemTitle = ref('')
 const isDirty = ref(false)
 const isSaving = ref(false)
+const isAutosaving = ref(false)
+/** The last automatic save was refused: a field is not valid yet. */
+const isAutosaveInvalid = ref(false)
 /** The page is about to be left for another one: the form is frozen, as edits would be lost. */
 const isLeaving = ref(false)
 /** The editor only shows once the schema and the item are there, so nothing empty can be saved. */
@@ -106,8 +110,12 @@ const saveStatus = computed(() => {
         return { label: t('form.status.not_saved'), isSaved: false }
     }
 
+    if (isAutosaving.value) {
+        return { label: t('form.status.saving'), isSaved: false }
+    }
+
     if (isDirty.value) {
-        return { label: t('form.status.unsaved_changes'), isSaved: false }
+        return { label: isAutosaveInvalid.value ? t('form.status.to_correct') : t('form.status.unsaved_changes'), isSaved: false }
     }
 
     if (publication.value?.hasDraft) {
@@ -206,6 +214,78 @@ async function applyItem(item: Item, sent = currentForm()): Promise<void> {
     isDirty.value = hasNewerEdits
 }
 
+/**
+ * Whether saving leaves the site as it is: a content that is offline, or whose changes wait in a
+ * draft. The others are only saved when asked.
+ */
+const canAutosave = computed(() => props.id !== undefined && publication.value !== null && (publication.value.status !== 'published' || schema.value?.revisions === true))
+
+/** The slugs made from the title by the server, in the languages where the form has none. */
+function applyGeneratedSlugs(item: Item): void {
+    for (const field of schema.value?.fields ?? []) {
+        if (field.type !== 'slug') {
+            continue
+        }
+
+        const saved = item.values[field.name]
+        const current = values.value[field.name]
+
+        if (!field.translatable) {
+            values.value[field.name] = isFilled(current) ? current : saved
+        } else {
+            const filled = Object.entries((current ?? {}) as Record<string, unknown>).filter(([, slug]) => isFilled(slug))
+            values.value[field.name] = { ...((saved ?? {}) as object), ...Object.fromEntries(filled) }
+        }
+    }
+}
+
+/**
+ * Saves while the user writes. The form stays as it is, cursor included, and nothing is announced
+ * but the status: an unfinished field is not an error yet.
+ */
+async function autosave(): Promise<boolean> {
+    const sent = JSON.stringify(values.value)
+    isAutosaving.value = true
+    isAutosaveInvalid.value = false
+
+    try {
+        const item = await api.updateItem(props.module, props.id!, JSON.parse(sent), { isBackground: true })
+        const isUnchanged = JSON.stringify(values.value) === sent
+
+        itemTitle.value = item.title
+        publication.value = item.publication
+        applyGeneratedSlugs(item)
+        await nextTick()
+        isDirty.value = !isUnchanged
+
+        return true
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 422) {
+            isAutosaveInvalid.value = true
+
+            // Sent again once the form changes.
+            return true
+        }
+
+        if (error instanceof ApiError && error.status === 423) {
+            toast.error(error.message)
+            await editLock.markLost()
+        } else {
+            console.error(error)
+        }
+
+        return false
+    } finally {
+        isAutosaving.value = false
+    }
+}
+
+const { settle: settleAutosave } = useAutosave(
+    values,
+    () => isLoaded.value && isDirty.value && !isAutosaveInvalid.value && canAutosave.value && !isSaving.value && !isReadOnly.value,
+    autosave,
+)
+
 async function loadRevisions(id: string): Promise<void> {
     revisions.value = schema.value?.revisions ? await api.revisions(props.module, id) : []
 }
@@ -218,6 +298,8 @@ async function run(action: () => Promise<Item>, successMessage: string): Promise
     // A new item opens on its own page once saved: nothing can be typed until then.
     isLeaving.value = !props.id
     editor.errors = {}
+    isAutosaveInvalid.value = false
+    await settleAutosave()
 
     const sent = currentForm()
 
@@ -317,6 +399,7 @@ async function duplicate(): Promise<void> {
     isLeaving.value = true
 
     try {
+        await settleAutosave()
         const copy = await api.duplicateItem(props.module, props.id)
         isDirty.value = false
         modulesStore.loadModules()
@@ -340,6 +423,7 @@ async function trash(): Promise<void> {
     isLeaving.value = true
 
     try {
+        await settleAutosave()
         await api.trashItem(props.module, props.id)
         isDirty.value = false
         modulesStore.loadModules()
@@ -366,7 +450,7 @@ async function restoreRevision(revisionId: string): Promise<void> {
 
 /** Utility sets of the editor layout, shared by the loading skeleton and the loaded editor. */
 const canvasClass = 'px-7 pt-8 pb-30 max-md:px-3 max-md:pt-4 max-md:pb-15'
-const docClass = 'mx-auto max-w-[800px] rounded-xl border border-ring-card bg-surface px-11 pt-11 pb-9 max-md:px-4 max-md:py-6'
+const docClass = 'mx-auto max-w-[800px] rounded-xl border border-ring-card bg-surface shadow-(--page-shadow) px-11 pt-11 pb-9 max-md:px-4 max-md:py-6'
 const skeletonClass =
     'block rounded-[6px] bg-[linear-gradient(90deg,var(--accent-soft)_0%,var(--hover)_50%,var(--accent-soft)_100%)] bg-[length:200%_100%] animate-[shimmer_1.4s_linear_infinite]'
 const inspectorLayoutClass = 'grid grid-cols-[minmax(0,1fr)_320px] items-start max-xl:block'
@@ -426,7 +510,14 @@ onMounted(async () => {
     }
 
     isLoaded.value = true
-    watch(values, () => (isDirty.value = true), { deep: true })
+    watch(
+        values,
+        () => {
+            isDirty.value = true
+            isAutosaveInvalid.value = false
+        },
+        { deep: true },
+    )
 })
 </script>
 
@@ -517,6 +608,7 @@ onMounted(async () => {
                         :field="field"
                         :path="field.name"
                         :variant="index === 0 && field.type === 'text' ? 'title' : index === 1 && field.type === 'text' ? 'lead' : 'default'"
+                        :autofocus="!id && index === 0 && field.type === 'text'"
                     />
                 </div>
             </div>

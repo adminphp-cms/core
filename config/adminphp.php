@@ -177,7 +177,7 @@ return [
     | MCP server
     |--------------------------------------------------------------------------
     |
-    | With laravel/mcp installed, AI clients (Claude Code, Cursor…) reach the
+    | With laravel/mcp installed, AI clients (Claude, Codex, Le Chat…) reach the
     | content of the admin at {path}/{mcp.path}, e.g. /admin/mcp. They act as
     | an admin user, with an access token this user makes under "My account"
     | (or `php artisan adminphp:token`): it expires, and only reads by default.

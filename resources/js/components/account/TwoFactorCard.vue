@@ -23,7 +23,7 @@ const props = defineProps<{
     isRequired?: boolean
 }>()
 
-const emit = defineEmits<{ done: [] }>()
+const emit = defineEmits<{ done: []; tokensRevoked: [] }>()
 
 const session = useSessionStore()
 const toast = useToast()
@@ -109,6 +109,11 @@ const confirm = (): Promise<void> =>
         const isReplacing = session.user?.hasTwoFactor === true
         const confirmed = await api.confirmTwoFactor(code.value, revokeTokens.value)
         session.set(confirmed.user)
+
+        if (revokeTokens.value) {
+            emit('tokensRevoked')
+        }
+
         showRecoveryCodes(confirmed.recoveryCodes)
         toast.success(t(isReplacing ? 'account.two_factor.replaced' : 'account.two_factor.enabled'))
     })

@@ -39,6 +39,7 @@ return [
         'title_reset' => 'Nouveau mot de passe',
         'lead_invitation' => 'Choisissez votre mot de passe pour accéder à l’administration.',
         'lead_reset' => 'Choisissez un nouveau mot de passe pour votre compte.',
+        'revokes_tokens' => 'Vos assistants IA perdront leur accès : il faudra leur donner une nouvelle clé.',
         'password_hint' => '8 caractères minimum.',
         'confirm_password' => 'Confirmer le mot de passe',
         'passwords_mismatch' => 'Les deux mots de passe ne sont pas identiques.',

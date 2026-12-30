@@ -39,6 +39,7 @@ return [
         'title_reset' => 'New password',
         'lead_invitation' => 'Choose your password to access the admin.',
         'lead_reset' => 'Choose a new password for your account.',
+        'revokes_tokens' => 'Your AI assistants will lose their access: they will need a new key.',
         'password_hint' => '8 characters minimum.',
         'confirm_password' => 'Confirm password',
         'passwords_mismatch' => 'The two passwords do not match.',

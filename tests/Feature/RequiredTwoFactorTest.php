@@ -117,7 +117,7 @@ it('does not replace a two-factor authentication turned on since the QR code was
     $secret = $this->postJson('/admin/api/account/two-factor', ['current_password' => 'password'])->json('data.secret');
 
     // Turned on in another tab of the same session.
-    $user->forceFill(User::factory()->withTwoFactor()->raw(['email' => $user->email]))->save();
+    $user->forceFill(User::factory()->withTwoFactor()->raw(['email' => $user->email, 'password' => $user->password]))->save();
     session()->put('adminphp.two_factor_passed', $user->id.'|'.$user->two_factor_enabled_at->getTimestamp());
     auth()->forgetGuards();
 

@@ -2,6 +2,7 @@
 
 namespace AdminPhp;
 
+use AdminPhp\Auth\PasswordMark;
 use AdminPhp\Auth\TwoFactor;
 use AdminPhp\Console\InstallCommand;
 use AdminPhp\Console\MakeBlockCommand;
@@ -49,7 +50,7 @@ class AdminPhpServiceProvider extends ServiceProvider
 
         $this->registerGates();
 
-        $this->trustRememberedBrowsers();
+        $this->markSessions();
 
         $this->registerBlueprintMacros();
 
@@ -149,17 +150,27 @@ class AdminPhpServiceProvider extends ServiceProvider
     }
 
     /**
+     * Notes in a session opened by an admin user the password it was opened with.
+     *
      * A "stay logged in" cookie is only given after the code of the two-factor authentication, and
      * dies when it is turned on: the session it opens again, on the admin or on the site, needs no
      * new code.
      */
-    protected function trustRememberedBrowsers(): void
+    protected function markSessions(): void
     {
         Event::listen(function (Login $event): void {
             $adminPhp = $this->app->make(AdminPhp::class);
 
-            if ($event->guard === $adminPhp->guardName() && $event->user instanceof User && $adminPhp->guard()->viaRemember()) {
-                $this->app->make(TwoFactor::class)->markPassed($this->app->make('request'), $event->user);
+            $request = $this->app->make('request');
+
+            if ($event->guard !== $adminPhp->guardName() || ! $event->user instanceof User || ! $request->hasSession()) {
+                return;
+            }
+
+            $this->app->make(PasswordMark::class)->put($request, $event->user);
+
+            if ($adminPhp->guard()->viaRemember()) {
+                $this->app->make(TwoFactor::class)->markPassed($request, $event->user);
             }
         });
     }

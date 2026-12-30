@@ -2,6 +2,7 @@
 
 namespace AdminPhp;
 
+use AdminPhp\Auth\PasswordMark;
 use AdminPhp\Auth\TwoFactor;
 use AdminPhp\Models\AccessToken;
 use AdminPhp\Models\User;
@@ -90,7 +91,7 @@ class AdminPhp
 
     /**
      * Whether the request is made by an admin user the admin would let in: logged in with
-     * its guard, not deactivated, done with two-factor authentication, accepted by the auth()
+     * its guard and their current password, not deactivated, done with two-factor authentication, accepted by the auth()
      * callback. For the pages of the site.
      */
     public function canAccess(Request $request): bool
@@ -100,6 +101,7 @@ class AdminPhp
         return $user !== null
             && $user->isActive()
             && ! $user->mustTurnOnTwoFactor()
+            && (! $request->hasSession() || app(PasswordMark::class)->isCurrent($request, $user))
             && (! $user->hasTwoFactor() || ($request->hasSession() && app(TwoFactor::class)->isPassed($request, $user)))
             && $this->check($request);
     }

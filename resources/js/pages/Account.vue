@@ -28,7 +28,11 @@ const currentPassword = ref('')
 const newPassword = ref('')
 const newPasswordConfirmation = ref('')
 const passwordErrors = ref<ValidationErrors>({})
+const revokeTokens = ref(false)
 const isSavingPassword = ref(false)
+
+/** Counts the times all access keys were revoked at once: their card then starts again, without them. */
+const tokenRevocations = ref(0)
 
 const toast = useToast()
 
@@ -99,9 +103,15 @@ async function savePassword(): Promise<void> {
                 current_password: currentPassword.value,
                 password: newPassword.value,
                 password_confirmation: newPasswordConfirmation.value,
+                revokeTokens: revokeTokens.value,
             }),
         )
 
+        if (revokeTokens.value) {
+            tokenRevocations.value++
+        }
+
+        revokeTokens.value = false
         currentPassword.value = ''
         newPassword.value = ''
         newPasswordConfirmation.value = ''
@@ -173,6 +183,14 @@ async function savePassword(): Promise<void> {
                         <UiInput v-model="newPasswordConfirmation" type="password" autocomplete="new-password" minlength="8" required />
                     </UiField>
 
+                    <label v-if="config.mcp" class="flex items-start gap-2.5">
+                        <input v-model="revokeTokens" type="checkbox" class="mt-0.5 flex-none" />
+                        <span class="flex flex-col gap-0.5">
+                            <span class="text-sm font-medium text-ink">{{ t('account.two_factor.revoke_tokens') }}</span>
+                            <small class="text-xs text-faint">{{ t('account.password.revoke_tokens_hint') }}</small>
+                        </span>
+                    </label>
+
                     <p v-if="passwordErrors.form" class="field-error" role="alert">{{ passwordErrors.form[0] }}</p>
 
                     <div class="flex gap-2">
@@ -181,9 +199,9 @@ async function savePassword(): Promise<void> {
                 </form>
             </UiCard>
 
-            <TwoFactorCard />
+            <TwoFactorCard @tokens-revoked="tokenRevocations++" />
 
-            <AccessTokensCard v-if="config.mcp" :mcp="config.mcp" />
+            <AccessTokensCard :key="tokenRevocations" v-if="config.mcp" :mcp="config.mcp" />
         </div>
 
     </main>

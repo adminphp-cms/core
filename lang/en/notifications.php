@@ -20,6 +20,12 @@ return [
         'expires' => 'This link is valid for :minutes minutes.',
         'ignore' => 'If you did not ask for this, ignore this email: your password stays the same.',
     ],
+    'tokens_revoked' => [
+        'subject' => 'Your AI assistants were disconnected',
+        'intro' => 'A new password was chosen for your :app admin account with a “forgotten password” link. To be safe, all your access keys were revoked.',
+        'names' => 'Revoked keys: :names.',
+        'next' => 'Create new ones under “My account”. If it was not you, change your password and the one of your mailbox, and tell an administrator.',
+    ],
     'two_factor' => [
         'not_you' => 'If it was not you, change your password and tell an administrator.',
         'enabled' => [

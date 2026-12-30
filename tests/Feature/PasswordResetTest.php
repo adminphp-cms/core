@@ -1,7 +1,9 @@
 <?php
 
 use AdminPhp\AdminPhp;
+use AdminPhp\Models\AccessToken;
 use AdminPhp\Models\User;
+use AdminPhp\Notifications\AccessTokensRevokedNotification;
 use AdminPhp\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -86,4 +88,43 @@ it('refuses a wrong token, a short password and a deactivated user', function ()
     $this->postJson('/admin/api/password/reset', $payload)->assertJsonValidationErrors(['token']);
 
     $this->assertGuest('adminphp');
+});
+
+it('revokes the access tokens of the user after a forgotten password, and tells them', function () {
+    $user = User::factory()->create(['email' => 'lea@example.com']);
+    $plainTextToken = AccessToken::issue($user, 'Claude')['plainTextToken'];
+    AccessToken::issue(User::factory()->create(), 'Other');
+    $token = app(AdminPhp::class)->passwordBroker()->createToken($user);
+    $payload = ['token' => $token, 'email' => 'lea@example.com', 'password' => 'new-secret-password', 'password_confirmation' => 'new-secret-password'];
+
+    $this->postJson('/admin/api/password/reset', [...$payload, 'token' => 'wrong'])->assertUnprocessable();
+    expect($user->accessTokens()->count())->toBe(1);
+
+    $this->postJson('/admin/api/password/reset', $payload)->assertOk();
+
+    expect(AccessToken::query()->pluck('name')->all())->toBe(['Other'])
+        ->and(AccessToken::findByPlainText($plainTextToken))->toBeNull();
+    Notification::assertSentTo($user, AccessTokensRevokedNotification::class, function ($notification) use ($user) {
+        return str_contains(implode(' ', $notification->toMail($user)->introLines), 'Claude');
+    });
+});
+
+it('sends no email about access tokens to a user who had none in use', function () {
+    $user = User::factory()->create(['email' => 'lea@example.com']);
+    AccessToken::issue($user, 'Old')['accessToken']->update(['expires_at' => now()->subDay()]);
+    $token = app(AdminPhp::class)->passwordBroker()->createToken($user);
+
+    $this->postJson('/admin/api/password/reset', ['token' => $token, 'email' => 'lea@example.com', 'password' => 'new-secret-password', 'password_confirmation' => 'new-secret-password'])->assertOk();
+
+    Notification::assertNotSentTo($user, AccessTokensRevokedNotification::class);
+});
+
+it('keeps the access tokens made for an invited user', function () {
+    $user = User::factory()->invited()->create(['email' => 'lea@example.com']);
+    AccessToken::issue($user, 'Claude');
+    $token = app(AdminPhp::class)->passwordBroker(AdminPhp::INVITATION_BROKER)->createToken($user);
+
+    $this->postJson('/admin/api/password/reset', ['token' => $token, 'email' => 'lea@example.com', 'password' => 'new-secret-password', 'password_confirmation' => 'new-secret-password', 'invitation' => true])->assertOk();
+
+    expect($user->accessTokens()->count())->toBe(1);
 });

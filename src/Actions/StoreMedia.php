@@ -6,7 +6,10 @@ use AdminPhp\AdminPhp;
 use AdminPhp\Jobs\GenerateMediaVariantsJob;
 use AdminPhp\Models\Media;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use League\Flysystem\FilesystemException;
 
 /**
  * Adds an uploaded image to the media library. The file gets a random name on the
@@ -20,10 +23,13 @@ class StoreMedia
         protected ReadImageDimensions $readImageDimensions,
     ) {}
 
+    /**
+     * @throws ValidationException When the disk refuses the file: no media is added.
+     */
     public function handle(UploadedFile $file): Media
     {
         $disk = (string) config('adminphp.media.disk', 'public');
-        $path = $file->storeAs((string) config('adminphp.media.directory', 'adminphp'), $this->fileName($file), $disk);
+        $path = $this->store($file, $disk);
 
         [$width, $height] = $this->readImageDimensions->handle($file->getRealPath());
 
@@ -41,6 +47,32 @@ class StoreMedia
         GenerateMediaVariantsJob::dispatch($media);
 
         return $media;
+    }
+
+    /**
+     * Writes the file on the disk and gives its path. A disk without the "throw" option, the
+     * default of Laravel, only answers false when it fails.
+     *
+     * @throws ValidationException
+     */
+    protected function store(UploadedFile $file, string $disk): string
+    {
+        $exception = null;
+
+        try {
+            $path = $file->storeAs((string) config('adminphp.media.directory', 'adminphp'), $this->fileName($file), $disk);
+        } catch (FilesystemException $exception) {
+            $path = false;
+        }
+
+        if ($path === false) {
+            $reason = $exception?->getMessage() ?? "set 'throw' => true on this disk to know why";
+            Log::error("AdminPhp could not store a file on the disk [{$disk}]: {$reason}", array_filter(['exception' => $exception]));
+
+            throw ValidationException::withMessages(['file' => $this->adminPhp->trans('messages.media.not_stored')]);
+        }
+
+        return $path;
     }
 
     /**

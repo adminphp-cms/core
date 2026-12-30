@@ -10,7 +10,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Creates a block for the Blocks fields, as php artisan adminphp:make:block does, in app/AdminPhp/Blocks. Then write its fields in form(), allow it in a Blocks field and render it on the site.')]
+#[Description('Creates a block for the Blocks fields, as php artisan adminphp:make:block does, its class in app/AdminPhp/Blocks and its view on the site, and returns the path of both. An existing view is kept unless forced. Then write its fields in form(), show them in the view and allow the block in a Blocks field.')]
 class MakeBlockTool extends Tool
 {
     protected string $name = 'make-block';
@@ -41,7 +41,7 @@ class MakeBlockTool extends Tool
     {
         return [
             'name' => $schema->string()->description('Block class name, e.g. Gallery (makes GalleryBlock, stored with the type "gallery").')->required(),
-            'force' => $schema->boolean()->description('Overwrite the block when it exists.'),
+            'force' => $schema->boolean()->description('Overwrite the block and its view when they exist.'),
         ];
     }
 }

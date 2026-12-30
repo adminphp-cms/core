@@ -295,7 +295,7 @@ its `$description`.
 
 A `Blocks` field offers three blocks out of the box: `TextBlock` (`body`), `ImageBlock` (`image`, `alt`,
 `caption`) and `QuoteBlock` (`quote`, `author`), of `AdminPhp\Blocks`. Make your own with
-`php artisan adminphp:make:block Gallery`, and list the blocks to offer with `allow()`:
+`php artisan adminphp:make:block Gallery`, which creates its class and its view, and list the blocks to offer with `allow()`:
 
 ```php
 Blocks::make('content')->allow([...Blocks::DEFAULTS, GalleryBlock::class]),
@@ -437,7 +437,7 @@ Changing the disk applies to new files: the ones already in the library stay on 
 | `adminphp:install` | Publish the config, migrations and admin assets, then migrate |
 | `adminphp:user` | Create an admin user |
 | `adminphp:make:module` | Create a module with its model and migration, declared in `routes/adminphp.php` |
-| `adminphp:make:block` | Create a block |
+| `adminphp:make:block` | Create a block with its view |
 | `adminphp:media:regenerate` | Make the responsive copies of the images again |
 | `adminphp:media:sync-usages` | Record again which contents use each file of the library |
 

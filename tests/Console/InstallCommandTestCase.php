@@ -7,7 +7,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
 
 /**
- * Points the app, config, database, public and admin routes paths to a temporary skeleton, set before the
+ * Points the app, config, database, public, views and admin routes paths to a temporary skeleton, set before the
  * providers boot so the publishable paths of the package resolve inside it.
  */
 abstract class InstallCommandTestCase extends TestCase
@@ -20,7 +20,7 @@ abstract class InstallCommandTestCase extends TestCase
 
         $this->skeletonPath = sys_get_temp_dir().'/adminphp-install-'.Str::random(8);
 
-        foreach (['app', 'config', 'database/migrations', 'public'] as $directory) {
+        foreach (['app', 'config', 'database/migrations', 'public', 'resources/views'] as $directory) {
             (new Filesystem)->ensureDirectoryExists("{$this->skeletonPath}/{$directory}");
         }
 
@@ -28,6 +28,7 @@ abstract class InstallCommandTestCase extends TestCase
         $app->useConfigPath("{$this->skeletonPath}/config");
         $app->useDatabasePath("{$this->skeletonPath}/database");
         $app->usePublicPath("{$this->skeletonPath}/public");
+        $app['config']->set('view.paths', ["{$this->skeletonPath}/resources/views"]);
         $app['config']->set('adminphp.routes', "{$this->skeletonPath}/routes/adminphp.php");
     }
 

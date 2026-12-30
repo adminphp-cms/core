@@ -13,6 +13,10 @@ return [
         'updated_at_column' => 'Updated',
         'settings_title' => 'Settings',
     ],
+    'session' => [
+        'failed' => 'This email and password do not match any account.',
+        'throttled' => 'Too many login attempts. Try again in :count second.|Too many login attempts. Try again in :count seconds.',
+    ],
     'account' => [
         'wrong_current_password' => 'The current password is incorrect.',
     ],

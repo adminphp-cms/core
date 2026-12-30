@@ -60,6 +60,26 @@ it('throttles repeated failed logins', function () {
     $this->assertGuest('adminphp');
 });
 
+it('explains a refused login in the language of the admin, whatever the one of the site', function (string $locale, string $failed, string $throttled) {
+    config(['adminphp.locale' => $locale]);
+    $this->freezeTime();
+    User::factory()->create(['email' => 'claire@example.com']);
+    $attempt = fn () => $this->postJson('/admin/api/session', ['email' => 'claire@example.com', 'password' => 'wrong-password']);
+
+    foreach (range(1, 5) as $ignored) {
+        $attempt()->assertUnprocessable()->assertJsonPath('errors.email.0', $failed);
+    }
+
+    $attempt()->assertTooManyRequests()->assertJsonPath('errors.email.0', $throttled);
+
+    $this->travel(59)->seconds();
+
+    expect($attempt()->assertTooManyRequests()->json('errors.email.0'))->toContain('1 second')->not->toContain('1 seconds', '1 secondes');
+})->with([
+    'French' => ['fr', 'Cet email et ce mot de passe ne correspondent à aucun compte.', 'Trop de tentatives de connexion. Réessayez dans 60 secondes.'],
+    'English' => ['en', 'This email and password do not match any account.', 'Too many login attempts. Try again in 60 seconds.'],
+]);
+
 it('keeps site users out of the admin', function () {
     $this->actingAs(User::factory()->create(), 'web');
 

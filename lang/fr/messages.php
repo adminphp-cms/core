@@ -13,6 +13,10 @@ return [
         'updated_at_column' => 'Modifié',
         'settings_title' => 'Réglages',
     ],
+    'session' => [
+        'failed' => 'Cet email et ce mot de passe ne correspondent à aucun compte.',
+        'throttled' => 'Trop de tentatives de connexion. Réessayez dans :count seconde.|Trop de tentatives de connexion. Réessayez dans :count secondes.',
+    ],
     'account' => [
         'wrong_current_password' => 'Le mot de passe actuel est incorrect.',
     ],

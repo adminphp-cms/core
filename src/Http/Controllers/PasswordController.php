@@ -4,7 +4,9 @@ namespace AdminPhp\Http\Controllers;
 
 use AdminPhp\AdminPhp;
 use AdminPhp\Auth\TwoFactor;
+use AdminPhp\Models\AccessToken;
 use AdminPhp\Models\User;
+use AdminPhp\Notifications\AccessTokensRevokedNotification;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Http\JsonResponse;
@@ -75,6 +77,10 @@ class PasswordController
         // The password was changed on another instance of the user.
         $user->refresh();
 
+        if ($broker === AdminPhp::PASSWORD_BROKER) {
+            $this->revokeAccessTokens($user);
+        }
+
         if ($user->hasTwoFactor()) {
             return $this->twoFactor->challenge($request, $user);
         }
@@ -87,6 +93,25 @@ class PasswordController
             'data' => $user->toAdminArray(),
             'csrfToken' => $request->session()->token(),
         ]);
+    }
+
+    /**
+     * A forgotten password may be one somebody else changed: the access tokens they made with the
+     * account must not outlive it.
+     */
+    protected function revokeAccessTokens(User $user): void
+    {
+        $names = $user->accessTokens()->get()
+            ->reject(fn (AccessToken $accessToken): bool => $accessToken->isExpired())
+            ->pluck('name')
+            ->all();
+
+        $user->accessTokens()->delete();
+
+        if ($names !== []) {
+            // A mail server that does not answer must not keep the user from logging in.
+            rescue(fn () => $user->notify(new AccessTokensRevokedNotification($names)));
+        }
     }
 
     protected function invalidLinkMessage(): string

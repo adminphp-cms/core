@@ -49,6 +49,7 @@ class AccountController
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
+            'revokeTokens' => ['boolean'],
         ]);
 
         $this->ensureCurrentPassword($user, $validated['current_password']);
@@ -56,6 +57,10 @@ class AccountController
         // A new remember token signs out the "stay logged in" cookies of other browsers.
         $user->forceFill(['password' => $validated['password']])->setRememberToken(Str::random(60));
         $user->save();
+
+        if ($request->boolean('revokeTokens')) {
+            $user->accessTokens()->delete();
+        }
 
         $request->session()->regenerate();
 

@@ -31,6 +31,7 @@ return [
         'new_hint' => '8 characters minimum.',
         'confirm' => 'Confirm new password',
         'mismatch' => 'The two passwords do not match.',
+        'revoke_tokens_hint' => 'AI assistants otherwise keep their access. Revoke their keys if you think your account was compromised.',
         'submit' => 'Change password',
         'saved' => 'Password changed',
     ],

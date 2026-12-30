@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError } from '../api'
 import BrandLogo from '../components/BrandLogo.vue'
 import TwoFactorForm from '../components/TwoFactorForm.vue'
+import { config } from '../config'
 import { t } from '../i18n'
 import { useSessionStore } from '../stores/session'
 import UiButton from '../components/ui/UiButton.vue'
@@ -81,6 +82,7 @@ async function submit(): Promise<void> {
             <h1>{{ isInvitation ? t('auth.choose_password.title_invitation') : t('auth.choose_password.title_reset') }}</h1>
             <p class="login-lead">
                 {{ isInvitation ? t('auth.choose_password.lead_invitation') : t('auth.choose_password.lead_reset') }}
+                <template v-if="!isInvitation && config.mcp">{{ t('auth.choose_password.revokes_tokens') }}</template>
             </p>
 
             <label class="login-field">

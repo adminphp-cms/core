@@ -31,6 +31,7 @@ return [
         'new_hint' => '8 caractères minimum.',
         'confirm' => 'Confirmer le nouveau mot de passe',
         'mismatch' => 'Les deux mots de passe ne sont pas identiques.',
+        'revoke_tokens_hint' => 'Les assistants IA gardent sinon leur accès. Révoquez leurs clés si vous pensez que votre compte a été compromis.',
         'submit' => 'Changer le mot de passe',
         'saved' => 'Mot de passe changé',
     ],

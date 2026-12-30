@@ -1,5 +1,6 @@
 <?php
 
+use AdminPhp\Models\AccessToken;
 use AdminPhp\Models\User;
 use Illuminate\Support\Facades\Hash;
 
@@ -65,4 +66,19 @@ it('lets editors manage their own account', function () {
 it('keeps guests out of the account endpoints', function () {
     $this->putJson('/admin/api/account', ['name' => 'X', 'email' => 'x@example.com'])->assertUnauthorized();
     $this->putJson('/admin/api/account/password', [])->assertUnauthorized();
+});
+
+it('keeps the access tokens when the password changes, unless asked to revoke them', function () {
+    $user = User::factory()->create(['password' => 'secret-password']);
+    AccessToken::issue($user, 'Claude');
+    AccessToken::issue(User::factory()->create(), 'Other');
+    $this->actingAs($user, 'adminphp');
+    $change = fn (string $from, string $to, array $more = []) => $this->putJson('/admin/api/account/password', ['current_password' => $from, 'password' => $to, 'password_confirmation' => $to, ...$more]);
+
+    $change('secret-password', 'second-password')->assertOk();
+    $change('wrong-password', 'third-password', ['revokeTokens' => true])->assertUnprocessable();
+    expect($user->accessTokens()->count())->toBe(1);
+
+    $change('second-password', 'third-password', ['revokeTokens' => true])->assertOk();
+    expect(AccessToken::query()->pluck('name')->all())->toBe(['Other']);
 });

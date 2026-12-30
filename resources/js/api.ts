@@ -138,7 +138,7 @@ export const api = {
     updateAccount: (values: { name: string; email: string; current_password?: string }) =>
         request<{ data: AdminUser }>('PUT', 'account', values).then((response) => response.data),
 
-    updatePassword: (values: { current_password: string; password: string; password_confirmation: string }) =>
+    updatePassword: (values: { current_password: string; password: string; password_confirmation: string; revokeTokens: boolean }) =>
         request<{ data: AdminUser }>('PUT', 'account/password', values).then((response) => response.data),
 
     twoFactor: () => request<{ data: { enabled: boolean; recoveryCodesLeft: number } }>('GET', 'account/two-factor').then((response) => response.data),

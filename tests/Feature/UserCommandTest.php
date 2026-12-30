@@ -4,6 +4,9 @@ use AdminPhp\Enums\UserRole;
 use AdminPhp\Models\User;
 use Illuminate\Support\Facades\Hash;
 
+// Rolling the migrations back at the end of a test asks for a confirmation in production.
+afterEach(fn () => app()->detectEnvironment(fn (): string => 'testing'));
+
 it('creates an admin user', function () {
     $this->artisan('adminphp:user', ['email' => 'claire@example.com', '--name' => 'Claire', '--password' => 'secret-password'])
         ->assertSuccessful();

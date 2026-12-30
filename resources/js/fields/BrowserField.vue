@@ -75,12 +75,12 @@ function errorAt(index: number): string | null {
     return editor.errorFor(`${props.path}.${index}.id`) ?? editor.errorFor(`${props.path}.${index}.type`)
 }
 
-const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
+const toolButtonClass = 'grid size-6 place-items-center rounded-sm border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
 </script>
 
 <template>
     <div class="flex flex-col gap-2.5">
-        <ul v-if="references.length" class="overflow-hidden rounded-lg border border-ring-control bg-surface">
+        <ul v-if="references.length" class="overflow-hidden rounded-md border border-ring-control bg-surface">
             <li
                 v-for="(reference, index) in references"
                 :key="referenceKey(reference)"

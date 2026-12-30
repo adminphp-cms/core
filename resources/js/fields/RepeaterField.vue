@@ -87,7 +87,7 @@ function hasErrors(index: number): boolean {
     return Object.keys(editor.errors).some((key) => key.startsWith(prefix))
 }
 
-const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
+const toolButtonClass = 'grid size-6 place-items-center rounded-sm border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
 </script>
 
 <template>
@@ -95,7 +95,7 @@ const toolButtonClass = 'grid size-6 place-items-center rounded-[6px] border-non
         <section
             v-for="(item, index) in items"
             :key="item.id"
-            class="group/item rounded-lg border bg-surface transition-[border-color]"
+            class="group/item rounded-md border bg-surface transition-[border-color]"
             :class="hasErrors(index) ? 'border-danger' : 'border-ring-control'"
         >
             <header class="flex h-10 items-center gap-1 pr-2 pl-1.5" :class="{ 'border-b border-line': !foldedIds.has(item.id) }">

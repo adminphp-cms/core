@@ -229,10 +229,10 @@ onMounted(async () => {
 onBeforeUnmount(() => editor.value?.destroy())
 
 const frameClass =
-    'rounded-lg border border-ring-control bg-surface transition-[border-color] focus-within:border-brand focus-within:outline-3 focus-within:outline-offset-0 focus-within:outline-brand-soft'
+    'rounded-md border border-ring-control bg-surface transition-[border-color] focus-within:border-brand focus-within:outline-3 focus-within:outline-offset-0 focus-within:outline-brand-soft'
 /** Drawn as the text it holds, like a bare text input: a soft background on hover and focus. */
 const bareFrameClass = 'relative -mx-2 rounded-sm px-2 transition-[background] hover:not-focus-within:bg-hover focus-within:bg-accent-soft'
-const toolbarClass = 'flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-line bg-sunken px-1.5 py-1.25'
+const toolbarClass = 'flex flex-wrap items-center gap-0.5 rounded-t-md border-b border-line bg-sunken px-1.5 py-1.25'
 
 /** Clicking a tool keeps the focus in the text, so the tools stay where they are. */
 function keepFocus(event: MouseEvent): void {
@@ -242,7 +242,7 @@ function keepFocus(event: MouseEvent): void {
 }
 
 const toolButtonClass = [
-    'inline-grid size-7 place-items-center rounded-[7px] border-none bg-transparent p-0 text-muted',
+    'inline-grid size-7 place-items-center rounded-sm border-none bg-transparent p-0 text-muted',
     'transition-[background,color] aria-pressed:bg-brand-soft aria-pressed:text-brand',
     'hover:not-disabled:not-aria-pressed:bg-nav-hover hover:not-disabled:not-aria-pressed:text-ink',
 ]
@@ -314,7 +314,7 @@ const toolButtonClass = [
         </div>
         </Teleport>
 
-        <form v-if="linkUrl !== null" :class="bare ? 'mb-2 flex gap-1.5 rounded-lg border border-line bg-sunken p-1.5' : 'flex gap-1.5 border-b border-line p-1.5'" @submit.prevent="applyLink">
+        <form v-if="linkUrl !== null" :class="bare ? 'mb-2 flex gap-1.5 rounded-md border border-line bg-sunken p-1.5' : 'flex gap-1.5 border-b border-line p-1.5'" @submit.prevent="applyLink">
             <input
                 ref="linkInput"
                 class="h-8 min-w-0 flex-1 rounded-md border border-ring-control bg-surface px-2.5 text-ink focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand-soft max-md:text-lg"

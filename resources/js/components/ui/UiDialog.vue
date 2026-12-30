@@ -50,7 +50,7 @@ defineExpose({ close })
 <template>
     <dialog
         ref="dialog"
-        class="m-auto max-h-[calc(100vh-48px)] rounded-2xl border border-ring-card bg-surface p-0 text-ink [box-shadow:var(--popover-shadow)] backdrop:bg-[rgba(9,9,11,0.32)] backdrop:[backdrop-filter:blur(2px)] open:animate-[pop-in_180ms_var(--ease-snappy)]"
+        class="m-auto max-h-[calc(100vh-48px)] rounded-lg border border-ring-card bg-surface p-0 text-ink [box-shadow:var(--popover-shadow)] backdrop:bg-[rgba(9,9,11,0.32)] backdrop:[backdrop-filter:blur(2px)] open:animate-[pop-in_180ms_var(--ease-snappy)]"
         :class="{ 'w-[min(520px,calc(100vw-32px))]': !width }"
         :style="widthStyle"
         :aria-labelledby="titleId ?? generatedTitleId"

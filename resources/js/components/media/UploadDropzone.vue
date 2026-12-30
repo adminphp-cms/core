@@ -68,7 +68,7 @@ function onPick(event: Event): void {
 /**
  * The compact variant sits in a row inside the media picker, the regular one is a centred block.
  */
-const layoutClasses = computed(() => (props.compact ? 'flex-row justify-start gap-3 rounded-lg px-4 py-3.5 text-left' : 'flex-col gap-1.5 rounded-xl px-5 py-7 text-center'))
+const layoutClasses = computed(() => (props.compact ? 'flex-row justify-start gap-3 rounded-lg px-4 py-3.5 text-left' : 'flex-col gap-1.5 rounded-lg px-5 py-7 text-center'))
 
 const stateClasses = computed(() => (isDragging.value ? 'border-brand bg-brand-soft' : 'border-ring-control bg-surface hover:border-icon'))
 

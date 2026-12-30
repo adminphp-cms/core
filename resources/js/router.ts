@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { handleUnauthorized } from './api'
 import { config } from './config'
+import { animatePageChanges } from './pageTransition'
 import Home from './pages/Home.vue'
 import Account from './pages/Account.vue'
 import ChoosePassword from './pages/ChoosePassword.vue'
@@ -76,6 +77,8 @@ router.beforeEach(async (to) => {
 
     return to.meta.requiresSettingsManagement && !(session.user.canManageSettings && config.hasSettings) ? { name: 'home' } : true
 })
+
+animatePageChanges(router)
 
 handleUnauthorized(async () => {
     const session = useSessionStore()

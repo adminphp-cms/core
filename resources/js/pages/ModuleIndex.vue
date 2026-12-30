@@ -267,7 +267,7 @@ async function reorder(placements: ItemPlacement[]): Promise<void> {
 const cardTitle = computed(() => tc('listing.items_count', meta.value?.total ?? 0))
 
 const tabClass = 'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-[background,color]'
-const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-ink focus-visible:text-ink'
+const headerButtonClass = 'inline-flex items-center gap-1 rounded-sm hover:text-ink focus-visible:text-ink'
 </script>
 
 <template>
@@ -353,7 +353,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                     <template v-else-if="isNarrow && items.length > 0">
                         <div v-if="isSelectable || sortableColumns.length > 0" class="flex items-center gap-3 border-b border-line bg-sunken px-4 py-2 text-sm text-muted">
                             <label v-if="isSelectable" class="flex flex-none items-center gap-2 py-1.5">
-                                <input type="checkbox" class="size-4.5 accent-[var(--brand)]" :checked="isAllSelected" @change="toggleAll" />
+                                <input type="checkbox" class="size-4.5" :checked="isAllSelected" @change="toggleAll" />
                                 {{ t('listing.select_all') }}
                             </label>
                             <select
@@ -378,7 +378,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                             <thead>
                                 <tr>
                                     <th v-if="isSelectable" class="w-10">
-                                        <input type="checkbox" class="size-4 accent-[var(--brand)]" :checked="isAllSelected" :aria-label="t('listing.select_all')" @change="toggleAll" />
+                                        <input type="checkbox" class="size-4" :checked="isAllSelected" :aria-label="t('listing.select_all')" @change="toggleAll" />
                                     </th>
                                     <th
                                         v-for="column in columns"
@@ -401,7 +401,7 @@ const headerButtonClass = 'inline-flex items-center gap-1 rounded-xs hover:text-
                                     <td v-if="isSelectable" class="relative z-10 w-10">
                                         <input
                                             type="checkbox"
-                                            class="size-4 accent-[var(--brand)]"
+                                            class="size-4"
                                             :checked="selectedIds.includes(item.id)"
                                             :aria-label="t('listing.select_item', { title: item.title })"
                                             @change="toggleSelected(item.id)"

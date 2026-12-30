@@ -38,7 +38,7 @@ const themeOptions: { value: ThemePreference; label: string; icon: string }[] = 
 ]
 
 const themeButtonClass = [
-    'flex h-full items-center gap-1.5 rounded-[7px] border border-transparent px-3',
+    'flex h-full items-center gap-1.5 rounded-sm border border-transparent px-3',
     'text-sm font-medium text-muted transition-[background,color]',
     'hover:not-aria-pressed:text-ink aria-pressed:border-ring-control aria-pressed:bg-surface aria-pressed:text-strong',
 ]

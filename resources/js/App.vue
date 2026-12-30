@@ -59,16 +59,14 @@ const initials = computed(() => initialsOf(session.user?.name ?? ''))
 
 /** Utilities shared by every sidebar link; the current page is the one with `aria-current`. */
 const navLinkClasses = [
-    'group flex h-8.5 items-center justify-between gap-2 rounded-sm px-2.5 font-medium text-muted no-underline',
+    'nav-link group relative isolate flex h-9 items-center justify-between gap-2 rounded-md px-2.5 font-medium text-muted no-underline',
     'transition-[background,color] hover:not-aria-[current=page]:bg-nav-hover hover:not-aria-[current=page]:text-ink',
-    'aria-[current=page]:bg-brand-solid aria-[current=page]:text-white max-md:h-11',
+    'aria-[current=page]:text-white max-md:h-11',
 ]
 const navLabelClasses = 'inline-flex min-w-0 items-center gap-2.5'
-const navIconClasses = 'text-icon transition-[color] group-hover:group-not-aria-[current=page]:text-muted group-aria-[current=page]:text-white'
-const navCountClasses = [
-    'min-w-5.5 rounded-[999px] bg-accent-soft px-1.5 py-px text-center text-xs font-medium text-muted tabular-nums',
-    'group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-white',
-]
+const navIconClasses = 'text-icon transition-[color] group-hover:group-not-aria-[current=page]:text-muted group-aria-[current=page]:text-brand'
+const navCountClasses =
+    'min-w-5.5 rounded-full bg-accent-soft px-1.5 py-px text-center text-xs font-medium text-muted tabular-nums'
 const navGroupClasses = 'flex flex-col gap-0.5'
 const navHeadingClasses = 'mb-1.5 px-2.5 text-xs font-medium text-faint'
 
@@ -106,7 +104,7 @@ async function logout(): Promise<void> {
             id="main-navigation"
             ref="sidebar"
             v-show="!editor.isPreviewBeside"
-            class="sidebar sticky top-0 flex h-screen flex-col text-ink max-md:fixed max-md:left-0 max-md:z-50 max-md:h-dvh max-md:w-[min(300px,85vw)] max-md:duration-200 max-md:ease-out motion-reduce:transition-none"
+            class="sidebar is-frame sticky top-0 z-10 flex h-screen flex-col text-ink max-md:fixed max-md:left-0 max-md:z-50 max-md:h-dvh max-md:w-[min(300px,85vw)] max-md:duration-200 max-md:ease-out motion-reduce:transition-none"
             :class="isDrawerOpen ? 'max-md:transition-[translate]' : 'max-md:invisible max-md:-translate-x-full max-md:transition-[translate,visibility]'"
             @keydown.esc="isDrawerShown && closeDrawer()"
         >
@@ -123,7 +121,7 @@ async function logout(): Promise<void> {
                     :href="config.siteUrl"
                     target="_blank"
                     rel="noopener"
-                    class="ml-auto inline-flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-xs font-medium text-muted no-underline transition-colors hover:bg-nav-hover hover:text-ink"
+                    class="ml-auto inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-xs font-medium text-muted no-underline transition-colors hover:bg-nav-hover hover:text-ink"
                     :title="t('common.nav.view_site_title')"
                 >
                     {{ t('common.nav.view_site') }} <UiIcon name="external-link" :size="12" />

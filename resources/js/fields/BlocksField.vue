@@ -406,11 +406,11 @@ onBeforeUnmount(() => {
 })
 
 const frameClass = (isSelected: boolean): string[] => [
-    'relative -mx-4 rounded-lg border px-4 py-2.5 transition-[border-color,box-shadow] duration-150',
+    'relative -mx-4 rounded-md border px-4 py-2.5 transition-[border-color,box-shadow] duration-150',
     isSelected ? 'border-brand-ring ring-3 ring-brand-soft' : 'border-transparent group-hover/block:border-line',
 ]
 const toolbarClass = 'absolute -top-9 left-0 z-10 flex h-8 items-center gap-0.5 rounded-md border border-ring-card bg-surface px-1 shadow-popover'
-const toolButtonClass = 'grid size-7 place-items-center rounded-[6px] border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
+const toolButtonClass = 'grid size-7 place-items-center rounded-sm border-none text-icon hover:not-disabled:bg-nav-hover hover:not-disabled:text-ink disabled:opacity-40'
 const gapButtonClass = [
     'relative z-1 grid size-6 place-items-center rounded-full border-none bg-brand text-white shadow-popover transition-opacity duration-150',
     'opacity-0 group-hover/gap:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 max-md:opacity-100',
@@ -462,7 +462,7 @@ const gapButtonClass = [
 
                         <div :class="frameClass(selectedId === block.id)">
                             <div v-if="selectedId === block.id" :class="toolbarClass" role="toolbar" @mousedown="keepFocus" :aria-label="t('blocks.editor.toolbar', { title: schemasByType[block.type]?.title ?? block.type })">
-                                <span data-handle class="grid size-7 cursor-grab place-items-center rounded-[6px] text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing" :title="t('blocks.editor.drag')">
+                                <span data-handle class="grid size-7 cursor-grab place-items-center rounded-sm text-faint hover:bg-nav-hover hover:text-ink active:cursor-grabbing" :title="t('blocks.editor.drag')">
                                     <UiIcon name="grip-vertical" :size="14" />
                                 </span>
                                 <span class="flex items-center gap-1.5 pr-1.5 pl-1 text-xs font-medium text-ink">
@@ -518,7 +518,7 @@ const gapButtonClass = [
                 <!-- Appender: text starts a paragraph; "/" filters the menu of blocks ("/image"), Enter inserts. -->
                 <div class="relative mt-3" data-appender>
                     <label
-                        class="flex h-11 items-center gap-2 rounded-lg border border-dashed border-ring-hover px-3 text-muted transition-[border-color,background]
+                        class="flex h-11 items-center gap-2 rounded-md border border-dashed border-ring-hover px-3 text-muted transition-[border-color,background]
                             hover:border-brand-ring focus-within:border-brand-ring focus-within:bg-brand-soft"
                     >
                         <UiIcon name="plus" :size="15" />

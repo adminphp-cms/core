@@ -64,7 +64,7 @@ onMounted(() => searchInput.value?.focus())
 </script>
 
 <template>
-    <div class="w-72 rounded-lg border border-ring-card bg-surface p-1 shadow-popover animate-[pop-in_150ms_var(--ease-snappy)]" @mousedown.prevent>
+    <div class="w-72 rounded-md border border-ring-card bg-surface p-1 shadow-popover animate-[pop-in_150ms_var(--ease-snappy)]" @mousedown.prevent>
         <label v-if="hasOwnSearch" class="mb-1 flex h-9 items-center gap-2 border-b border-line px-2.5 text-icon" @mousedown.stop>
             <UiIcon name="search" :size="14" />
             <input

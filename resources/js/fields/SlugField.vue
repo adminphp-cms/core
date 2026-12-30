@@ -101,7 +101,7 @@ const canRegenerate = computed(() => suggestion.value !== '' && suggestion.value
             <button
                 v-if="canRegenerate"
                 type="button"
-                class="grid size-7 flex-none place-items-center rounded-[6px] border-none text-icon hover:bg-nav-hover hover:text-ink"
+                class="grid size-7 flex-none place-items-center rounded-sm border-none text-icon hover:bg-nav-hover hover:text-ink"
                 :title="t('fields.slug.regenerate')"
                 :aria-label="t('fields.slug.regenerate')"
                 @click="regenerate"

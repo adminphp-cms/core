@@ -36,7 +36,7 @@ const sizeClasses: Record<'md' | 'lg', string> = {
 }
 
 const classes = computed(() => [
-    'inline-flex items-center justify-center gap-1.5 rounded-md border px-3 leading-none font-medium whitespace-nowrap no-underline [transition:background_var(--press),color_var(--press),border-color_var(--press)] active:not-disabled:border-ring-control',
+    'inline-flex items-center justify-center gap-1.5 rounded-md border px-3 leading-none font-medium whitespace-nowrap no-underline [transition:background_var(--press),color_var(--press),border-color_var(--press),scale_var(--press)] active:not-disabled:scale-[0.98] active:not-disabled:border-ring-control',
     variantClasses[props.variant],
     sizeClasses[props.size],
 ])

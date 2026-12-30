@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
 
             <div class="flex items-center justify-between gap-3">
                 <label class="flex items-center gap-2 text-muted">
-                    <input v-model="remember" type="checkbox" class="accent-accent" />
+                    <input v-model="remember" type="checkbox" />
                     {{ t('auth.login.remember') }}
                 </label>
                 <RouterLink :to="{ name: 'password.forgot', query: email ? { email } : {} }" class="font-medium text-ink underline decoration-ring-hover underline-offset-3">{{ t('auth.login.forgot_link') }}</RouterLink>

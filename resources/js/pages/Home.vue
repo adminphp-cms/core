@@ -85,7 +85,7 @@ onMounted(async () => {
 
             <template v-else>
                 <!-- What was being written opens the page, as large as it will be read. -->
-                <section v-if="lead" aria-labelledby="to-resume" class="@container">
+                <section v-if="lead" aria-labelledby="to-resume" class="@container animate-[appear_240ms_ease-out]">
                     <h2 id="to-resume" class="sr-only">{{ t('dashboard.resume.title') }}</h2>
                     <div class="grid gap-x-10 gap-y-8" :class="others.length > 0 ? '@4xl:grid-cols-[minmax(0,1fr)_300px]' : ''">
                         <article class="group relative flex min-w-0 flex-col gap-5">
@@ -93,11 +93,11 @@ onMounted(async () => {
                                 v-if="lead.coverUrl"
                                 :src="lead.coverUrl"
                                 :srcset="lead.coverSrcset ?? undefined"
-                                sizes="(max-width: 760px) 100vw, 800px"
+                                sizes="(max-width: 760px) 100vw, 1100px"
                                 alt=""
-                                class="aspect-[2/1] w-full rounded-xs bg-accent-soft object-cover"
+                                class="aspect-[2/1] max-h-[56vh] w-full rounded-lg bg-accent-soft object-cover"
                             />
-                            <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4" :class="{ 'rounded-xs bg-surface px-8 pt-16 pb-8 shadow-(--page-shadow) max-md:px-5 max-md:pt-10 max-md:pb-5': !lead.coverUrl }">
+                            <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4" :class="{ 'rounded-lg bg-surface px-8 pt-16 pb-8 shadow-(--page-shadow) max-md:px-5 max-md:pt-10 max-md:pb-5': !lead.coverUrl }">
                                 <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-2">
                                     <RouterLink
                                         :to="editLocation(lead)"
@@ -116,8 +116,8 @@ onMounted(async () => {
                             <h3 class="mb-3 font-semibold text-strong">{{ t('dashboard.resume.others') }}</h3>
                             <ul class="flex flex-col gap-4">
                                 <li v-for="entry in others" :key="`${entry.module}:${entry.itemId}`" class="group relative flex items-start gap-3.5">
-                                    <img v-if="entry.coverUrl" :src="entry.coverUrl" alt="" class="h-16 w-24 flex-none rounded-xs bg-accent-soft object-cover" />
-                                    <span v-else class="grid h-16 w-24 flex-none place-items-center rounded-xs bg-surface text-icon" aria-hidden="true"><UiIcon :name="entry.icon" :size="20" /></span>
+                                    <img v-if="entry.coverUrl" :src="entry.coverUrl" alt="" class="h-16 w-24 flex-none rounded-md bg-accent-soft object-cover" />
+                                    <span v-else class="grid h-16 w-24 flex-none place-items-center rounded-lg bg-surface text-icon" aria-hidden="true"><UiIcon :name="entry.icon" :size="20" /></span>
                                     <div class="min-w-0 flex-1">
                                         <RouterLink :to="editLocation(entry)" class="stretched-link line-clamp-2 leading-[1.35] font-semibold text-strong no-underline group-hover:underline group-hover:underline-offset-3">{{ entry.title }}</RouterLink>
                                         <p class="mt-1 text-sm text-muted">{{ t(`dashboard.resume.${entry.state}`) }}</p>
@@ -128,7 +128,7 @@ onMounted(async () => {
                     </div>
                 </section>
 
-                <section v-else-if="isResumeLoaded && creatableModules.length > 0" class="flex flex-col gap-5 rounded-xs bg-surface px-8 pt-16 pb-8 shadow-(--page-shadow) max-md:px-5 max-md:pt-10 max-md:pb-5">
+                <section v-else-if="isResumeLoaded && creatableModules.length > 0" class="flex animate-[appear_240ms_ease-out] flex-col gap-5 rounded-lg bg-surface px-8 pt-16 pb-8 shadow-(--page-shadow) max-md:px-5 max-md:pt-10 max-md:pb-5">
                     <h2 class="text-5xl leading-[1.08] font-bold tracking-[-0.035em] text-balance text-strong max-md:text-3xl">{{ t('dashboard.resume.start') }}</h2>
                     <div class="flex flex-wrap gap-2">
                         <UiButton v-for="module in creatableModules" :key="module.name" size="lg" :to="{ name: 'module.create', params: { module: module.name } }" :aria-label="t('dashboard.modules.create_in', { module: module.title })">

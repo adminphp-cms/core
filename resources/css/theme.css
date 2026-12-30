@@ -63,12 +63,9 @@
     --text-5xl: 42px;
 
     --radius-*: initial;
-    --radius-xs: 4px;
     --radius-sm: 8px;
     --radius-md: 10px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
-    --radius-2xl: 20px;
+    --radius-lg: 16px;
 
     --shadow-*: initial;
     --shadow-popover: var(--popover-shadow);

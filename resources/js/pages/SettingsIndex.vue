@@ -36,7 +36,7 @@ useSaveShortcut(() => {
 const hasTranslatableField = () => schema.value?.fields.some((field) => field.translatable) ?? false
 
 const localeButtonClass = [
-    'flex items-center gap-1.5 rounded-[7px] border border-transparent px-2.5',
+    'flex items-center gap-1.5 rounded-sm border border-transparent px-2.5',
     'text-xs font-semibold tracking-[0.03em] text-muted transition-[background,color]',
     'aria-pressed:border-ring-control aria-pressed:bg-surface aria-pressed:text-strong',
 ]
@@ -100,7 +100,7 @@ onMounted(async () => {
                 </button>
             </div>
 
-            <span v-if="isDirty" class="flex items-center gap-1.5 px-2 text-sm text-warning before:size-1.5 before:rounded-[50%] before:bg-current">
+            <span v-if="isDirty" class="flex items-center gap-1.5 px-2 text-sm text-warning before:size-1.5 before:rounded-full before:bg-current">
                 {{ t('common.unsaved_changes.badge') }}
             </span>
 
@@ -112,7 +112,7 @@ onMounted(async () => {
         <div class="page-body">
             <PageIntro :title="schema?.title ?? t('settings.title')" :description="schema?.description || undefined" />
 
-            <div v-if="schema" class="max-w-[900px] rounded-xl border border-ring-card bg-surface pt-9 pr-11 pb-7 pl-5 max-md:px-4 max-md:py-6">
+            <div v-if="schema" class="max-w-[900px] rounded-lg border border-ring-card bg-surface pt-9 pr-11 pb-7 pl-5 max-md:px-4 max-md:py-6">
                 <FieldRenderer v-for="field in schema.fields" v-show="isFieldVisible(field, values)" :key="field.name" v-model="values[field.name]" :field="field" :path="field.name" />
             </div>
         </div>

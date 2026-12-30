@@ -57,7 +57,7 @@ function choose(chosen: Media): void {
 
         <p v-else-if="mediaId && isMissing" class="field-error">{{ t('media.field.image_missing') }}</p>
 
-        <div v-if="!media" class="flex flex-col gap-2.5 rounded-lg bg-sunken p-3">
+        <div v-if="!media" class="flex flex-col gap-2.5 rounded-md bg-sunken p-3">
             <UploadDropzone @uploaded="choose" />
             <UiButton class="self-center" @click="isPickerOpen = true"><UiIcon name="image" :size="14" /> {{ t('media.field.choose_from_library') }}</UiButton>
         </div>
@@ -68,7 +68,7 @@ function choose(chosen: Media): void {
     <div v-else class="flex flex-col gap-2.5">
         <!-- Stacked where there is little room, as in the side column: the image takes the width. -->
         <div v-if="media" class="@container">
-            <div class="flex items-center gap-4 rounded-lg border border-ring-control bg-surface p-2.5 @max-sm:flex-col @max-sm:items-stretch @max-sm:gap-2.5">
+            <div class="flex items-center gap-4 rounded-md border border-ring-control bg-surface p-2.5 @max-sm:flex-col @max-sm:items-stretch @max-sm:gap-2.5">
                 <img
                     class="h-28 w-[168px] flex-none rounded-sm bg-accent-soft object-cover @max-sm:aspect-[3/2] @max-sm:h-auto @max-sm:w-full"
                     :src="media.thumbnailUrl ?? media.url"

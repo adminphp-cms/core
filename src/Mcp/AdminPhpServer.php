@@ -38,10 +38,13 @@ use Laravel\Mcp\Server\Attributes\Version;
     search-media describe them. An item of a module with revisions shows its pending draft, when
     there is one, as the admin does: its publication tells whether it has unpublished changes.
 
-    Writing works as in the admin. create-item and update-item save drafts: nothing new reaches
-    the site until publish-item, and a published item keeps what the site shows until then. Only
-    publish, unpublish, trash or change settings when the user asked for it. Write rich text as
-    Markdown. To use an image from the web, add it with upload-media and put its id in the field.
+    Writing works as in the admin, and depends on the features list-modules gives. In a publishable
+    module, create-item saves a draft, off the site until publish-item. With revisions, update-item
+    keeps what the site shows of a published item until publish-item; without them, it changes the
+    site at once and asks for confirmLive. In a module that is not publishable, every item is online
+    once saved. Only publish, unpublish, trash, change the site at once or change settings when the
+    user asked for it. Write rich text as Markdown. To use an image from the web, add it with
+    upload-media and put its id in the field.
     Changes are made as the user of the access token and appear in the activity of the admin.
     TEXT)]
 class AdminPhpServer extends Server

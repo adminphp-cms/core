@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 #[IsIdempotent]
-#[Description('Changes fields of an item, as the admin saves them: an item not published is changed in place; a published item keeps what the site shows and gets a draft with the changes, put online by publish-item. Returns the item as edited.')]
+#[Description('Changes fields of an item, as the admin saves them: an item not published is changed in place; in a module with revisions, a published item keeps what the site shows and gets a draft with the changes, put online by publish-item. Without revisions, changing a published item changes the site at once and needs confirmLive. Returns the item as edited.')]
 class UpdateItemTool extends Tool
 {
     use ResolvesModules;
@@ -42,6 +42,10 @@ class UpdateItemTool extends Tool
             return $lockedError;
         }
 
+        if ($module->isPublishable() && ! $module->hasRevisions() && $item->isPublished() && $request->get('confirmLive') !== true) {
+            return Response::error(sprintf('This item is published and the module [%s] keeps no drafts: the changes would reach the site at once. Ask the user, then call update-item again with confirmLive set to true.', $module->name()));
+        }
+
         $values = $request->get('values');
         $item = $saveDraft->handle($module, $item, $prepareContentInput->handle($module->fields(), is_array($values) ? $values : []));
 
@@ -57,6 +61,7 @@ class UpdateItemTool extends Tool
             'module' => $this->moduleArgument($schema),
             'id' => $this->idArgument($schema),
             'values' => $this->valuesArgument($schema),
+            'confirmLive' => $schema->boolean()->description('Set to true once the user agreed to change the site at once: required for a published item of a publishable module without revisions.'),
         ];
     }
 }

@@ -19,6 +19,8 @@ use AdminPhp\Models\Media;
 use AdminPhp\Models\Revision;
 use AdminPhp\Models\User;
 use AdminPhp\Tests\Fixtures\Article;
+use AdminPhp\Tests\Fixtures\Event;
+use AdminPhp\Tests\Fixtures\EventModule;
 use AdminPhp\Tests\Fixtures\HomePageModule;
 use AdminPhp\Tests\Fixtures\SiteSettings;
 use Illuminate\Support\Facades\Http;
@@ -132,6 +134,23 @@ it('saves the changes to a published item as its draft until they are published'
     AdminPhpServer::tool(UnpublishItemTool::class, ['module' => 'article', 'id' => $id])->assertOk();
 
     expect(Article::query()->find($id)->status)->toBe(PublicationStatus::Draft);
+});
+
+it('changes a published item without revisions only once confirmed, as the site changes at once', function () {
+    app(AdminPhp::class)->registerModules([EventModule::class]);
+    actingAsAdmin();
+    $event = Event::query()->forceCreate(['title' => 'Concert', 'status' => PublicationStatus::Draft]);
+    $update = fn (string $title, array $arguments = []) => AdminPhpServer::tool(UpdateItemTool::class, ['module' => 'event', 'id' => $event->id, 'values' => ['title' => $title], ...$arguments]);
+
+    $update('Concert du soir')->assertOk();
+    $event->refresh()->forceFill(['status' => PublicationStatus::Published])->save();
+
+    $update('Annulé')->assertHasErrors(['the changes would reach the site at once']);
+    $update('Annulé', ['confirmLive' => false])->assertHasErrors(['confirmLive']);
+    expect($event->refresh()->title)->toBe('Concert du soir');
+
+    $update('Concert de nuit', ['confirmLive' => true])->assertOk();
+    expect($event->refresh()->title)->toBe('Concert de nuit');
 });
 
 it('schedules a publication, and refuses an end before its start', function () {

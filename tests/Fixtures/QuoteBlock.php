@@ -3,6 +3,7 @@
 namespace AdminPhp\Tests\Fixtures;
 
 use AdminPhp\Blocks\Block;
+use AdminPhp\Enums\TextAppearance;
 use AdminPhp\Fields\Text;
 
 class QuoteBlock extends Block
@@ -18,8 +19,8 @@ class QuoteBlock extends Block
     public function form(): array
     {
         return [
-            Text::make('quote')->label('Citation')->translatable()->multiline()->required(),
-            Text::make('author')->label('Auteur'),
+            Text::make('quote')->label('Citation')->translatable()->multiline()->required()->appearance(TextAppearance::Quote),
+            Text::make('author')->label('Auteur')->appearance(TextAppearance::Caption),
         ];
     }
 }

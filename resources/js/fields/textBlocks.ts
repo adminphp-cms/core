@@ -3,7 +3,7 @@ import type { InjectionKey } from 'vue'
 import type { BlockSchema, FieldSchema, RichTextFieldSchema } from '../types'
 
 /** Fields of a block written in the page; those marked `inSidebar()` go to the side column. */
-export function bodyFields(schema: BlockSchema): FieldSchema[] {
+export function bodyFields(schema: Pick<BlockSchema, 'fields'>): FieldSchema[] {
     return schema.fields.filter((field) => !field.sidebar)
 }
 

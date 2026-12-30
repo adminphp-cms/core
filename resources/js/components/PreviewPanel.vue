@@ -3,28 +3,33 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, ApiError } from '../api'
 import { t } from '../i18n'
 import type { FormValues } from '../types'
+import PreviewFrame from './PreviewFrame.vue'
 import UiIcon from './ui/UiIcon.vue'
 import UiIconButton from './ui/UiIconButton.vue'
 
 /**
- * The site's page of the item being edited, unsaved changes included, in a full-screen
- * panel. It follows the form while it is open and can be shown at phone or tablet width.
+ * The site's page of the item being edited, unsaved changes included, beside the form or over
+ * the whole screen. It follows the form while it is open and can be shown at phone or tablet width.
  */
 const props = defineProps<{
     module: string
     id?: string
     values: FormValues
     locale: string
+    /** Whether there is room beside the form; without it the preview takes the screen. */
+    canBeBeside: boolean
 }>()
 
 const emit = defineEmits<{ close: [] }>()
 
+const isFullScreen = defineModel<boolean>('fullScreen', { required: true })
+
 type Device = 'desktop' | 'tablet' | 'mobile'
 
-const devices: { value: Device; label: string; icon: string; width: string }[] = [
-    { value: 'desktop', label: t('preview.devices.desktop'), icon: 'monitor', width: '100%' },
-    { value: 'tablet', label: t('preview.devices.tablet'), icon: 'tablet', width: '768px' },
-    { value: 'mobile', label: t('preview.devices.mobile'), icon: 'smartphone', width: '390px' },
+const devices: { value: Device; label: string; icon: string; width: number }[] = [
+    { value: 'desktop', label: t('preview.devices.desktop'), icon: 'monitor', width: 1280 },
+    { value: 'tablet', label: t('preview.devices.tablet'), icon: 'tablet', width: 768 },
+    { value: 'mobile', label: t('preview.devices.mobile'), icon: 'smartphone', width: 390 },
 ]
 
 const device = ref<Device>('desktop')
@@ -32,9 +37,6 @@ const html = ref('')
 const error = ref<string | null>(null)
 const isLoading = ref(false)
 const frameWidth = computed(() => devices.find((option) => option.value === device.value)!.width)
-
-/** Links of the previewed page open in a new tab instead of inside the panel. */
-const srcdoc = computed(() => (html.value.includes('<head>') ? html.value.replace('<head>', '<head><base target="_blank">') : html.value))
 
 let requestNumber = 0
 
@@ -72,7 +74,8 @@ watch(
 )
 
 function closeOnEscape(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
+    // Beside the form, Escape belongs to the block being edited.
+    if (event.key === 'Escape' && isFullScreen.value) {
         emit('close')
     }
 }
@@ -87,16 +90,22 @@ onBeforeUnmount(() => {
     document.removeEventListener('keydown', closeOnEscape)
 })
 
-const deviceButtonClass = 'grid size-8 place-items-center rounded-md transition-[background,color]'
+const deviceButtonClass = 'grid size-7 place-items-center rounded-md transition-[background,color]'
 </script>
 
 <template>
-    <div class="fixed inset-0 z-50 flex flex-col bg-canvas" role="dialog" aria-modal="true" :aria-label="t('preview.title')">
-        <header class="flex h-14 flex-none items-center gap-3 border-b border-line bg-surface px-4">
+    <div
+        class="flex flex-col"
+        :class="isFullScreen ? 'fixed inset-0 z-50 bg-canvas' : 'sticky top-(--header-height) h-[calc(100vh-var(--header-height))] border-l border-line bg-pressed'"
+        :role="isFullScreen ? 'dialog' : 'region'"
+        :aria-modal="isFullScreen || undefined"
+        :aria-label="t('preview.title')"
+    >
+        <header class="flex h-12 flex-none items-center gap-3 border-b border-line bg-surface px-4">
             <UiIcon name="eye" :size="16" class="text-icon" />
             <p class="font-semibold text-strong">{{ t('preview.title') }}</p>
-            <p class="text-sm text-faint max-md:hidden">{{ t('preview.includes_unsaved', { locale: locale.toUpperCase() }) }}</p>
-            <span v-if="isLoading" class="text-sm text-faint">{{ t('preview.updating') }}</span>
+            <p v-if="isFullScreen" class="text-sm text-faint max-md:hidden">{{ t('preview.includes_unsaved', { locale: locale.toUpperCase() }) }}</p>
+            <span v-if="isLoading" class="text-sm text-faint max-md:hidden">{{ t('preview.updating') }}</span>
 
             <div class="ml-auto flex gap-0.5 rounded-md bg-accent-soft p-[3px]" role="group" :aria-label="t('preview.screen_size')">
                 <button
@@ -113,18 +122,14 @@ const deviceButtonClass = 'grid size-8 place-items-center rounded-md transition-
                 </button>
             </div>
             <UiIconButton :label="t('preview.refresh')" @click="refresh"><UiIcon name="refresh" :size="14" /></UiIconButton>
+            <UiIconButton v-if="canBeBeside" :label="isFullScreen ? t('preview.beside') : t('preview.full_screen')" @click="isFullScreen = !isFullScreen">
+                <UiIcon :name="isFullScreen ? 'columns' : 'maximize-2'" :size="14" />
+            </UiIconButton>
             <UiIconButton :label="t('preview.close')" @click="emit('close')"><UiIcon name="x" :size="14" /></UiIconButton>
         </header>
 
-        <div class="flex min-h-0 flex-1 justify-center overflow-auto p-4 max-md:p-0">
-            <p v-if="error" class="m-auto max-w-120 rounded-lg border border-danger bg-danger-soft px-4 py-3 text-danger">{{ error }}</p>
-            <iframe
-                v-else
-                :srcdoc="srcdoc"
-                :title="t('preview.frame_title')"
-                class="h-full max-w-full rounded-lg border border-ring-card bg-white transition-[width] duration-200"
-                :style="{ width: frameWidth }"
-            />
-        </div>
+        <!-- The last page that could be shown stays under the error. -->
+        <p v-if="error" class="m-3 rounded-lg border border-danger bg-danger-soft px-4 py-3 text-sm text-danger" role="status">{{ error }}</p>
+        <PreviewFrame :html="html" :width="frameWidth" />
     </div>
 </template>

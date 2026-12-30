@@ -48,6 +48,22 @@ const toast = useToast()
 const publication = ref<Publication | null>(null)
 const revisions = ref<RevisionSummary[]>([])
 const isPreviewOpen = ref(false)
+const isPreviewFullScreen = ref(false)
+/** Wide enough for the text and the page side by side. */
+const wideScreen = window.matchMedia('(min-width: 1100px)')
+const isWide = ref(wideScreen.matches)
+const onWidthChange = (event: MediaQueryListEvent): void => {
+    isWide.value = event.matches
+}
+wideScreen.addEventListener('change', onWidthChange)
+
+const isPreviewBeside = computed(() => isPreviewOpen.value && isWide.value && !isPreviewFullScreen.value)
+watch(isPreviewBeside, (isBeside) => (editor.isPreviewBeside = isBeside))
+
+onBeforeUnmount(() => {
+    wideScreen.removeEventListener('change', onWidthChange)
+    editor.isPreviewBeside = false
+})
 
 /** Reloads the saved item, e.g. once the lock frees up after watching someone else edit it. */
 async function reloadItem(): Promise<void> {
@@ -79,6 +95,13 @@ const isPublishable = computed(() => schema.value?.publishable === true)
 
 /** Fields of the content, and those shown in the side column (the address, say). */
 const contentFields = computed(() => schema.value?.fields.filter((field) => !field.sidebar) ?? [])
+/** The fields after the blocks are not part of the text: they show in a card under the page. */
+const lastBlocksIndex = computed(() => contentFields.value.map((field) => field.type).lastIndexOf('blocks'))
+const pageFields = computed(() => (lastBlocksIndex.value === -1 ? contentFields.value : contentFields.value.slice(0, lastBlocksIndex.value + 1)))
+const detailFields = computed(() => (lastBlocksIndex.value === -1 ? [] : contentFields.value.slice(lastBlocksIndex.value + 1)))
+const hasVisibleDetails = computed(() => detailFields.value.some((field) => isFieldVisible(field, values.value)))
+/** Short fields go two by two. */
+const isShortField = (field: FieldSchema): boolean => ['date', 'toggle', 'select'].includes(field.type) || (field.type === 'text' && !field.multiline)
 const sidebarFields = computed(() => schema.value?.fields.filter((field) => field.sidebar) ?? [])
 /** Blocks with fields marked `inSidebar()` show them in the side column while selected. */
 const hasBlockSettings = computed(
@@ -550,7 +573,7 @@ onMounted(async () => {
             <template v-if="isLoaded">
                 <span class="flex items-center gap-1.5 px-2 text-sm before:size-1.5 before:rounded-[50%]" :class="saveStatusClass">{{ saveStatus.label }}</span>
 
-                <UiButton v-if="schema?.previewable" @click="isPreviewOpen = true"><UiIcon name="eye" :size="14" /> {{ t('form.actions.preview') }}</UiButton>
+                <UiButton v-if="schema?.previewable" :aria-pressed="isPreviewOpen" @click="isPreviewOpen = !isPreviewOpen"><UiIcon name="eye" :size="14" /> {{ t('form.actions.preview') }}</UiButton>
 
                 <div v-if="id && !schema?.singleton" class="more-actions relative">
                     <UiIconButton :label="t('form.actions.more')" aria-haspopup="menu" :aria-expanded="isMoreOpen" @click="isMoreOpen = !isMoreOpen"><UiIcon name="ellipsis" :size="16" /></UiIconButton>
@@ -597,11 +620,11 @@ onMounted(async () => {
             </div>
         </div>
 
-        <div v-else-if="schema" :class="{ [inspectorLayoutClass]: hasSideColumn }">
+        <div v-else-if="schema" :class="isPreviewBeside ? 'grid grid-cols-2 items-start' : { [inspectorLayoutClass]: hasSideColumn }">
             <div :class="canvasClass">
                 <div :class="[docClass, { 'opacity-70': isReadOnly }]" :inert="isReadOnly || isLeaving || undefined">
                     <FieldRenderer
-                        v-for="(field, index) in contentFields"
+                        v-for="(field, index) in pageFields"
                         v-show="isFieldVisible(field, values)"
                         :key="field.name"
                         v-model="values[field.name]"
@@ -611,10 +634,34 @@ onMounted(async () => {
                         :autofocus="!id && index === 0 && field.type === 'text'"
                     />
                 </div>
+
+                <section
+                    v-if="detailFields.length > 0"
+                    v-show="hasVisibleDetails"
+                    class="@container mx-auto mt-5 max-w-[800px] rounded-xl border border-ring-card bg-surface px-11 pt-7 pb-4 max-md:px-4"
+                    :class="{ 'opacity-70': isReadOnly }"
+                    :inert="isReadOnly || isLeaving || undefined"
+                    aria-labelledby="item-details"
+                >
+                    <h2 id="item-details" class="mb-5 font-semibold text-strong">{{ t('form.details') }}</h2>
+                    <div class="grid grid-cols-1 gap-x-8 @lg:grid-cols-2">
+                        <FieldRenderer
+                            v-for="field in detailFields"
+                            v-show="isFieldVisible(field, values)"
+                            :key="field.name"
+                            v-model="values[field.name]"
+                            :field="field"
+                            :path="field.name"
+                            :class="{ '@lg:col-span-2': !isShortField(field) }"
+                        />
+                    </div>
+                </section>
             </div>
 
+            <!-- Kept while the preview takes its place: the blocks put their settings in it. -->
             <PublicationPanel
                 v-if="hasSideColumn"
+                v-show="!isPreviewBeside"
                 v-model:publish-start-at="publishStartAt"
                 v-model:publish-end-at="publishEndAt"
                 :publication="publication"
@@ -639,8 +686,18 @@ onMounted(async () => {
                     />
                 </template>
             </PublicationPanel>
-        </div>
 
-        <PreviewPanel v-if="isPreviewOpen" :module="module" :id="id" :values="values" :locale="editor.locale" @close="isPreviewOpen = false" />
+            <PreviewPanel
+                v-if="isPreviewOpen"
+                :module="module"
+                :id="id"
+                :values="values"
+                :locale="editor.locale"
+                :can-be-beside="isWide"
+                :full-screen="!isPreviewBeside"
+                @update:full-screen="isPreviewFullScreen = $event"
+                @close="isPreviewOpen = false"
+            />
+        </div>
     </main>
 </template>

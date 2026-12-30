@@ -9,11 +9,13 @@ import UiIconButton from './components/ui/UiIconButton.vue'
 import { config } from './config'
 import { initials as initialsOf } from './format'
 import { t } from './i18n'
+import { useEditorStore } from './stores/editor'
 import { useModulesStore } from './stores/modules'
 import { useSessionStore } from './stores/session'
 
 const modulesStore = useModulesStore()
 const session = useSessionStore()
+const editor = useEditorStore()
 const router = useRouter()
 
 watch(
@@ -52,9 +54,10 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-    <div v-if="session.user" class="grid min-h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] max-md:block">
+    <div v-if="session.user" class="grid min-h-full max-md:block" :class="editor.isPreviewBeside ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)]'">
         <!-- Dark in both themes: the tokens used inside take their dark value. -->
         <aside
+            v-show="!editor.isPreviewBeside"
             class="sidebar sticky top-0 flex h-screen flex-col text-ink max-md:static max-md:h-auto max-md:flex-row max-md:items-center max-md:overflow-x-auto"
         >
             <div class="flex h-(--header-height) flex-none items-center px-5 max-md:h-13 max-md:px-4">

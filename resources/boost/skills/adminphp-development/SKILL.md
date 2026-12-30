@@ -71,7 +71,7 @@ Every field has `label()`, `translatable()`, `required()`, `note()`, `placeholde
 
 | Field | Stores | Column | Cast |
 | --- | --- | --- | --- |
-| `Text` (`multiline()`, `maxLength()`, `email()`, `url()`, `tel()`, `number()`) | string | `string` / `text` | |
+| `Text` (`multiline()`, `maxLength()`, `email()`, `url()`, `tel()`, `number()`, `appearance(TextAppearance::Quote)` for its look in a block) | string | `string` / `text` | |
 | `RichText` (`toolbar([...])`) | Tiptap JSON | `jsonb` | `array` |
 | `Select` (`options()`: array, backed enum or closure; `multiple()`) | value or list | `string` / `jsonb` | enum / `array` |
 | `Toggle` | boolean | `boolean()->default(false)` | `boolean` |

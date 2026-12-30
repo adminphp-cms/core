@@ -73,6 +73,8 @@ export interface TextFieldSchema extends BaseFieldSchema {
     inputType: 'text' | 'email' | 'url' | 'tel' | 'number'
     multiline: boolean
     maxLength: number
+    /** Look of the text while it is written, close to what the site makes of it. */
+    appearance: 'heading' | 'subheading' | 'quote' | 'caption' | null
     min: number | null
     max: number | null
     step: number | null

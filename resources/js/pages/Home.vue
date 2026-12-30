@@ -112,52 +112,41 @@ onMounted(() => {
             />
 
             <template v-else>
-                <!-- What was being written opens the page, as large as it will be read. -->
-                <section v-if="lead" aria-labelledby="to-resume" class="@container animate-[appear_240ms_ease-out]">
+                <!-- What was being written opens the page, on one line: the cards below stay in sight. -->
+                <section v-if="lead" aria-labelledby="to-resume" class="animate-[appear_240ms_ease-out] rounded-lg bg-surface shadow-(--page-shadow)">
                     <h2 id="to-resume" class="sr-only">{{ t('dashboard.resume.title') }}</h2>
-                    <div class="grid gap-x-10 gap-y-8" :class="others.length > 0 ? '@4xl:grid-cols-[minmax(0,1fr)_300px]' : ''">
-                        <article class="group relative flex min-w-0 flex-col gap-5">
-                            <img
-                                v-if="lead.coverUrl"
-                                :src="lead.coverUrl"
-                                :srcset="lead.coverSrcset ?? undefined"
-                                sizes="(max-width: 760px) 100vw, 1100px"
-                                alt=""
-                                class="aspect-[2/1] max-h-[56vh] w-full rounded-lg bg-accent-soft object-cover"
-                            />
-                            <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4" :class="{ 'rounded-lg bg-surface px-8 pt-16 pb-8 shadow-(--page-shadow) max-md:px-5 max-md:pt-10 max-md:pb-5': !lead.coverUrl }">
-                                <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-2">
-                                    <RouterLink
-                                        :to="editLocation(lead)"
-                                        class="stretched-link text-5xl leading-[1.08] font-bold tracking-[-0.035em] text-pretty break-words text-strong no-underline max-md:text-3xl"
-                                    >{{ lead.title }}</RouterLink>
-                                    <p class="text-md text-muted">{{ t(`dashboard.resume.${lead.state}`) }}, <time :datetime="lead.at">{{ formatRelative(lead.at) }}</time></p>
-                                </div>
-                                <!-- The title is the link; this shows what it does. -->
-                                <span class="inline-flex h-10 flex-none items-center gap-2 rounded-md bg-accent px-4.5 font-semibold text-accent-ink transition-opacity group-hover:opacity-86" aria-hidden="true">
-                                    {{ t('dashboard.resume.continue') }}
-                                </span>
-                            </div>
-                        </article>
-
-                        <div v-if="others.length > 0">
-                            <h3 class="mb-3 font-semibold text-strong">{{ t('dashboard.resume.others') }}</h3>
-                            <ul class="flex flex-col gap-4">
-                                <li v-for="entry in others" :key="`${entry.module}:${entry.itemId}`" class="group relative flex items-start gap-3.5">
-                                    <img v-if="entry.coverUrl" :src="entry.coverUrl" alt="" class="h-16 w-24 flex-none rounded-md bg-accent-soft object-cover" />
-                                    <span v-else class="grid h-16 w-24 flex-none place-items-center rounded-lg bg-surface text-icon" aria-hidden="true"><UiIcon :name="entry.icon" :size="20" /></span>
-                                    <div class="min-w-0 flex-1">
-                                        <RouterLink :to="editLocation(entry)" class="stretched-link line-clamp-2 leading-[1.35] font-semibold text-strong no-underline group-hover:underline group-hover:underline-offset-3">{{ entry.title }}</RouterLink>
-                                        <p class="mt-1 text-sm text-muted">{{ t(`dashboard.resume.${entry.state}`) }}</p>
-                                    </div>
-                                </li>
-                            </ul>
+                    <article class="group relative flex items-center gap-6 p-5 max-md:flex-wrap max-md:gap-4 max-md:p-4">
+                        <img v-if="lead.coverUrl" :src="lead.coverUrl" :srcset="lead.coverSrcset ?? undefined" sizes="192px" alt="" class="aspect-[3/2] w-48 flex-none rounded-md bg-accent-soft object-cover max-md:w-24" />
+                        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <RouterLink
+                                :to="editLocation(lead)"
+                                class="stretched-link line-clamp-2 text-3xl leading-[1.15] font-bold tracking-[-0.03em] break-words text-strong no-underline max-md:text-xl"
+                            >{{ lead.title }}</RouterLink>
+                            <p class="text-muted">{{ t(`dashboard.resume.${lead.state}`) }}, <time :datetime="lead.at">{{ formatRelative(lead.at) }}</time></p>
                         </div>
+                        <!-- The title is the link; this shows what it does. -->
+                        <span class="inline-flex h-10 flex-none items-center justify-center rounded-md bg-accent px-4.5 font-semibold text-accent-ink transition-opacity group-hover:opacity-86 max-md:w-full" aria-hidden="true">
+                            {{ t('dashboard.resume.continue') }}
+                        </span>
+                    </article>
+
+                    <div v-if="others.length > 0" class="border-t border-line p-5 max-md:p-4">
+                        <h3 class="mb-3 text-sm font-medium text-muted">{{ t('dashboard.resume.others') }}</h3>
+                        <ul class="grid gap-x-6 gap-y-4 md:grid-cols-3">
+                            <li v-for="entry in others" :key="`${entry.module}:${entry.itemId}`" class="group relative flex min-w-0 items-center gap-3">
+                                <img v-if="entry.coverUrl" :src="entry.coverUrl" alt="" class="h-11 w-16 flex-none rounded-sm bg-accent-soft object-cover" />
+                                <span v-else class="grid h-11 w-16 flex-none place-items-center rounded-sm bg-accent-soft text-icon" aria-hidden="true"><UiIcon :name="entry.icon" :size="17" /></span>
+                                <div class="min-w-0 flex-1">
+                                    <RouterLink :to="editLocation(entry)" class="stretched-link block truncate font-semibold text-strong no-underline group-hover:underline group-hover:underline-offset-3" :title="entry.title">{{ entry.title }}</RouterLink>
+                                    <p class="text-sm text-muted">{{ t(`dashboard.resume.${entry.state}`) }}</p>
+                                </div>
+                            </li>
+                        </ul>
                     </div>
                 </section>
 
-                <section v-else-if="isResumeLoaded && creatableModules.length > 0" class="flex animate-[appear_240ms_ease-out] flex-col gap-5 rounded-lg bg-surface px-8 pt-16 pb-8 shadow-(--page-shadow) max-md:px-5 max-md:pt-10 max-md:pb-5">
-                    <h2 class="text-5xl leading-[1.08] font-bold tracking-[-0.035em] text-balance text-strong max-md:text-3xl">{{ t('dashboard.resume.start') }}</h2>
+                <section v-else-if="isResumeLoaded && creatableModules.length > 0" class="flex animate-[appear_240ms_ease-out] flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-lg bg-surface px-6 py-7 shadow-(--page-shadow) max-md:p-4">
+                    <h2 class="text-3xl leading-[1.15] font-bold tracking-[-0.03em] text-balance text-strong max-md:text-xl">{{ t('dashboard.resume.start') }}</h2>
                     <div class="flex flex-wrap gap-2">
                         <UiButton v-for="module in creatableModules" :key="module.name" size="lg" :to="{ name: 'module.create', params: { module: module.name } }" :aria-label="t('dashboard.modules.create_in', { module: module.title })">
                             <UiIcon name="plus" :size="15" /> {{ module.title }}
@@ -166,7 +155,7 @@ onMounted(() => {
                 </section>
 
                 <!-- Two columns that fill on their own, so a short card leaves no hole beside a long one. -->
-                <div class="mt-6 grid items-start gap-5 lg:grid-cols-2 max-md:mt-2">
+                <div class="grid items-start gap-5 lg:grid-cols-2">
                     <div class="flex min-w-0 flex-col gap-5">
                         <UiCard :title="t('common.nav.contents')" :padded="false">
                             <ul class="divide-y divide-line">
